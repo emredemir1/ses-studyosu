@@ -5,7 +5,10 @@ Telefonda söylerken hangi notada olduğunu canlı gösteren (Do, Re, Mi…), se
 - **Canlı nota:** mikrofonla nota adı, sent sapması, hedef notaya göre alçak/yüksek göstergesi ve son 8 saniyenin nota izi.
 - **Kayıt:** kayıtlar tarihli olarak tarayıcının kendi deposunda (IndexedDB) saklanır; paylaş ile Dosyalar'a kaydedilebilir.
 - **Analiz:** her kayıt için tam nota oranı (±20 sent), ortalama sapma, ses aralığı, başı/ortası/sonu ve nota nota sapma. Telefondaki bir ses dosyası da analiz edilebilir.
-- **Karaoke:** ses/video dosyası ya da herkese açık bir YouTube linki.
+- **Kendi altyapın:** Söyle sekmesinde ses/video dosyası ya da herkese açık bir YouTube linki çalarken söyleyebilirsin.
+- **Karaoke sekmesi:** hazır şarkılar uygulamanın içinde çalınır (piyano, bas, istenirse melodi sesi; hepsi tarayıcıda üretilir, ses dosyası yok). Söylerken o an söylenmesi gereken nota büyük yazılır, kayan çubuklar sıradaki notaları, renkli çizgi senin sesini gösterir. Şarkı sonunda kaç notanın doğru olduğu, satır satır sonuç ve kısa bir öneri çıkar; istersen kaydın Kayıtlar'a eklenir. Ton düğmeleriyle şarkı sesine göre alçaltılıp yükseltilebilir.
+
+Hazır şarkılar yalnızca telifsiz eserlerdir (geleneksel ya da süresi dolmuş). Şarkı verisi `src/kar.js` içindeki `SONGS` listesindedir: vuruş/nota listesi (`mel`), akorlar (`chords`), giriş, ara ve bitiş (`intro`, `inter`, `outro`) ve heceleri `·` ile ayrılmış sözler (`verses`).
 
 Uygulama tek dosyadır: `index.html`. Kaynak `src/` klasöründe; `python3 src/build.py` ile `index.html` yeniden üretilir.
 

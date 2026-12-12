@@ -264,6 +264,7 @@ function loop(now) {
   const r = S.det(D.decimate(S.buf, S.d, S.dec));
   const raw = r.f > 0 && r.c >= 0.8 && r.rms >= 0.005 ? D.midiOf(r.f) : null;
   const m = S.trk(raw, now);
+  if (S.view === 'kar') { kPitch(m); return; }
   S.live.push([now, m]);
   while (S.live.length && now - S.live[0][0] > 9000) S.live.shift();
   if (S.rec) S.recLive.push([(now - S.recT0) / 1000, m == null ? NaN : m]);
@@ -638,7 +639,7 @@ async function onRecStop() {
 function cleanName(s) { return String(s || 'Kayıt').replace(/\.[a-z0-9]{2,4}$/i, '').replace(/^\d{4}-\d{2}-\d{2}[ _.-]*(\d{1,2}[.:]\d{2}[ _-]*)?/, '').replace(/[_]+/g, ' ').replace(/\s*[\[(](official|karaoke|lyrics?|altyapı|sözleri)[^\])]*[\])]/ig, '').trim().slice(0, 80) || 'Kayıt'; }
 function encTrack(tr) { const o = new Int16Array(tr.length); for (let i = 0; i < tr.length; i++) o[i] = isNaN(tr[i]) ? 0 : Math.round(tr[i] * 100); return o; }
 function decTrack(a) { const o = new Float32Array(a ? a.length : 0); for (let i = 0; i < o.length; i++) o[i] = a[i] ? a[i] / 100 : NaN; return o; }
-function meta(t) { return { id: t.id, created: t.created, title: t.title, dur: t.dur, stats: t.stats, src: t.src, mix: t.mix, backing: t.backing }; }
+function meta(t) { return { id: t.id, created: t.created, title: t.title, dur: t.dur, stats: t.stats, src: t.src, mix: t.mix, backing: t.backing, kar: t.kar ? { n: t.kar.n, ok: t.kar.ok, tam: t.kar.tam } : null }; }
 async function decodeMono(blob) {
   const ab = await blob.arrayBuffer();
   const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
@@ -687,8 +688,9 @@ function renderTakes() {
     const k = dayKey(t.created), s = t.stats;
     if (k !== last) { html += '<h2 class="day">' + esc(dayLabel(t.created)) + '</h2>'; last = k; }
     html += '<button class="take" data-id="' + esc(t.id) + '"><span class="t1"><b>' + esc(t.title) + '</b><span>' + fmtClock(t.created) + ' · ' + fmtDur(t.dur) + '</span></span><span class="t2">' +
-      (s ? '<span class="tag big">' + pct(s.acc) + ' tam</span><span class="tag">' + Math.round(s.avg) + ' sent sapma</span><span class="tag">' + esc(D.nameOf(s.lo) + '–' + D.nameOf(s.hi)) + '</span>' : '<span class="tag">nota bulunamadı</span>') +
-      (t.src === 'file' ? '<span class="tag">dosyadan</span>' : '') + (t.mix ? '<span class="tag">altyapılı</span>' : '') + '</span></button>';
+      (t.kar && t.kar.n ? '<span class="tag big">' + t.kar.ok + '/' + t.kar.n + ' doğru nota</span>' : '') +
+      (s ? '<span class="tag' + (t.kar ? '' : ' big') + '">' + pct(s.acc) + ' tam</span><span class="tag">' + Math.round(s.avg) + ' sent sapma</span><span class="tag">' + esc(D.nameOf(s.lo) + '–' + D.nameOf(s.hi)) + '</span>' : '<span class="tag">nota bulunamadı</span>') +
+      (t.src === 'file' ? '<span class="tag">dosyadan</span>' : '') + (t.src === 'kar' ? '<span class="tag">karaoke</span>' : '') + (t.mix ? '<span class="tag">altyapılı</span>' : '') + '</span></button>';
   }
   el.innerHTML = html;
 }
@@ -717,14 +719,19 @@ async function analyzeFile(file) {
 /* ---------- take detail ---------- */
 function showView(v) {
   if (S.rec && v !== 'sing') { toast('Önce kaydı durdur.'); return; }
+  if (K.playing && v !== 'kar') kFinish(true);
   S.view = v;
   $('#vSing').hidden = v !== 'sing';
+  $('#vKar').hidden = v !== 'kar';
   $('#vTakes').hidden = v !== 'takes';
   $('#vDetail').hidden = v !== 'detail';
   $('#tSing').classList.toggle('on', v === 'sing');
-  $('#tTakes').classList.toggle('on', v !== 'sing');
-  if (v !== 'sing') { if (S.stream) stopMic(); bkPause(); }
+  $('#tKar').classList.toggle('on', v === 'kar');
+  $('#tTakes').classList.toggle('on', v === 'takes' || v === 'detail');
+  if (v !== 'sing') { if (S.stream && !K.playing) stopMic(); bkPause(); }
   if (v !== 'detail') $('#dAudio').pause();
+  if (v === 'sing' || v === 'kar') LS.set('view', v);
+  if (v === 'kar' && K.arr && !$('#kPlay').hidden) kDraw(K.idleT);
   window.scrollTo(0, 0);
 }
 async function openTake(id) {
@@ -739,9 +746,13 @@ async function openTake(id) {
     const cc = Math.abs(g.dev) <= 20 ? COL.ok : g.dev < 0 ? COL.lo : COL.hi;
     for (let i = Math.round(g.t0 / S.dHop); i < Math.min(S.dCol.length, Math.round(g.t1 / S.dHop)); i++) S.dCol[i] = cc;
   }
+  S.dGuide = t.kar && t.kar.notes ? t.kar.notes.map(n => ({ t0: n.t0 + t.kar.off, t1: n.t1 + t.kar.off, m: n.m, r: n.r })) : null;
   showView('detail');
   $('#dTitle').value = t.title;
-  $('#dMeta').textContent = dayLabel(t.created) + ' · ' + fmtClock(t.created) + ' · ' + fmtDur(t.dur) + (t.backing && t.backing.name ? ' · ' + t.backing.name : '') + (t.src === 'file' ? ' · dosyadan' : '');
+  const dk = $('#dKar');
+  if (t.kar && t.kar.n) { dk.hidden = false; dk.textContent = 'Karaoke: ' + t.kar.n + ' notanın ' + ek(t.kar.ok) + ' doğru, ' + ek(t.kar.tam) + ' tam yerinde' + (t.kar.range ? ' · ' + t.kar.range : ''); }
+  else dk.hidden = true;
+  $('#dMeta').textContent = dayLabel(t.created) + ' · ' + fmtClock(t.created) + ' · ' + fmtDur(t.dur) + (t.backing && t.backing.name ? ' · ' + t.backing.name : '') + (t.src === 'file' ? ' · dosyadan' : '') + (t.src === 'kar' ? ' · karaoke' : '');
   const s = t.stats;
   $('#kAcc').textContent = s ? pct(s.acc) : '—';
   $('#kAvg').textContent = s ? Math.round(s.avg) : '—';
@@ -759,6 +770,7 @@ async function openTake(id) {
 function dRange() {
   const s = S.cur && S.cur.stats;
   let lo = s ? s.lo - 2 : 48, hi = s ? s.hi + 2 : 62;
+  if (S.dGuide && S.dGuide.length) { for (const n of S.dGuide) { lo = Math.min(lo, n.m - 1.5); hi = Math.max(hi, n.m + 1.5); } }
   if (hi - lo < 12) { const c = (hi + lo) / 2; lo = c - 6; hi = c + 6; }
   S.dLo = lo - 0.5; S.dHi = hi + 0.5;
 }
@@ -779,6 +791,16 @@ function drawDetail() {
   if (c) {
     const W = 10, t0 = Math.max(0, Math.min(cur - W * 0.3, Math.max(0, dur - W)));
     const Y = paintGrid(c, lo, hi, tg);
+    if (S.dGuide) {
+      const hh = Math.max(8 * c.dpr, (c.h / (hi - lo)) * 0.6);
+      for (const n of S.dGuide) {
+        if (n.t1 < t0 || n.t0 > t0 + W) continue;
+        const xa = ((n.t0 - t0) / W) * c.w + c.dpr, xb = Math.max(xa + 3 * c.dpr, ((n.t1 - t0) / W) * c.w - c.dpr);
+        kRR(c.g, xa, Y(n.m) - hh / 2, xb - xa, hh, Math.min(hh / 2, 6 * c.dpr));
+        c.g.fillStyle = 'rgba(255,255,255,.16)'; c.g.fill();
+        c.g.lineWidth = 1.5 * c.dpr; c.g.strokeStyle = 'rgba(255,255,255,.55)'; c.g.stroke();
+      }
+    }
     const i0 = Math.max(0, Math.floor(t0 / hop)), i1 = Math.min(tr.length, Math.ceil((t0 + W) / hop));
     const pts = [], cols = [];
     for (let i = i0; i < i1; i++) { pts.push([((i * hop - t0) / W) * c.w, isNaN(tr[i]) ? null : Y(tr[i]), tr[i]]); cols.push(S.dCol[i]); }
@@ -863,6 +885,8 @@ async function shareBlob(blob, t) {
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 5000);
 }
 
+/*KAR*/
+
 /* ---------- events ---------- */
 $('#micBig').onclick = () => startMic();
 $('#micState').onclick = () => { if (S.rec) return; if (S.stream) stopMic(); else startMic(); };
@@ -917,6 +941,7 @@ $('#bkList').onclick = async e => {
   if (b) useBacking(b.dataset.id);
 };
 $('#tSing').onclick = () => showView('sing');
+$('#tKar').onclick = () => showView('kar');
 $('#tTakes').onclick = () => showView('takes');
 $('#takeList').onclick = e => { const b = e.target.closest('.take'); if (b) openTake(b.dataset.id); };
 $('#anaIn').onchange = e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; analyzeFile(f); };
@@ -962,7 +987,8 @@ $('#dDel').onclick = async () => {
 };
 
 /* ---------- start ---------- */
-for (const id of ['#roll', '#dRoll', '#dOver']) RO.observe($(id));
+for (const id of ['#roll', '#dRoll', '#dOver', '#kRoll']) RO.observe($(id));
+renderSongs();
 $('#optSync').checked = LS.get('sync', true);
 $('#optMix').checked = LS.get('mix', false);
 $('#bkVol').value = LS.get('vol', 0.8);
@@ -972,4 +998,5 @@ setMic('off');
 loadTakes();
 renderBk().then(() => { const id = LS.get('lastBk', null); if (id) useBacking(id, true); });
 if (!window.isSecureContext || !(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) noMic('Bu görünüm mikrofonu açamıyor. Uygulamayı iPhone’da Safari ile aç.');
+if (LS.get('view', 'sing') === 'kar') showView('kar');
 }
