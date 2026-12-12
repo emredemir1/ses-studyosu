@@ -32,11 +32,12 @@ const DB = (() => {
     if (p) return p;
     p = new Promise((res, rej) => {
       if (!window.indexedDB) return rej(new Error('idb yok'));
-      const r = indexedDB.open('ses-studyosu', 1);
+      const r = indexedDB.open('ses-studyosu', 2);
       r.onupgradeneeded = () => {
         const db = r.result;
         if (!db.objectStoreNames.contains('takes')) db.createObjectStore('takes', { keyPath: 'id' });
         if (!db.objectStoreNames.contains('backings')) db.createObjectStore('backings', { keyPath: 'id' });
+        if (!db.objectStoreNames.contains('songs')) db.createObjectStore('songs', { keyPath: 'id' });
       };
       r.onsuccess = () => res(r.result);
       r.onerror = () => { p = null; rej(r.error); };
@@ -72,11 +73,12 @@ function toast(msg, ms, action) {
   clearTimeout(toastT);
   if (ms !== 0) toastT = setTimeout(() => { el.hidden = true; }, ms || 3500);
 }
-function ask(msg, yes) {
+function ask(msg, yes, kind) {
   return new Promise(res => {
     const m = $('#modal');
     $('#modalMsg').textContent = msg;
     $('#modalYes').textContent = yes || 'Sil';
+    $('#modalYes').className = 'btn' + (kind === 'ok' ? '' : ' danger');
     m.hidden = false;
     const done = v => { m.hidden = true; res(v); };
     $('#modalYes').onclick = () => done(true);
@@ -999,4 +1001,5 @@ loadTakes();
 renderBk().then(() => { const id = LS.get('lastBk', null); if (id) useBacking(id, true); });
 if (!window.isSecureContext || !(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) noMic('Bu görünüm mikrofonu açamıyor. Uygulamayı iPhone’da Safari ile aç.');
 if (LS.get('view', 'sing') === 'kar') showView('kar');
+kLoadUsers().then(kCheckHash);
 }

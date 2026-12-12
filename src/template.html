@@ -170,6 +170,16 @@ input[type=range]{height:44px;accent-color:var(--btn);margin:0}
 .s2{font-size:16px;color:var(--sub);font-weight:600}
 .s4{font-size:17px;font-weight:600}
 .kfoot{margin:14px 16px;color:var(--sub);font-size:15px;font-weight:600}
+.ksec{margin:18px 16px 2px;font-size:20px}
+.kimp{display:grid;gap:10px;padding:14px 16px 0}
+.kimprow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}
+.kimprow input{min-height:48px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:16px;padding:0 12px;min-width:0}
+.kuser{display:grid;gap:12px;padding-top:4px}
+.kbk{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px}
+.kbkl{font-weight:800}
+.kbk b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.s5{font-size:16px;font-weight:800;color:var(--hi)}
+.khelp{margin:-4px 0 0;font-size:15px;font-weight:600;color:var(--sub)}
 .kbar{justify-content:flex-start}
 .kbar h1{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .kback{width:48px;padding:0;font-size:26px;line-height:1;flex:none}
@@ -277,8 +287,17 @@ input[type=range]{height:44px;accent-color:var(--btn);margin:0}
  <div id="kList">
   <div class="vhead"><h1>Karaoke</h1></div>
   <p class="lead">Şarkıyı seç, müzik uygulamanın içinden çalsın. Söylerken hangi notada olman gerektiğini çizgilerde görürsün.</p>
+  <div id="userBox" hidden>
+   <h2 class="ksec">Senin şarkıların</h2>
+   <div id="userList" class="songs"></div>
+  </div>
+  <h2 id="pdHead" class="ksec" hidden>Hazır şarkılar</h2>
   <div id="songList" class="songs"></div>
-  <p class="kfoot">Şarkılar telifsiz: geleneksel ya da süresi dolmuş eserler. Yenileri eklenecek.</p>
+  <div class="kimp">
+   <button id="kAdd" class="btn ghost wide">Şarkı linkini yapıştır</button>
+   <div id="kImpRow" class="kimprow" hidden><input id="kImp" type="url" inputmode="url" placeholder="Linki buraya yapıştır" autocomplete="off" autocapitalize="off" spellcheck="false"><button id="kImpGo" class="btn">Ekle</button></div>
+  </div>
+  <p class="kfoot">Hazır şarkılar telifsiz. Kendi şarkıların linkle eklenir, yalnız bu telefonda durur.</p>
  </div>
  <div id="kPlay" hidden>
   <div class="stage">
@@ -299,6 +318,13 @@ input[type=range]{height:44px;accent-color:var(--btn);margin:0}
    <div class="kton"><button id="kDown" class="btn ghost" aria-label="Tonu bir yarım ses indir">Ton −</button><span class="kr"><b id="kRng"></b><small id="kTonNote"></small></span><button id="kUp" class="btn ghost" aria-label="Tonu bir yarım ses yükselt">Ton +</button></div>
    <button id="kGuide" class="btn ghost wide kguide" aria-pressed="true">Melodi sesi: açık</button>
    <label class="check"><input id="kRec" type="checkbox" checked><span>Kayıtlar’a kaydet <small>(yalnız senin sesin)</small></span></label>
+   <div id="kUser" class="kuser" hidden>
+    <div class="kbk"><span class="kbkl">Altyapı</span><b id="kBkName">Seçilmedi</b><button id="kBkPick" class="btn ghost">Dosya seç</button></div>
+    <div class="kton"><button id="kEarly" class="btn ghost" aria-label="Çubukları 0,1 saniye erkene al">◀ Erken</button><span class="kr"><b>Zamanlama</b><small id="kSyncTxt">olduğu gibi</small></span><button id="kLate" class="btn ghost" aria-label="Çubukları 0,1 saniye geçe al">Geç ▶</button></div>
+    <p class="khelp">Çubuklar müzikten önce geliyorsa Geç’e, sonra geliyorsa Erken’e bas.</p>
+    <button id="kDel" class="btn ghost wide">Şarkıyı bu telefondan sil</button>
+    <input id="kFile" type="file" accept="audio/*,video/*,.mp3,.m4a,.wav,.aac,.mp4" hidden>
+   </div>
   </div>
   <section id="kRes" class="panel" hidden>
    <h2>Sonuç</h2>
@@ -354,6 +380,7 @@ input[type=range]{height:44px;accent-color:var(--btn);margin:0}
 </nav>
 <div id="toast" class="toast" role="status" hidden><span id="toastMsg"></span><button id="toastBtn" class="link" hidden></button></div>
 <div id="modal" class="modal" hidden><div class="box" role="dialog" aria-modal="true"><p id="modalMsg"></p><div class="row end"><button id="modalNo" class="btn ghost">Vazgeç</button><button id="modalYes" class="btn danger">Sil</button></div></div></div>
+<script type="text/x-worker" id="pvSrc">/*PV*/</script>
 <script>
 /*DSP*/
 </script>
