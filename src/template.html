@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Ses Stüdyosu</title>
+<meta name="description" content="Söylerken hangi notada olduğunu canlı gösteren, kaydeden ve karaoke altyapısı çalan ses çalışma uygulaması.">
+<meta name="theme-color" content="#152238">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Ses Stüdyosu">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@700;800&family=Inter:wght@400;600;700&display=swap">
+<style>
+:root{--bg:#fff;--ink:#0e1726;--sub:#33415a;--line:#d3d9e3;--soft:#f0f3f8;--btn:#152238;--btnk:#fff;--ok:#08794a;--lo:#1957d2;--hi:#a84600;--rec:#d3192f;--navy:#152238;--deep:#0c1526;--sOk:#43e39a;--sLo:#8ab8ff;--sHi:#ffad5e;--sInk:#f3f6fb;--sSub:#c9d3e3;color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root{--bg:#0a0e15;--ink:#eef2f8;--sub:#c3cbd8;--line:#263147;--soft:#131b29;--btn:#e8eef7;--btnk:#0e1726;--ok:#43e39a;--lo:#8ab8ff;--hi:#ffad5e;--rec:#ff5466;--navy:#111b2e;--deep:#0a1220}}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%;overflow-x:hidden}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;padding-bottom:calc(80px + env(safe-area-inset-bottom))}
+h1,h2,h3{font-family:"Inter Tight",Inter,system-ui,sans-serif;line-height:1.1;margin:0;letter-spacing:-.01em}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid #4d8dff;outline-offset:2px}
+main{max-width:1180px;margin:0 auto}
+.stage{background:var(--navy);color:var(--sInk);padding:calc(10px + env(safe-area-inset-top)) 16px 16px}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:48px}
+.bar h1{font-size:21px;font-weight:800}
+.pill{min-height:44px;font-size:16px;font-weight:700;padding:0 14px;border-radius:99px;border:0;background:rgba(255,255,255,.14);color:var(--sInk);white-space:nowrap}
+.pill.on{background:rgba(67,227,154,.2);color:var(--sOk)}
+.pill.rec{background:#ff3b4e;color:#fff}
+.readout{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-top:4px}
+.note{font-family:"Inter Tight",Inter,sans-serif;font-weight:800;line-height:.92;font-size:clamp(92px,29vw,170px);letter-spacing:-.04em;display:flex;align-items:baseline;transition:opacity .25s}
+.note small{font-size:.42em;margin-left:.05em;letter-spacing:0}
+.note.off{opacity:.4}
+.side{text-align:right;padding-bottom:10px;display:grid;gap:8px;justify-items:end}
+.hz{font-size:18px;font-weight:700;color:var(--sSub);font-variant-numeric:tabular-nums}
+.tgt{font-size:18px;font-weight:700;border:2px solid #fff;border-radius:10px;padding:3px 10px}
+.meter{margin-top:12px}
+.track{position:relative;height:18px;border-radius:99px;background:linear-gradient(90deg,var(--sLo),rgba(138,184,255,.18) 30%,rgba(255,255,255,.1) 30%,rgba(255,255,255,.1) 70%,rgba(255,173,94,.18) 70%,var(--sHi))}
+.zone{position:absolute;left:30%;width:40%;top:-4px;bottom:-4px;border:2px solid var(--sOk);border-radius:9px}
+.needle{position:absolute;top:-9px;width:10px;height:36px;margin-left:-5px;border-radius:5px;background:#fff;left:50%;box-shadow:0 0 0 3px var(--navy);transition:left .09s linear,opacity .2s}
+.needle.off{opacity:0}
+.ends{display:flex;justify-content:space-between;font-size:16px;font-weight:700;color:var(--sSub);margin-top:8px}
+.verdict{font-size:25px;font-weight:800;margin:6px 0 12px;min-height:1.25em;font-family:"Inter Tight",Inter,sans-serif}
+.verdict.ok{color:var(--sOk)}.verdict.lo{color:var(--sLo)}.verdict.hi{color:var(--sHi)}
+.rollwrap{position:relative;height:clamp(210px,33vh,320px);border-radius:14px;overflow:hidden;background:var(--deep)}
+.rollwrap canvas{display:block;width:100%;height:100%;touch-action:none}
+.micbig{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(82%,330px);min-height:66px;border:0;border-radius:99px;background:var(--sOk);color:#05261a;font-weight:800;font-size:21px;box-shadow:0 8px 30px rgba(0,0,0,.35)}
+.nomic{position:absolute;inset:auto 12px 12px 12px;background:#fff;color:#0e1726;border-radius:12px;padding:12px 14px;font-weight:600;font-size:16px}
+.recbar{display:flex;align-items:center;gap:16px;padding:16px;border-bottom:1px solid var(--line)}
+.rec{display:flex;align-items:center;gap:12px;min-height:66px;padding:0 28px 0 22px;border-radius:99px;border:0;background:var(--rec);color:#fff;font-weight:800;font-size:21px;flex:none}
+.rec i{width:22px;height:22px;border-radius:50%;background:#fff;transition:border-radius .2s}
+.rec.on i{border-radius:5px}
+.rec.on{animation:pulse 1.4s infinite}
+.rec:disabled{opacity:.5}
+@keyframes pulse{50%{box-shadow:0 0 0 9px rgba(211,25,47,.22)}}
+.recinfo{flex:1;display:grid;gap:4px}
+.recinfo b{font-family:"Inter Tight",Inter,sans-serif;font-size:30px;font-variant-numeric:tabular-nums;line-height:1}
+.recinfo span{font-size:16px;color:var(--sub);font-weight:600}
+.lvl{height:10px;border-radius:9px;background:var(--soft);overflow:hidden;border:1px solid var(--line)}
+.lvl i{display:block;height:100%;width:0;background:var(--ok);transition:width .06s linear}
+.panel{padding:22px 16px;border-bottom:1px solid var(--line)}
+.ph{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
+.panel h2{font-size:25px;font-weight:800}
+.panel h3{font-size:20px;font-weight:800;margin:20px 0 6px}
+.help{margin:-4px 0 12px;color:var(--sub);font-size:16px}
+.chips{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x proximity;padding:2px 2px 12px;-webkit-overflow-scrolling:touch}
+.chip{flex:none;min-width:62px;min-height:54px;padding:0 8px;border-radius:12px;border:2px solid var(--line);background:var(--bg);font-weight:800;font-size:17px;scroll-snap-align:start}
+.chip.sh{background:var(--soft);font-size:16px}
+.chip.on{background:var(--btn);color:var(--btnk);border-color:var(--btn)}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}
+.row.end{justify-content:flex-end}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:0 18px;border-radius:12px;border:2px solid var(--btn);background:var(--btn);color:var(--btnk);font-weight:700;font-size:17px;text-align:center;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+.btn.danger{background:transparent;color:var(--rec);border-color:var(--rec)}
+.btn.wide{width:100%}
+.btn:disabled{opacity:.45;cursor:default}
+.link{background:none;border:0;color:var(--lo);font-weight:700;font-size:17px;min-height:44px;padding:0 6px;cursor:pointer}
+.seg{display:grid;grid-template-columns:1fr 1fr;border:2px solid var(--btn);border-radius:12px;overflow:hidden;margin-bottom:12px}
+.seg button{min-height:50px;border:0;background:transparent;font-weight:800}
+.seg button.on{background:var(--btn);color:var(--btnk)}
+.yt{display:flex;gap:8px}
+.yt input{flex:1;min-height:50px;border:2px solid var(--line);border-radius:12px;padding:0 12px;font-size:17px;background:var(--bg)}
+.player{margin-top:14px;padding:14px;border-radius:14px;background:var(--soft);border:1px solid var(--line)}
+.ptitle{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.ptitle b{font-size:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+video{display:block;width:100%;max-height:46vh;border-radius:10px;margin-top:10px;background:#000}
+.ytwrap{position:relative;width:100%;aspect-ratio:16/9;border-radius:10px;overflow:hidden;margin-top:10px;background:#000}
+.ytwrap iframe,#ytHolder{position:absolute;inset:0;width:100%;height:100%;border:0}
+.err{margin:10px 0 0;padding:10px 12px;border-radius:10px;border:2px solid var(--rec);font-weight:600}
+.err a{color:var(--lo);font-weight:800}
+.pctl{display:flex;align-items:center;gap:12px;margin-top:10px}
+.round{flex:none;width:54px;height:54px;border-radius:50%;border:0;background:var(--btn);color:var(--btnk);font-size:20px;font-weight:800}
+.pctl input[type=range]{flex:1}
+.time{font-variant-numeric:tabular-nums;font-weight:700;min-width:4.6em;text-align:right}
+.vol{display:flex;align-items:center;gap:12px;margin-top:6px;font-weight:700}
+.vol input{flex:1}
+input[type=range]{height:44px;accent-color:var(--btn);margin:0}
+.check{display:flex;gap:12px;align-items:flex-start;margin-top:14px;min-height:44px;cursor:pointer}
+.check input{width:26px;height:26px;margin:1px 0 0;accent-color:var(--btn);flex:none}
+.check small{font-size:15px;color:var(--sub);font-weight:600}
+.blist{list-style:none;margin:0;padding:0}
+.blist li{display:flex;align-items:center;gap:6px;border-top:1px solid var(--line)}
+.blist li.none{padding:12px 0;color:var(--sub);font-weight:600}
+.pick{flex:1;text-align:left;background:none;border:0;min-height:58px;padding:8px 0;display:flex;gap:10px;align-items:center}
+.pick.cur .nm{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}
+.k{flex:none;font-size:14.5px;font-weight:800;padding:2px 8px;border-radius:7px;border:2px solid var(--line)}
+.nm{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.x{flex:none;width:46px;height:46px;border:0;background:none;font-size:26px;line-height:1;color:var(--sub)}
+.tips ul{margin:6px 0 0;padding-left:22px}.tips li{margin:10px 0}
+.vhead{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:calc(14px + env(safe-area-inset-top)) 16px 8px}
+.vhead h1{font-size:36px;font-weight:800}
+.day{font-size:21px;font-weight:800;padding:20px 16px 6px}
+.take{display:block;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);padding:14px 16px;min-height:64px}
+.t1{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.t1 b{font-size:19px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.t1 span{font-weight:700;color:var(--sub);font-size:16px;white-space:nowrap}
+.t2{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.tag{font-size:15px;font-weight:700;padding:3px 10px;border-radius:8px;border:2px solid var(--line)}
+.tag.big{border-color:var(--ok);color:var(--ok)}
+.empty{padding:20px 16px;font-size:18px}
+.titlein{display:block;width:calc(100% - 32px);margin:0 16px;font-family:"Inter Tight",Inter,sans-serif;font-weight:800;font-size:31px;border:0;border-bottom:2px dashed var(--line);background:transparent;padding:4px 0;border-radius:0}
+.meta{margin:10px 16px 0;color:var(--sub);font-weight:700}
+.kpis{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.3fr);gap:12px;padding:18px 16px}
+.kpis div{border-top:4px solid var(--btn);padding-top:8px}
+.kpis b{display:block;font-family:"Inter Tight",Inter,sans-serif;font-size:clamp(28px,8.4vw,44px);font-weight:800;line-height:1.05}
+.kpis span{font-size:15px;color:var(--sub);font-weight:700;line-height:1.3;display:block;margin-top:4px}
+.dstage{padding:14px 16px 16px}
+.dstage .note{font-size:clamp(64px,19vw,112px)}
+.rollwrap.d{height:clamp(190px,30vh,280px)}
+.over{display:block;width:100%;height:60px;margin-top:10px;border-radius:10px;background:var(--deep);touch-action:none;cursor:pointer}
+.dstage .round{background:var(--sOk);color:#05261a}
+.dstage .time{color:var(--sInk)}
+.thirds{display:grid;gap:12px}
+.trow{display:grid;grid-template-columns:4.4em minmax(0,1fr) 6.6em;align-items:center;gap:10px;font-weight:700}
+.trow b{text-align:right;font-variant-numeric:tabular-nums}
+.tbar{height:24px;border-radius:7px;background:var(--soft);border:1px solid var(--line);overflow:hidden}
+.tbar i{display:block;height:100%;background:var(--ok)}
+.insight{margin:14px 0 0;font-size:18px;font-weight:700}
+.dnotes{display:grid;gap:4px}
+.nrow{display:grid;grid-template-columns:3.6em minmax(0,1fr) 6.3em 3em;gap:8px;align-items:center;font-weight:700;min-height:44px}
+.nrow .v{white-space:nowrap}
+.nrow .v{text-align:right;font-variant-numeric:tabular-nums}
+.nbar{position:relative;height:24px;background:var(--soft);border-radius:7px;border:1px solid var(--line)}
+.nbar .band{position:absolute;left:30%;width:40%;top:0;bottom:0;background:rgba(8,121,74,.13)}
+.nbar .mid{position:absolute;left:50%;top:-4px;bottom:-4px;width:2px;margin-left:-1px;background:var(--ink)}
+.nbar i{position:absolute;top:4px;bottom:4px;border-radius:4px}
+.jump{min-height:44px;border:0;background:none;color:var(--lo);font-weight:800;font-variant-numeric:tabular-nums;padding:0}
+.dact{display:flex;flex-wrap:wrap;gap:10px;padding:20px 16px}
+.dact .btn{flex:1}
+.tabs{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:1fr 1fr;background:var(--bg);border-top:2px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:5}
+.tabs button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:66px;border:0;background:none;font-weight:800;font-size:15px;color:var(--sub)}
+.tabs button.on{color:var(--ink)}
+.tabs button.on svg{stroke:var(--ink)}
+.tabs svg{width:28px;height:28px;fill:none;stroke:var(--sub);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.toast{position:fixed;left:12px;right:12px;bottom:calc(80px + env(safe-area-inset-bottom));z-index:9;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;border-radius:14px;background:var(--btn);color:var(--btnk);font-weight:700;max-width:560px;margin:0 auto;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.toast .link{color:inherit;text-decoration:underline;flex:none}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:grid;place-items:center;z-index:10;padding:20px}
+.modal .box{background:var(--bg);color:var(--ink);border-radius:16px;padding:22px;max-width:420px;width:100%;font-size:18px;font-weight:600}
+.modal p{margin:0 0 16px}
+@media (min-width:900px){
+ #vSing{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:0 8px;align-items:start}
+ .colL{position:sticky;top:0}
+ .stage{border-radius:0 0 18px 18px}
+ .vhead,.day,.take,.dact,.kpis{padding-left:24px;padding-right:24px}
+}
+@media (prefers-reduced-motion:reduce){.rec.on{animation:none}.needle,.note,.lvl i{transition:none}}
+</style>
+</head>
+<body>
+<main>
+<section id="vSing" class="view">
+ <div class="colL">
+  <div class="stage">
+   <div class="bar"><h1>Ses Stüdyosu</h1><button id="micState" class="pill">Mikrofon kapalı</button></div>
+   <div class="readout">
+    <div id="note" class="note off"><span id="nName">—</span><small id="nOct"></small></div>
+    <div class="side"><span id="nHz" class="hz"></span><span id="tgtShow" class="tgt" hidden>Hedef <b id="tgtName"></b></span></div>
+   </div>
+   <div class="meter" aria-hidden="true">
+    <div class="track"><span class="zone"></span><span id="needle" class="needle off"></span></div>
+    <div class="ends"><span>◀ alçak</span><span>tam</span><span>yüksek ▶</span></div>
+   </div>
+   <p id="verdict" class="verdict" aria-live="polite">Mikrofonu aç, söylemeye başla</p>
+   <div class="rollwrap"><canvas id="roll"></canvas><button id="micBig" class="micbig">Mikrofonu aç</button><p id="noMic" class="nomic" hidden></p></div>
+  </div>
+  <div class="recbar">
+   <button id="recBtn" class="rec"><i></i><span id="recLbl">Kaydet</span></button>
+   <div class="recinfo"><b id="recTime">00:00</b><span id="recNote">Kayıtlar telefonda saklanır</span><div class="lvl"><i id="lvl"></i></div></div>
+  </div>
+ </div>
+ <div class="colR">
+  <section class="panel">
+   <div class="ph"><h2>Hedef nota</h2><button id="tgtClear" class="link" hidden>Hedefi kaldır</button></div>
+   <p class="help">Bir notaya dokun: sesini duyarsın, çizgide hedef olarak görünür.</p>
+   <div id="chips" class="chips"></div>
+   <div class="row"><button id="tgtVoice" class="btn ghost">Söylediğim notayı hedef yap</button><button id="tgtPlay" class="btn ghost" disabled>▶ Hedefi çal</button></div>
+  </section>
+  <section class="panel">
+   <div class="ph"><h2>Karaoke altyapısı</h2></div>
+   <div class="seg"><button id="segFile" class="on">Dosya</button><button id="segYt">YouTube</button></div>
+   <div id="fileBox"><label class="btn wide">Ses ya da video dosyası seç<input id="fileIn" type="file" accept="audio/*,video/*" hidden></label></div>
+   <form id="ytBox" class="yt" hidden><input id="ytUrl" type="url" inputmode="url" autocomplete="off" placeholder="YouTube karaoke linki"><button class="btn">Aç</button></form>
+   <div id="player" class="player" hidden>
+    <div class="ptitle"><b id="bkTitle"></b><button id="bkClose" class="link">Kapat</button></div>
+    <video id="bkVideo" playsinline webkit-playsinline preload="auto" hidden></video>
+    <div id="ytWrap" class="ytwrap" hidden><div id="ytHolder"></div></div>
+    <p id="ytErr" class="err" hidden></p>
+    <div class="pctl"><button id="bkPlay" class="round" aria-label="Oynat">▶</button><input id="bkSeek" type="range" min="0" max="1000" value="0" aria-label="Konum"><span id="bkTime" class="time">0:00</span></div>
+    <label id="volRow" class="vol">Ses<input id="bkVol" type="range" min="0" max="1" step="0.01" value="0.8" aria-label="Altyapı ses düzeyi"></label>
+   </div>
+   <label class="check"><input id="optSync" type="checkbox" checked><span>Kaydet’e basınca altyapı da başlasın</span></label>
+   <label class="check"><input id="optMix" type="checkbox"><span>Kayda altyapıyı da kat <small>(yalnız dosyada, kulaklıkla)</small></span></label>
+   <h3>Altyapılarım</h3>
+   <ul id="bkList" class="blist"></ul>
+  </section>
+  <section class="panel tips">
+   <h2>İpuçları</h2>
+   <ul>
+    <li><b>Kulaklık tak.</b> Altyapı mikrofona karışmaz, nota daha doğru çıkar. Kablolu kulaklık en iyisi; Bluetooth’ta ses gecikir.</li>
+    <li><b>Ana ekrana ekle.</b> Safari’de Paylaş › Ana Ekrana Ekle. Kayıtlar o uygulamanın içinde durur, hep oradan aç.</li>
+    <li><b>Kaydı yedekle.</b> Kayıtlar › kayıt › Paylaş ile Dosyalar’a kaydet ya da Vokal Koçu için Claude’a gönder.</li>
+   </ul>
+  </section>
+ </div>
+</section>
+
+<section id="vTakes" class="view" hidden>
+ <div class="vhead"><h1>Kayıtlar</h1><label class="btn ghost">Dosya analiz et<input id="anaIn" type="file" accept="audio/*,video/*" hidden></label></div>
+ <div id="takeList"></div>
+</section>
+
+<section id="vDetail" class="view" hidden>
+ <div class="vhead"><button id="dBack" class="link">‹ Kayıtlar</button></div>
+ <input id="dTitle" class="titlein" aria-label="Kayıt adı" maxlength="80" enterkeyhint="done">
+ <p id="dMeta" class="meta"></p>
+ <div class="kpis">
+  <div><b id="kAcc">—</b><span>tam nota (±20 sent)</span></div>
+  <div><b id="kAvg">—</b><span>sent ortalama sapma</span></div>
+  <div><b id="kRange">—</b><span>ses aralığı</span></div>
+ </div>
+ <div class="stage dstage">
+  <div class="readout"><div id="dNote" class="note off"><span id="dName">—</span><small id="dOct"></small></div><div class="side"><span id="dCents" class="hz"></span></div></div>
+  <div class="rollwrap d"><canvas id="dRoll"></canvas></div>
+  <canvas id="dOver" class="over" aria-label="Kaydın tamamı, dokunarak atla"></canvas>
+  <div class="pctl"><button id="dPlay" class="round" aria-label="Oynat">▶</button><span id="dTime" class="time"></span></div>
+ </div>
+ <section class="panel"><h2>Başı, ortası, sonu</h2><p class="help">Her bölümde tam tutturduğun notaların oranı.</p><div id="dThirds" class="thirds"></div></section>
+ <section class="panel"><h2>Nota nota</h2><p class="help">Çubuk sola giderse alçak, sağa giderse yüksek söylemişsin. Yeşil bant ±20 sent. Saate dokun, en çok kaçtığın yeri dinle.</p><div id="dNotes" class="dnotes"></div></section>
+ <div class="dact"><button id="dShare" class="btn">Paylaş / Dosyalar’a kaydet</button><button id="dDel" class="btn danger">Sil</button></div>
+ <audio id="dAudio" playsinline preload="auto"></audio>
+</section>
+</main>
+
+<nav class="tabs">
+ <button id="tSing" class="on"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>Söyle</span></button>
+ <button id="tTakes"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span id="tTakesLbl">Kayıtlar</span></button>
+</nav>
+<div id="toast" class="toast" role="status" hidden><span id="toastMsg"></span><button id="toastBtn" class="link" hidden></button></div>
+<div id="modal" class="modal" hidden><div class="box" role="dialog" aria-modal="true"><p id="modalMsg"></p><div class="row end"><button id="modalNo" class="btn ghost">Vazgeç</button><button id="modalYes" class="btn danger">Sil</button></div></div></div>
+<script>
+/*DSP*/
+</script>
+<script>
+/*APP*/
+</script>
+</body>
+</html>
