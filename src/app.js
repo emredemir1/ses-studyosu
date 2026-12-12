@@ -874,7 +874,8 @@ async function shareBlob(blob, t) {
   const type = (t.mime || blob.type || 'audio/mp4').split(';')[0];
   const ext = /mp4|m4a|aac/.test(type) ? 'm4a' : /webm/.test(type) ? 'webm' : /ogg/.test(type) ? 'ogg' : /mpeg|mp3/.test(type) ? 'mp3' : /wav/.test(type) ? 'wav' : 'm4a';
   const base = (t.title === 'Kayıt' ? fmtClock(t.created).replace(':', '.') + ' Kayıt' : t.title).replace(/[\\/:*?"<>|]+/g, ' ').trim();
-  const name = dayKey(t.created) + ' ' + base + '.' + ext;
+  const ko = t.kar && typeof t.kar.off === 'number' ? ' karaoke ' + (t.kar.off >= 0 ? '+' : '-') + Math.abs(t.kar.off).toFixed(2) : '';   // video time = recording time - off
+  const name = dayKey(t.created) + ' ' + base + ko + '.' + ext;
   const file = new File([blob], name, { type: type });
   if (navigator.canShare && navigator.share) {
     try { if (navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: base }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }

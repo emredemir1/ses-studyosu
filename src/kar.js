@@ -402,7 +402,7 @@ function kFrame() {
   kTapUI(t);
   kUI(t);
   kDraw(t);
-  if (t > K.arr.dur) kFinish(false);
+  if (t > K.arr.dur && !K.ytMode) kFinish(false);
 }
 function kVerdict(t, c) { const v = $('#kVerdict'); if (v._t === t && v._c === c) return; v.textContent = t; v.className = 'verdict' + (c ? ' ' + c : ''); v._t = t; v._c = c; }
 function kNeedle(c) { const n = $('#kNeedle'); if (c == null) { n.classList.add('off'); return; } n.classList.remove('off'); n.style.left = (50 + Math.max(-50, Math.min(50, c))) + '%'; }
@@ -412,7 +412,7 @@ function kUI(t) {
   const show = cur >= 0 ? cur : nx;
   if (now - K.uiT > 50) {
     K.uiT = now;
-    $('#kTime').textContent = fmtDur(Math.max(0, t)) + ' / ' + fmtDur(K.arr.dur);
+    $('#kTime').textContent = fmtDur(Math.max(0, t)) + ' / ' + fmtDur(K.ytMode ? Math.max(K.arr.dur, kYtDur()) : K.arr.dur);
     if (show >= 0 && (cur >= 0 || N[show].t0 - t < 4)) {
       const p = D.parts(N[show].m);
       $('#kLab').textContent = cur >= 0 ? 'Şimdi söyle' : 'Sıradaki';
@@ -432,7 +432,7 @@ function kUI(t) {
       else if (cur >= 0) kVerdict(K.mic ? 'Söyle!' : 'Mikrofon kapalı', '');
       else if (nx >= 0 && N[nx].first && N[nx].t0 - t <= 3.2 * B && !(K.song.user && !K.song.anch)) kVerdict('Hazırlan', '');
       else if (nx >= 0 && t > 0 && N[nx].t0 - t < 2.5) kVerdict('Nefes al', '');
-      else if (nx < 0 && t > 0) kVerdict('Bitti, dinle', '');
+      else if (nx < 0 && t > 0) kVerdict(K.ytMode ? (K.rec ? 'Notalar bitti, kayıt sürüyor' : 'Notalar bitti') : 'Bitti, dinle', '');
       else kVerdict(t < 0 ? 'Başlıyor…' : 'Müzik çalıyor, dinle', '');
     }
     const cd = $('#kCount');
@@ -547,6 +547,7 @@ function kFinish(user) {
     const ns = Array.from(K.nodes);
     setTimeout(() => { ns.forEach(n => { try { n.stop(); } catch (e) {} }); try { g.comp.disconnect(); } catch (e) {} }, user ? 200 : 1600);
   }
+  K.t0r = K.ytMode && K.yc.on && K.yc.t0p != null ? K.yc.t0p : K.t0;
   if (K.ytMode) { kYtPause(); K.ytMode = false; }
   K.arr.notes.forEach((n, i) => { if (!K.res[i] && n.t1 <= tEnd + 0.05) K.res[i] = kJudge(n); });
   const fix = K.song.user && K.mic ? kAutoSync(tEnd) : '';
@@ -614,7 +615,7 @@ function kRecStop(sum) {
   const r = K.rec;
   K.rec = null;
   if (!r) return;
-  const meta2 = { song: K.song, shift: K.shift, arr: K.arr, res: K.res.slice(), off: K.t0 + K.outLat - K.recCtx0, t0: K.recT0, sum: sum };
+  const meta2 = { song: K.song, shift: K.shift, arr: K.arr, res: K.res.slice(), off: (K.t0r != null ? K.t0r : K.t0) + K.outLat - K.recCtx0, t0: K.recT0, sum: sum, yt: K.song.user ? K.song.yt || '' : '' };
   let done = false;
   const fin = () => { if (done) return; done = true; kSave(r, meta2); };
   r.onstop = fin;
@@ -631,7 +632,7 @@ async function kSave(r, x) {
     id: 't' + Date.now(), created: x.t0, title: x.song.title, dur: dur, mime: type, size: blob.size, src: 'kar', mix: false,
     backing: { kind: 'kar', name: x.song.title }, target: null, blob: blob, stats: null, hop: 0.01, track: new Int16Array(0),
     kar: {
-      song: x.song.id, title: x.song.title, shift: x.shift, off: Math.round(x.off * 1000) / 1000, n: x.sum.n, ok: x.sum.ok, tam: x.sum.tam,
+      song: x.song.id, title: x.song.title, shift: x.shift, off: Math.round(x.off * 1000) / 1000, yt: x.yt || undefined, n: x.sum.n, ok: x.sum.ok, tam: x.sum.tam,
       range: kRangeTxt(x.song, x.shift),
       notes: x.arr.notes.map((n, i) => ({ t0: Math.round(n.t0 * 1000) / 1000, t1: Math.round(n.t1 * 1000) / 1000, m: n.m, r: x.res[i] ? x.res[i].r : null, d: x.res[i] && x.res[i].dev != null ? Math.round(x.res[i].dev) : null }))
     }
@@ -797,12 +798,14 @@ function kYtClock() {
   if (tv !== c.tv) { c.tv = tv; c.at = now; }
   else if (!c.re) { if (now - c.at > 1.5) K.t0 = t0n; return; }                       // video time stuck: hold there
   K.ytLast = tv;
-  if (c.re) { K.t0 = t0n; c.s = [t0n]; c.re = false; c.on = true; return; }
+  if (c.re) { K.t0 = t0n; c.s = [t0n]; c.re = false; c.on = true; c.t0p = K.t0; return; }
   c.s.push(t0n); if (c.s.length > 9) c.s.shift();
   const r = c.s.slice(-3);
   if (r.length === 3 && Math.min(...r.map(x => Math.abs(x - K.t0))) > 0.25 && Math.max(...r) - Math.min(...r) < 0.15) { K.t0 = median(r); c.s = r; }  // seek or ad end
   else K.t0 += (median(c.s) - K.t0) * 0.2;
+  c.t0p = K.t0;
 }
+function kYtDur() { try { return +K.yt.getDuration() || 0; } catch (e) { return 0; } }
 // move the bars by d seconds (and k semitones); works while playing too
 function kReplan(d, k, how, keep) {
   const s = K.song;
@@ -904,8 +907,8 @@ function kLiveSync(t) {
     if (Math.abs(f.d) >= 0.15 && f.h >= 40 && f.h >= f.h0 * 1.15 + 10) { K.liveA = now; kReplan(f.d, 0, null); }
     return;
   }
-  if (t < K.arr.notes[0].t0 + 10) return;
-  const { P, N } = kFitData(t);
+  if (t < K.arr.notes[0].t0 + 10 || t > K.arr.notes[K.arr.notes.length - 1].t1 + 5) return;
+  const { P, N } = kFitData(t, 60);
   if (P.length < 300 || N.length < 10) return;
   const f = kFitW(P, N, 30);
   if (!kWideOk(f)) return;
