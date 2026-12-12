@@ -95,6 +95,12 @@ video{display:block;width:100%;max-height:46vh;border-radius:10px;margin-top:10p
 .ytwrap iframe,#ytHolder,#kYtHolder{position:absolute;inset:0;width:100%;height:100%;border:0}
 #kPlay.ytmode .lyrics{display:none}
 #kPlay.ytmode .kroll{height:clamp(200px,30vh,300px)}
+#kPlay.ytmode .stage{display:flex;flex-direction:column}
+#kPlay.ytmode .kbar{order:-3}
+#kPlay.ytmode #kYtWrap{order:-2;margin:4px 0 6px}
+#kPlay.ytmode #kYtErr{order:-1;margin:0 0 8px}
+#kPlay.ytmode .knote{font-size:clamp(46px,12vw,68px)}
+.ktap{background:#fff;color:#0c1526}
 .err{margin:10px 0 0;padding:10px 12px;border-radius:10px;border:2px solid var(--rec);font-weight:600}
 .err a{color:var(--lo);font-weight:800}
 .pctl{display:flex;align-items:center;gap:12px;margin-top:10px}
@@ -313,7 +319,7 @@ input[type=range]{height:44px;accent-color:var(--btn);margin:0}
     <div class="ends"><span>◀ alçak</span><span>tam</span><span>yüksek ▶</span></div>
    </div>
    <p id="kVerdict" class="verdict" aria-live="polite"></p>
-   <div class="rollwrap kroll"><canvas id="kRoll"></canvas><div id="kCount" class="kcount" hidden>3</div><button id="kGo" class="micbig">▶ Başla</button></div>
+   <div class="rollwrap kroll"><canvas id="kRoll"></canvas><div id="kCount" class="kcount" hidden>3</div><button id="kGo" class="micbig">▶ Başla</button><button id="kTap" class="micbig ktap" hidden>İlk söz başlayınca dokun</button></div>
    <div class="lyrics"><p id="kLine" class="kline"></p><p id="kNext" class="knext"></p></div>
    <div id="kYtWrap" class="ytwrap" hidden><div id="kYtHolder"></div></div>
    <p id="kYtErr" class="err" hidden></p>
@@ -324,8 +330,9 @@ input[type=range]{height:44px;accent-color:var(--btn);margin:0}
    <label class="check"><input id="kRec" type="checkbox" checked><span>Kayıtlar’a kaydet <small>(yalnız senin sesin)</small></span></label>
    <div id="kUser" class="kuser" hidden>
     <div class="kbk"><span class="kbkl">Altyapı</span><b id="kBkName">Seçilmedi</b><button id="kBkPick" class="btn ghost">Dosya seç</button></div>
-    <div class="kton"><button id="kEarly" class="btn ghost" aria-label="Çubukları 0,1 saniye erkene al">◀ Erken</button><span class="kr"><b>Zamanlama</b><small id="kSyncTxt">olduğu gibi</small></span><button id="kLate" class="btn ghost" aria-label="Çubukları 0,1 saniye geçe al">Geç ▶</button></div>
-    <p class="khelp">Çubuklar müzikten önce geliyorsa Geç’e, sonra geliyorsa Erken’e bas.</p>
+    <div class="kton"><button id="kEarly" class="btn ghost" aria-label="Çubukları 0,2 saniye erkene al">◀ Erken</button><span class="kr"><b>Zamanlama</b><small id="kSyncTxt">olduğu gibi</small></span><button id="kLate" class="btn ghost" aria-label="Çubukları 0,2 saniye geçe al">Geç ▶</button></div>
+    <p class="khelp">Çubuklar müzikten önce geliyorsa Geç’e, sonra geliyorsa Erken’e bas. Şarkı çalarken de basabilirsin.</p>
+    <button id="kReAnch" class="btn ghost wide" hidden>İlk söze yeniden ayarla</button>
     <button id="kDel" class="btn ghost wide">Şarkıyı bu telefondan sil</button>
     <input id="kFile" type="file" accept="audio/*,video/*,.mp3,.m4a,.wav,.aac,.mp4" hidden>
    </div>
@@ -343,6 +350,7 @@ input[type=range]{height:44px;accent-color:var(--btn);margin:0}
     <li><b>Çubuklar söylemen gereken notalar.</b> Çubuk beyaz çizgiye gelince o notayı söyle. Senin sesin renkli çizgi: yeşil tam, mavi alçak, turuncu yüksek.</li>
     <li><b>Melodi sesi</b> şarkıyı öğrenirken yol gösterir. Öğrenince kapat, notayı kendin bul.</li>
     <li><b>Ton</b> zor geliyorsa aşağı, kolay geliyorsa yukarı al. Değiştirince ilk notayı duyarsın.</li>
+    <li><b>Kendi şarkında</b> ilk seferde, videoda ilk söz başlayınca çubukların üstündeki düğmeye dokun. Çubuklar oraya oturur, sonra sesine göre kendini ince ayarlar.</li>
     <li><b>Kulaklık tak.</b> Müzik mikrofona karışmaz, puan doğru çıkar.</li>
    </ul>
   </section>
