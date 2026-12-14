@@ -494,6 +494,7 @@ function bkPlaying() {
   return false;
 }
 async function bkPlay() {
+  if (!LS.get('hpHint', false)) { LS.set('hpHint', true); toast('Kulaklık tak: hoparlörden çalan müziği mikrofon da duyar, notalar şaşar.', 6000); }
   if (S.bk.kind === 'file') {
     ensureBkGraph();
     try { await V().play(); } catch (e) { toast('Altyapı başlamadı, ▶ ile başlat.'); }
