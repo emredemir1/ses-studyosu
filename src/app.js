@@ -1,6 +1,8 @@
 {
 'use strict';
 const $ = s => document.querySelector(s);
+// Karaoke is switched off for now (Emre, 14 Dec 2026: syncing with YouTube videos was not reliable). Code stays in kar.js.
+const KAR_ON = false;
 const D = window.DSP;
 const LS = {
   get(k, d) { try { const v = localStorage.getItem('ss.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
@@ -690,9 +692,9 @@ function renderTakes() {
     const k = dayKey(t.created), s = t.stats;
     if (k !== last) { html += '<h2 class="day">' + esc(dayLabel(t.created)) + '</h2>'; last = k; }
     html += '<button class="take" data-id="' + esc(t.id) + '"><span class="t1"><b>' + esc(t.title) + '</b><span>' + fmtClock(t.created) + ' · ' + fmtDur(t.dur) + '</span></span><span class="t2">' +
-      (t.kar && t.kar.n ? '<span class="tag big">' + t.kar.ok + '/' + t.kar.n + ' doğru nota</span>' : '') +
-      (s ? '<span class="tag' + (t.kar ? '' : ' big') + '">' + pct(s.acc) + ' tam</span><span class="tag">' + Math.round(s.avg) + ' sent sapma</span><span class="tag">' + esc(D.nameOf(s.lo) + '–' + D.nameOf(s.hi)) + '</span>' : '<span class="tag">nota bulunamadı</span>') +
-      (t.src === 'file' ? '<span class="tag">dosyadan</span>' : '') + (t.src === 'kar' ? '<span class="tag">karaoke</span>' : '') + (t.mix ? '<span class="tag">altyapılı</span>' : '') + '</span></button>';
+      (KAR_ON && t.kar && t.kar.n ? '<span class="tag big">' + t.kar.ok + '/' + t.kar.n + ' doğru nota</span>' : '') +
+      (s ? '<span class="tag' + (KAR_ON && t.kar ? '' : ' big') + '">' + pct(s.acc) + ' tam</span><span class="tag">' + Math.round(s.avg) + ' sent sapma</span><span class="tag">' + esc(D.nameOf(s.lo) + '–' + D.nameOf(s.hi)) + '</span>' : '<span class="tag">nota bulunamadı</span>') +
+      (t.src === 'file' ? '<span class="tag">dosyadan</span>' : '') + (KAR_ON && t.src === 'kar' ? '<span class="tag">karaoke</span>' : '') + (t.mix ? '<span class="tag">altyapılı</span>' : '') + '</span></button>';
   }
   el.innerHTML = html;
 }
@@ -720,6 +722,7 @@ async function analyzeFile(file) {
 
 /* ---------- take detail ---------- */
 function showView(v) {
+  if (v === 'kar' && !KAR_ON) v = 'sing';
   if (S.rec && v !== 'sing') { toast('Önce kaydı durdur.'); return; }
   if (K.playing && v !== 'kar') kFinish(true);
   S.view = v;
@@ -748,13 +751,13 @@ async function openTake(id) {
     const cc = Math.abs(g.dev) <= 20 ? COL.ok : g.dev < 0 ? COL.lo : COL.hi;
     for (let i = Math.round(g.t0 / S.dHop); i < Math.min(S.dCol.length, Math.round(g.t1 / S.dHop)); i++) S.dCol[i] = cc;
   }
-  S.dGuide = t.kar && t.kar.notes ? t.kar.notes.map(n => ({ t0: n.t0 + t.kar.off, t1: n.t1 + t.kar.off, m: n.m, r: n.r })) : null;
+  S.dGuide = KAR_ON && t.kar && t.kar.notes ? t.kar.notes.map(n => ({ t0: n.t0 + t.kar.off, t1: n.t1 + t.kar.off, m: n.m, r: n.r })) : null;
   showView('detail');
   $('#dTitle').value = t.title;
   const dk = $('#dKar');
-  if (t.kar && t.kar.n) { dk.hidden = false; dk.textContent = 'Karaoke: ' + t.kar.n + ' notanın ' + ek(t.kar.ok) + ' doğru, ' + ek(t.kar.tam) + ' tam yerinde' + (t.kar.range ? ' · ' + t.kar.range : ''); }
+  if (KAR_ON && t.kar && t.kar.n) { dk.hidden = false; dk.textContent = 'Karaoke: ' + t.kar.n + ' notanın ' + ek(t.kar.ok) + ' doğru, ' + ek(t.kar.tam) + ' tam yerinde' + (t.kar.range ? ' · ' + t.kar.range : ''); }
   else dk.hidden = true;
-  $('#dMeta').textContent = dayLabel(t.created) + ' · ' + fmtClock(t.created) + ' · ' + fmtDur(t.dur) + (t.backing && t.backing.name ? ' · ' + t.backing.name : '') + (t.src === 'file' ? ' · dosyadan' : '') + (t.src === 'kar' ? ' · karaoke' : '');
+  $('#dMeta').textContent = dayLabel(t.created) + ' · ' + fmtClock(t.created) + ' · ' + fmtDur(t.dur) + (t.backing && t.backing.name ? ' · ' + t.backing.name : '') + (t.src === 'file' ? ' · dosyadan' : '') + (KAR_ON && t.src === 'kar' ? ' · karaoke' : '');
   const s = t.stats;
   $('#kAcc').textContent = s ? pct(s.acc) : '—';
   $('#kAvg').textContent = s ? Math.round(s.avg) : '—';
@@ -874,7 +877,7 @@ async function shareBlob(blob, t) {
   const type = (t.mime || blob.type || 'audio/mp4').split(';')[0];
   const ext = /mp4|m4a|aac/.test(type) ? 'm4a' : /webm/.test(type) ? 'webm' : /ogg/.test(type) ? 'ogg' : /mpeg|mp3/.test(type) ? 'mp3' : /wav/.test(type) ? 'wav' : 'm4a';
   const base = (t.title === 'Kayıt' ? fmtClock(t.created).replace(':', '.') + ' Kayıt' : t.title).replace(/[\\/:*?"<>|]+/g, ' ').trim();
-  const ko = t.kar && typeof t.kar.off === 'number' ? ' karaoke ' + (t.kar.off >= 0 ? '+' : '-') + Math.abs(t.kar.off).toFixed(2) : '';   // video time = recording time - off
+  const ko = KAR_ON && t.kar && typeof t.kar.off === 'number' ? ' karaoke ' + (t.kar.off >= 0 ? '+' : '-') + Math.abs(t.kar.off).toFixed(2) : '';   // video time = recording time - off
   const name = dayKey(t.created) + ' ' + base + ko + '.' + ext;
   const file = new File([blob], name, { type: type });
   if (navigator.canShare && navigator.share) {
@@ -1001,6 +1004,14 @@ setMic('off');
 loadTakes();
 renderBk().then(() => { const id = LS.get('lastBk', null); if (id) useBacking(id, true); });
 if (!window.isSecureContext || !(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) noMic('Bu görünüm mikrofonu açamıyor. Uygulamayı iPhone’da Safari ile aç.');
-if (LS.get('view', 'sing') === 'kar') showView('kar');
-kLoadUsers().then(kCheckHash);
+if (KAR_ON) {
+  if (LS.get('view', 'sing') === 'kar') showView('kar');
+  kLoadUsers().then(kCheckHash);
+} else {
+  $('#tKar').style.display = 'none';
+  $('.tabs').style.gridTemplateColumns = '1fr 1fr';
+  const karLink = () => { if (!/[#&?]k=/.test(location.hash)) return; try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} showView('sing'); toast('Karaoke şimdilik kapalı. Kaydını Söyle sekmesinden alabilirsin.', 5000); };
+  window.addEventListener('hashchange', karLink);
+  karLink();
+}
 }

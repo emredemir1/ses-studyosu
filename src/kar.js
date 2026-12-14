@@ -1043,4 +1043,4 @@ $('#kAdd').onclick = async () => {
   $('#kImpRow').hidden = false; $('#kImp').focus();
 };
 $('#kImpGo').onclick = async () => { if (await kImport($('#kImp').value)) { $('#kImp').value = ''; $('#kImpRow').hidden = true; } };
-window.addEventListener('hashchange', kCheckHash);
+if (KAR_ON) window.addEventListener('hashchange', kCheckHash);
