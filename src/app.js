@@ -194,6 +194,16 @@ function setMic(state) {
   b.className = 'pill' + (state === 'on' ? ' on' : state === 'rec' ? ' rec' : '');
   b.textContent = state === 'on' ? 'Mikrofon açık' : state === 'rec' ? '● Kayıtta' : state === 'wait' ? 'Açılıyor…' : 'Mikrofon kapalı';
   $('#micBig').hidden = state !== 'off';
+  $('#lsBig').hidden = state !== 'off';
+}
+// iPhone: while the mic is on, Safari plays all page audio at call volume (WebKit bug 236219),
+// so a recording is "listened to" by analysing the file, not through the mic.
+const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+function audioMode(play) { try { const a = navigator.audioSession, t = play ? 'playback' : 'auto'; if (a && a.type !== t) a.type = t; } catch (e) {} }
+function iosMicHint() {
+  if (!IOS || S.iosHint) return;
+  S.iosHint = true;
+  toast('Mikrofon açıkken iPhone hoparlörü kısar. Kulaklık tak; kaydı dinletmek içinse “Kayıt dinlet”i kullan.', 7000);
 }
 function noMic(msg) {
   const p = $('#noMic');
@@ -210,6 +220,7 @@ async function startMic() {
   }
   const ctx = ensureCtx();
   setMic('wait');
+  audioMode(false);
   let stream;
   try {
     stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
@@ -238,6 +249,7 @@ async function startMic() {
   const tr = stream.getAudioTracks()[0];
   if (tr) tr.addEventListener('ended', () => { if (S.rec) stopRec(); stopMic(); toast('Mikrofon kapandı. Tekrar açmak için dokun.'); });
   setMic(S.rec ? 'rec' : 'on');
+  if (bkPlaying()) iosMicHint();
   wake(true);
   if (!S.raf) S.raf = requestAnimationFrame(loop);
   return true;
@@ -494,7 +506,8 @@ function bkPlaying() {
   return false;
 }
 async function bkPlay() {
-  if (!LS.get('hpHint', false)) { LS.set('hpHint', true); toast('Kulaklık tak: hoparlörden çalan müziği mikrofon da duyar, notalar şaşar.', 6000); }
+  if (S.stream && IOS) iosMicHint();
+  else if (!LS.get('hpHint', false)) { LS.set('hpHint', true); toast('Kulaklık tak: hoparlörden çalan müziği mikrofon da duyar, notalar şaşar.', 6000); }
   if (S.bk.kind === 'file') {
     ensureBkGraph();
     try { await V().play(); } catch (e) { toast('Altyapı başlamadı, ▶ ile başlat.'); }
@@ -684,7 +697,7 @@ function renderTakes() {
   const el = $('#takeList');
   $('#tTakesLbl').textContent = S.takes.length ? 'Kayıtlar (' + S.takes.length + ')' : 'Kayıtlar';
   if (!S.takes.length) {
-    el.innerHTML = '<p class="empty">Henüz kayıt yok. <b>Söyle</b> sekmesinde Kaydet’e bas ya da telefonundaki bir ses kaydını <b>Dosya analiz et</b> ile aç.</p>';
+    el.innerHTML = '<p class="empty">Henüz kayıt yok. <b>Söyle</b> sekmesinde Kaydet’e bas ya da telefonundaki bir ses kaydını <b>Kayıt dinlet</b> ile aç.</p>';
     return;
   }
   const sorted = S.takes.slice().sort((a, b) => b.created - a.created);
@@ -701,7 +714,7 @@ function renderTakes() {
 }
 async function analyzeFile(file) {
   if (!file) return;
-  toast('Dosya açılıyor…', 0);
+  toast('Kayıt açılıyor…', 0);
   try {
     const a = await analyzeBlob(file, p => { $('#toastMsg').textContent = 'Notalar çıkarılıyor ' + pct(p); });
     const lm = file.lastModified;
@@ -715,7 +728,12 @@ async function analyzeFile(file) {
     S.takes.push(meta(t));
     renderTakes();
     $('#toast').hidden = true;
-    openTake(t.id);
+    await openTake(t.id);
+    if (S.view === 'detail' && S.cur && S.cur.id === t.id) {
+      const k = $('#vDetail .kpis');   // note, roll and ▶ in view
+      if (k) window.scrollTo({ top: Math.max(0, k.getBoundingClientRect().top + window.scrollY - 8) });
+      dStart(true);
+    }
   } catch (e) {
     toast('Bu dosya çözülemedi. m4a, mp3 ya da wav dene.', 6000);
   }
@@ -781,6 +799,23 @@ function dRange() {
   S.dLo = lo - 0.5; S.dHi = hi + 0.5;
 }
 function dCur() { return $('#dAudio').currentTime || 0; }
+function dStart(auto) {
+  const a = $('#dAudio');
+  audioMode(true);
+  const p = a.play();
+  if (p && p.catch) p.catch(() => toast(auto ? 'Hazır. Dinlemek için ▶’e bas.' : 'Oynatılamadı.', 4000));
+}
+const SILENT = 'data:audio/wav;base64,UklGRrQBAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YZABAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA';
+function unlockD() {   // a play() inside the tap lets the recording start by itself after the analysis (iOS)
+  const a = $('#dAudio');
+  if (!a.paused) return;
+  try {
+    if (!a.getAttribute('src')) a.src = SILENT;
+    a.muted = true;
+    const p = a.play(), done = () => { a.pause(); a.muted = false; };
+    if (p && p.then) p.then(done, () => { a.muted = false; }); else done();
+  } catch (e) { a.muted = false; }
+}
 function dDur() { const a = $('#dAudio'); return isFinite(a.duration) && a.duration > 0 ? a.duration : S.dTrack ? S.dTrack.length * S.dHop : 0; }
 function trackAt(t) {
   const tr = S.dTrack, i = Math.round(t / S.dHop);
@@ -871,7 +906,7 @@ function renderNotes(s) {
 function seekTo(t, play) {
   const a = $('#dAudio');
   try { a.currentTime = Math.max(0, Math.min(dDur(), t)); } catch (e) {}
-  if (play) { a.play().catch(() => {}); if (!dRaf) dRaf = requestAnimationFrame(dLoop); }
+  if (play) { audioMode(true); a.play().catch(() => {}); if (!dRaf) dRaf = requestAnimationFrame(dLoop); }
   drawDetail();
 }
 async function shareBlob(blob, t) {
@@ -952,6 +987,8 @@ $('#tKar').onclick = () => showView('kar');
 $('#tTakes').onclick = () => showView('takes');
 $('#takeList').onclick = e => { const b = e.target.closest('.take'); if (b) openTake(b.dataset.id); };
 $('#anaIn').onchange = e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; analyzeFile(f); };
+$('#anaBtn').addEventListener('click', unlockD);
+$('#lsBig').onclick = () => { unlockD(); $('#anaIn').click(); };
 $('#dBack').onclick = () => showView('takes');
 $('#dTitle').addEventListener('change', async e => {
   if (!S.cur) return;
@@ -963,9 +1000,9 @@ $('#dTitle').addEventListener('change', async e => {
   renderTakes();
 });
 $('#dTitle').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.blur(); });
-$('#dPlay').onclick = () => { const a = $('#dAudio'); if (a.paused) { a.play().catch(() => toast('Oynatılamadı.')); } else a.pause(); };
+$('#dPlay').onclick = () => { const a = $('#dAudio'); if (a.paused) dStart(false); else a.pause(); };
 $('#dAudio').addEventListener('play', () => { $('#dPlay').textContent = '❚❚'; if (!dRaf) dRaf = requestAnimationFrame(dLoop); });
-$('#dAudio').addEventListener('pause', () => { $('#dPlay').textContent = '▶'; drawDetail(); });
+$('#dAudio').addEventListener('pause', () => { $('#dPlay').textContent = '▶'; audioMode(false); drawDetail(); });
 $('#dAudio').addEventListener('loadedmetadata', drawDetail);
 $('#dAudio').addEventListener('seeked', drawDetail);
 function overSeek(e) {
