@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Karaoke</title>
+<meta name="description" content="Müzik kulağında, sözler videoda, notalar altında: söyledikçe notaları boyayan karaoke.">
+<meta name="theme-color" content="#3a0713">
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Figtree:wght@500;700;800&display=swap">
+<style>
+:root{--perde:#3a0713;--koyu:#1c0309;--krem:#fff2e0;--krem2:#f0cfc0;--isik:#ffc14d;--iyi:#5fe3a1;--al:#8fc0ff;--yk:#ff9d6c;--cizgi:rgba(255,242,224,.22);color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%;background:var(--perde)}
+body{margin:0;color:var(--krem);font:500 20px/1.45 Figtree,system-ui,-apple-system,sans-serif;background:var(--perde);min-height:100dvh}
+[hidden]{display:none!important}
+.sayfa{max-width:560px;margin:0 auto;padding:calc(22px + env(safe-area-inset-top)) 20px calc(28px + env(safe-area-inset-bottom));min-height:100dvh;display:flex;flex-direction:column}
+h1{font:800 clamp(44px,14vw,68px)/.98 "Bricolage Grotesque",Figtree,system-ui,sans-serif;letter-spacing:-.03em;margin:0 0 8px;text-wrap:balance;overflow-wrap:anywhere}
+h2{font:800 26px/1.15 "Bricolage Grotesque",Figtree,system-ui,sans-serif;letter-spacing:-.01em;margin:0 0 4px}
+p{margin:0 0 16px}
+.kim{font-weight:700;color:var(--isik);font-size:23px;margin:0 0 22px}
+.alt{margin-top:auto;display:grid;gap:12px;padding-top:22px}
+button,.dugme{font:800 22px/1.2 Figtree,system-ui,sans-serif;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation;text-decoration:none}
+.ana{min-height:72px;border:0;border-radius:20px;background:var(--isik);color:#2a0a02;padding:12px 20px;display:grid;place-items:center;text-align:center}
+.ana:active{transform:translateY(2px)}
+.sec{min-height:62px;border-radius:18px;border:2px solid var(--krem);background:transparent;padding:10px 18px;display:grid;place-items:center;text-align:center}
+.sec:active{background:rgba(255,242,224,.14)}
+.az{min-height:52px;border:0;background:transparent;font-size:20px;text-decoration:underline;text-underline-offset:4px;color:var(--krem2);padding:8px}
+:focus-visible{outline:4px solid var(--al);outline-offset:3px}
+.not{background:var(--krem);color:#2a0a02;border-radius:16px;padding:14px 16px;font-weight:700;margin:0 0 14px}
+.not a{color:inherit}
+.liste{list-style:none;margin:0 0 6px;padding:0}
+.liste li{border-top:2px solid var(--cizgi)}
+.liste button{width:100%;min-height:76px;background:transparent;border:0;text-align:left;padding:14px 0;display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 12px}
+.liste button span{font:800 26px/1.1 "Bricolage Grotesque",sans-serif}
+.liste button small{grid-column:1;font-size:19px;font-weight:500;color:var(--krem2)}
+.liste button::after{content:"";grid-column:2;grid-row:1/3;width:14px;height:14px;border:solid var(--isik);border-width:4px 4px 0 0;transform:rotate(45deg);margin-right:6px}
+
+/* sahne: video üstte, notalar altta, ekranı doldurur */
+#s1{height:100dvh;max-width:760px;margin:0 auto;display:grid;grid-template-rows:auto auto minmax(180px,1fr) auto;background:var(--koyu);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.video{position:relative;width:100%;aspect-ratio:16/9;max-height:42dvh;background:#000}
+.video iframe,.video #yt{position:absolute;inset:0;width:100%;height:100%;border:0}
+.ust{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 16px;min-height:56px;background:var(--perde)}
+.ust b{font:800 25px/1.1 "Bricolage Grotesque",sans-serif}
+.ust span{flex:none;font-weight:700;white-space:nowrap}
+#skor b{font-size:32px;line-height:1;color:var(--iyi)}
+#uyari{position:relative;z-index:2;margin:0;border-radius:0;padding:12px 16px}
+.tuval{position:relative;overflow:hidden}
+#sahne{position:absolute;inset:0;width:100%;height:100%;display:block}
+.tus{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:10px 14px 12px;background:var(--perde)}
+.tus button{min-height:58px;border-radius:16px}
+dialog{border:0;border-radius:26px 26px 0 0;margin:auto auto 0;width:100%;max-width:560px;background:var(--krem);color:#2a0a02;padding:24px 20px calc(24px + env(safe-area-inset-bottom))}
+dialog::backdrop{background:rgba(28,3,9,.7)}
+dialog h2{margin-bottom:12px}
+dialog .iki{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 18px}
+dialog .tekli{display:grid;gap:10px;margin:8px 0 18px}
+dialog input{width:100%;min-height:58px;border-radius:14px;border:2px solid #2a0a02;background:#fff;color:#2a0a02;font:500 19px Figtree,sans-serif;padding:0 14px}
+dialog button{border:2px solid #2a0a02;background:transparent;border-radius:16px;min-height:62px;padding:8px 12px;font-size:20px}
+dialog button[aria-pressed=true]{background:#2a0a02;color:var(--krem)}
+dialog .ana{background:var(--isik);width:100%}
+dialog p{margin:0 0 10px}
+
+/* sonuç */
+.on{display:grid;grid-template-columns:repeat(10,1fr);gap:7px;margin:18px 0 12px}
+.on i{aspect-ratio:1/1.7;border-radius:7px;background:transparent;border:3px solid var(--krem)}
+.on i.ok{background:var(--iyi);border-color:var(--iyi)}
+.on i.near{background:linear-gradient(0deg,var(--isik) 50%,transparent 50%);border-color:var(--isik)}
+.ac{display:flex;flex-wrap:wrap;gap:6px 20px;margin:0 0 20px;font-weight:700}
+.ac i{display:inline-block;width:18px;height:18px;border-radius:5px;margin-right:8px;vertical-align:-2px;border:3px solid var(--krem)}
+.ac .a i{background:var(--iyi);border-color:var(--iyi)}.ac .b i{background:var(--isik);border-color:var(--isik)}
+.bol button{padding:12px 0}
+.serit{grid-column:1;display:flex;gap:3px;height:16px;margin-top:4px}
+.serit i{flex:1;border-radius:3px;background:rgba(255,242,224,.26);min-width:2px}
+.serit i.ok{background:var(--iyi)}.serit i.near{background:var(--isik)}
+textarea{width:100%;min-height:120px;border-radius:14px;border:2px solid var(--cizgi);background:var(--koyu);color:var(--krem);font:500 16px/1.4 ui-monospace,Menlo,monospace;padding:12px}
+@media (orientation:landscape) and (max-height:560px){
+ #s1{max-width:none;grid-template:auto minmax(0,1fr) auto/minmax(0,1.05fr) minmax(0,1fr)}
+ .video{grid-row:1/4;max-height:none;height:100%;aspect-ratio:auto}
+ #uyari{position:absolute;z-index:2;left:0;right:0}
+}
+</style>
+</head>
+<body>
+<section id="s0" class="sayfa">
+ <p id="hata" class="not" role="alert" hidden></p>
+ <div id="sSarki">
+  <h1 id="ad"></h1>
+  <p id="kim" class="kim"></p>
+  <p id="nasil">Müzik kulağında çalar, sözler videoda akar. Altında geçen notaları sesinle boyarsın.</p>
+  <p id="kulNot" class="not" hidden>Kulaklığını henüz denemedik. <a id="kulLink" href="kulaklik.html">2 dakikalık denemeyi yap</a>, notalar sesine göre otursun.</p>
+ </div>
+ <div id="sListe" hidden><h1>Karaoke</h1><p id="bos" hidden>Burada henüz şarkı yok. Şarkıyı sohbetteki linkle açınca telefonunda kalır.</p></div>
+ <ul id="liste" class="liste"></ul>
+ <div class="alt" id="sAlt"><button id="basla" class="ana">Kulaklığım takılı, başla</button><button id="calis" class="sec" hidden>Yalnız nakaratı çalış</button></div>
+</section>
+
+<section id="s1" hidden>
+ <div class="video"><div id="yt"></div></div>
+ <div class="ust"><b id="bolum">Hazır</b><span id="skor" aria-live="off"></span></div>
+ <div class="tuval"><p id="uyari" class="not" role="status" hidden></p><canvas id="sahne" aria-label="Akan notalar ve sesin"></canvas></div>
+ <div class="tus"><button id="bitir" class="sec">Bitir</button><button id="ayar" class="sec">Ayar</button></div>
+ <dialog id="pencere" aria-labelledby="pBas">
+  <h2 id="pBas">Notalar müzikle tutmuyorsa</h2>
+  <div class="iki"><button id="geri">Notalar geç geliyor</button><button id="ileri">Notalar erken geliyor</button></div>
+  <h2>Müzik boğuk geliyorsa</h2>
+  <p>Seni hangi mikrofon dinlesin?</p>
+  <div class="iki"><button data-mik="phone">iPhone</button><button data-mik="headset">Kulaklık</button></div>
+  <h2>Video açılmıyorsa</h2>
+  <div class="tekli"><input id="vIn" type="url" inputmode="url" autocomplete="off" placeholder="Başka karaoke videosunun linki" aria-label="Başka karaoke videosunun linki"><button id="vAc">Bu videoyu aç</button></div>
+  <button id="pKapat" class="ana">Tamam</button>
+ </dialog>
+</section>
+
+<section id="s2" class="sayfa" hidden>
+ <h1 id="rBas"></h1>
+ <p id="rAlt"></p>
+ <div id="rOn" class="on" aria-hidden="true"></div>
+ <p id="rAc" class="ac"><span class="a"><i></i>yerinde</span><span class="b"><i></i>yakın</span><span><i></i>kaçtı</span></p>
+ <p id="rOgut"></p>
+ <h2 id="rBolBas">Bir bölümü çalışmak için dokun</h2>
+ <ul id="rBol" class="liste bol"></ul>
+ <div class="alt"><button id="yine" class="ana">Baştan söyle</button><button id="tum" class="sec" hidden>Bütün şarkıyı söyle</button><button id="kopya" class="sec">Sonucu kopyala</button><textarea id="metin" readonly aria-label="Sonuç metni" hidden></textarea></div>
+</section>
+<script>
+/*DSP*/
+</script>
+<script>
+(function () {
+'use strict';
+/*SES*/
+/*NOTA*/
+/*KARAOKE*/
+})();
+</script>
+</body>
+</html>

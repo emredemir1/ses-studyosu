@@ -1,0 +1,1121 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Karaoke</title>
+<meta name="description" content="Müzik kulağında, sözler videoda, notalar altında: söyledikçe notaları boyayan karaoke.">
+<meta name="theme-color" content="#3a0713">
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Figtree:wght@500;700;800&display=swap">
+<style>
+:root{--perde:#3a0713;--koyu:#1c0309;--krem:#fff2e0;--krem2:#f0cfc0;--isik:#ffc14d;--iyi:#5fe3a1;--al:#8fc0ff;--yk:#ff9d6c;--cizgi:rgba(255,242,224,.22);color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%;background:var(--perde)}
+body{margin:0;color:var(--krem);font:500 20px/1.45 Figtree,system-ui,-apple-system,sans-serif;background:var(--perde);min-height:100dvh}
+[hidden]{display:none!important}
+.sayfa{max-width:560px;margin:0 auto;padding:calc(22px + env(safe-area-inset-top)) 20px calc(28px + env(safe-area-inset-bottom));min-height:100dvh;display:flex;flex-direction:column}
+h1{font:800 clamp(44px,14vw,68px)/.98 "Bricolage Grotesque",Figtree,system-ui,sans-serif;letter-spacing:-.03em;margin:0 0 8px;text-wrap:balance;overflow-wrap:anywhere}
+h2{font:800 26px/1.15 "Bricolage Grotesque",Figtree,system-ui,sans-serif;letter-spacing:-.01em;margin:0 0 4px}
+p{margin:0 0 16px}
+.kim{font-weight:700;color:var(--isik);font-size:23px;margin:0 0 22px}
+.alt{margin-top:auto;display:grid;gap:12px;padding-top:22px}
+button,.dugme{font:800 22px/1.2 Figtree,system-ui,sans-serif;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation;text-decoration:none}
+.ana{min-height:72px;border:0;border-radius:20px;background:var(--isik);color:#2a0a02;padding:12px 20px;display:grid;place-items:center;text-align:center}
+.ana:active{transform:translateY(2px)}
+.sec{min-height:62px;border-radius:18px;border:2px solid var(--krem);background:transparent;padding:10px 18px;display:grid;place-items:center;text-align:center}
+.sec:active{background:rgba(255,242,224,.14)}
+.az{min-height:52px;border:0;background:transparent;font-size:20px;text-decoration:underline;text-underline-offset:4px;color:var(--krem2);padding:8px}
+:focus-visible{outline:4px solid var(--al);outline-offset:3px}
+.not{background:var(--krem);color:#2a0a02;border-radius:16px;padding:14px 16px;font-weight:700;margin:0 0 14px}
+.not a{color:inherit}
+.liste{list-style:none;margin:0 0 6px;padding:0}
+.liste li{border-top:2px solid var(--cizgi)}
+.liste button{width:100%;min-height:76px;background:transparent;border:0;text-align:left;padding:14px 0;display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 12px}
+.liste button span{font:800 26px/1.1 "Bricolage Grotesque",sans-serif}
+.liste button small{grid-column:1;font-size:19px;font-weight:500;color:var(--krem2)}
+.liste button::after{content:"";grid-column:2;grid-row:1/3;width:14px;height:14px;border:solid var(--isik);border-width:4px 4px 0 0;transform:rotate(45deg);margin-right:6px}
+
+/* sahne: video üstte, notalar altta, ekranı doldurur */
+#s1{height:100dvh;max-width:760px;margin:0 auto;display:grid;grid-template-rows:auto auto minmax(180px,1fr) auto;background:var(--koyu);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.video{position:relative;width:100%;aspect-ratio:16/9;max-height:42dvh;background:#000}
+.video iframe,.video #yt{position:absolute;inset:0;width:100%;height:100%;border:0}
+.ust{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 16px;min-height:56px;background:var(--perde)}
+.ust b{font:800 25px/1.1 "Bricolage Grotesque",sans-serif}
+.ust span{flex:none;font-weight:700;white-space:nowrap}
+#skor b{font-size:32px;line-height:1;color:var(--iyi)}
+#uyari{position:relative;z-index:2;margin:0;border-radius:0;padding:12px 16px}
+.tuval{position:relative;overflow:hidden}
+#sahne{position:absolute;inset:0;width:100%;height:100%;display:block}
+.tus{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:10px 14px 12px;background:var(--perde)}
+.tus button{min-height:58px;border-radius:16px}
+dialog{border:0;border-radius:26px 26px 0 0;margin:auto auto 0;width:100%;max-width:560px;background:var(--krem);color:#2a0a02;padding:24px 20px calc(24px + env(safe-area-inset-bottom))}
+dialog::backdrop{background:rgba(28,3,9,.7)}
+dialog h2{margin-bottom:12px}
+dialog .iki{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 18px}
+dialog .tekli{display:grid;gap:10px;margin:8px 0 18px}
+dialog input{width:100%;min-height:58px;border-radius:14px;border:2px solid #2a0a02;background:#fff;color:#2a0a02;font:500 19px Figtree,sans-serif;padding:0 14px}
+dialog button{border:2px solid #2a0a02;background:transparent;border-radius:16px;min-height:62px;padding:8px 12px;font-size:20px}
+dialog button[aria-pressed=true]{background:#2a0a02;color:var(--krem)}
+dialog .ana{background:var(--isik);width:100%}
+dialog p{margin:0 0 10px}
+
+/* sonuç */
+.on{display:grid;grid-template-columns:repeat(10,1fr);gap:7px;margin:18px 0 12px}
+.on i{aspect-ratio:1/1.7;border-radius:7px;background:transparent;border:3px solid var(--krem)}
+.on i.ok{background:var(--iyi);border-color:var(--iyi)}
+.on i.near{background:linear-gradient(0deg,var(--isik) 50%,transparent 50%);border-color:var(--isik)}
+.ac{display:flex;flex-wrap:wrap;gap:6px 20px;margin:0 0 20px;font-weight:700}
+.ac i{display:inline-block;width:18px;height:18px;border-radius:5px;margin-right:8px;vertical-align:-2px;border:3px solid var(--krem)}
+.ac .a i{background:var(--iyi);border-color:var(--iyi)}.ac .b i{background:var(--isik);border-color:var(--isik)}
+.bol button{padding:12px 0}
+.serit{grid-column:1;display:flex;gap:3px;height:16px;margin-top:4px}
+.serit i{flex:1;border-radius:3px;background:rgba(255,242,224,.26);min-width:2px}
+.serit i.ok{background:var(--iyi)}.serit i.near{background:var(--isik)}
+textarea{width:100%;min-height:120px;border-radius:14px;border:2px solid var(--cizgi);background:var(--koyu);color:var(--krem);font:500 16px/1.4 ui-monospace,Menlo,monospace;padding:12px}
+@media (orientation:landscape) and (max-height:560px){
+ #s1{max-width:none;grid-template:auto minmax(0,1fr) auto/minmax(0,1.05fr) minmax(0,1fr)}
+ .video{grid-row:1/4;max-height:none;height:100%;aspect-ratio:auto}
+ #uyari{position:absolute;z-index:2;left:0;right:0}
+}
+</style>
+</head>
+<body>
+<section id="s0" class="sayfa">
+ <p id="hata" class="not" role="alert" hidden></p>
+ <div id="sSarki">
+  <h1 id="ad"></h1>
+  <p id="kim" class="kim"></p>
+  <p id="nasil">Müzik kulağında çalar, sözler videoda akar. Altında geçen notaları sesinle boyarsın.</p>
+  <p id="kulNot" class="not" hidden>Kulaklığını henüz denemedik. <a id="kulLink" href="kulaklik.html">2 dakikalık denemeyi yap</a>, notalar sesine göre otursun.</p>
+ </div>
+ <div id="sListe" hidden><h1>Karaoke</h1><p id="bos" hidden>Burada henüz şarkı yok. Şarkıyı sohbetteki linkle açınca telefonunda kalır.</p></div>
+ <ul id="liste" class="liste"></ul>
+ <div class="alt" id="sAlt"><button id="basla" class="ana">Kulaklığım takılı, başla</button><button id="calis" class="sec" hidden>Yalnız nakaratı çalış</button></div>
+</section>
+
+<section id="s1" hidden>
+ <div class="video"><div id="yt"></div></div>
+ <div class="ust"><b id="bolum">Hazır</b><span id="skor" aria-live="off"></span></div>
+ <div class="tuval"><p id="uyari" class="not" role="status" hidden></p><canvas id="sahne" aria-label="Akan notalar ve sesin"></canvas></div>
+ <div class="tus"><button id="bitir" class="sec">Bitir</button><button id="ayar" class="sec">Ayar</button></div>
+ <dialog id="pencere" aria-labelledby="pBas">
+  <h2 id="pBas">Notalar müzikle tutmuyorsa</h2>
+  <div class="iki"><button id="geri">Notalar geç geliyor</button><button id="ileri">Notalar erken geliyor</button></div>
+  <h2>Müzik boğuk geliyorsa</h2>
+  <p>Seni hangi mikrofon dinlesin?</p>
+  <div class="iki"><button data-mik="phone">iPhone</button><button data-mik="headset">Kulaklık</button></div>
+  <h2>Video açılmıyorsa</h2>
+  <div class="tekli"><input id="vIn" type="url" inputmode="url" autocomplete="off" placeholder="Başka karaoke videosunun linki" aria-label="Başka karaoke videosunun linki"><button id="vAc">Bu videoyu aç</button></div>
+  <button id="pKapat" class="ana">Tamam</button>
+ </dialog>
+</section>
+
+<section id="s2" class="sayfa" hidden>
+ <h1 id="rBas"></h1>
+ <p id="rAlt"></p>
+ <div id="rOn" class="on" aria-hidden="true"></div>
+ <p id="rAc" class="ac"><span class="a"><i></i>yerinde</span><span class="b"><i></i>yakın</span><span><i></i>kaçtı</span></p>
+ <p id="rOgut"></p>
+ <h2 id="rBolBas">Bir bölümü çalışmak için dokun</h2>
+ <ul id="rBol" class="liste bol"></ul>
+ <div class="alt"><button id="yine" class="ana">Baştan söyle</button><button id="tum" class="sec" hidden>Bütün şarkıyı söyle</button><button id="kopya" class="sec">Sonucu kopyala</button><textarea id="metin" readonly aria-label="Sonuç metni" hidden></textarea></div>
+</section>
+<script>
+/* Ses Stüdyosu DSP: McLeod pitch detection, Turkish note names, take analysis */
+(function (G) {
+  'use strict';
+  var NAMES = ['Do', 'Do♯', 'Re', 'Re♯', 'Mi', 'Fa', 'Fa♯', 'Sol', 'Sol♯', 'La', 'La♯', 'Si'];
+  var A4 = 440;
+
+  function midiOf(f) { return 69 + 12 * Math.log2(f / A4); }
+  function freqOf(m) { return A4 * Math.pow(2, (m - 69) / 12); }
+  function pc(n) { return ((n % 12) + 12) % 12; }
+  function nameOf(n) { n = Math.round(n); return NAMES[pc(n)] + (Math.floor(n / 12) - 1); }
+  function parts(m) {
+    var n = Math.round(m);
+    return { n: n, name: NAMES[pc(n)], oct: Math.floor(n / 12) - 1, cents: Math.round((m - n) * 100) };
+  }
+  function isSharp(n) { var p = pc(n); return p === 1 || p === 3 || p === 6 || p === 8 || p === 10; }
+
+  // Decimate by integer factor d with a triangle filter (two cascaded boxes).
+  function decimate(x, d, out) {
+    if (d <= 1) return x;
+    var n = Math.floor(x.length / d), L = x.length, w = d * d;
+    if (!out || out.length !== n) out = new Float32Array(n);
+    for (var k = 0; k < n; k++) {
+      var c = k * d + ((d - 1) >> 1), s = 0;
+      for (var j = 1 - d; j <= d - 1; j++) {
+        var i = c + j;
+        if (i >= 0 && i < L) s += (d - (j < 0 ? -j : j)) * x[i];
+      }
+      out[k] = s / w;
+    }
+    return out;
+  }
+
+  // McLeod Pitch Method. Returns detect(x) -> {f, c (clarity 0..1), rms}
+  function makeDetector(sr, o) {
+    o = o || {};
+    var minF = o.minF || 65, maxF = o.maxF || 1200, K = o.k || 0.9;
+    var minLag = Math.max(2, Math.floor(sr / maxF));
+    var capLag = Math.ceil(sr / minF);
+    var buf = null, nsdf = null;
+    return function (x) {
+      var W = x.length, i, t, j;
+      if (!buf || buf.length !== W) buf = new Float32Array(W);
+      var mean = 0;
+      for (i = 0; i < W; i++) mean += x[i];
+      mean /= W;
+      var e = 0;
+      for (i = 0; i < W; i++) { var v = x[i] - mean; buf[i] = v; e += v * v; }
+      var rms = Math.sqrt(e / W);
+      var maxLag = Math.min(capLag, W - (W >> 2));
+      if (e < 1e-9 || maxLag <= minLag + 2) return { f: 0, c: 0, rms: rms };
+      if (!nsdf || nsdf.length < maxLag + 2) nsdf = new Float32Array(maxLag + 2);
+      var m = 2 * e;
+      nsdf[0] = 1;
+      for (t = 1; t <= maxLag + 1; t++) {
+        var a = buf[t - 1], b = buf[W - t];
+        m -= a * a + b * b;
+        var r = 0, n = W - t;
+        for (j = 0; j < n; j++) r += buf[j] * buf[j + t];
+        nsdf[t] = m > 1e-12 ? (2 * r) / m : 0;
+      }
+      // skip the lobe around lag 0
+      t = 1;
+      while (t <= maxLag && nsdf[t] > 0) t++;
+      var peaks = [], gmax = 0;
+      while (t <= maxLag) {
+        while (t <= maxLag && nsdf[t] <= 0) t++;
+        if (t > maxLag) break;
+        var pk = t;
+        while (t <= maxLag && nsdf[t] > 0) { if (nsdf[t] > nsdf[pk]) pk = t; t++; }
+        if (pk >= minLag && pk < maxLag) {
+          peaks.push(pk);
+          if (nsdf[pk] > gmax) gmax = nsdf[pk];
+        }
+      }
+      if (!peaks.length || gmax <= 0) return { f: 0, c: 0, rms: rms };
+      var thr = K * gmax, ch = peaks[0];
+      for (i = 0; i < peaks.length; i++) if (nsdf[peaks[i]] >= thr) { ch = peaks[i]; break; }
+      var y0 = nsdf[ch - 1], y1 = nsdf[ch], y2 = nsdf[ch + 1];
+      var den = y0 - 2 * y1 + y2, sh = den !== 0 ? (0.5 * (y0 - y2)) / den : 0;
+      if (sh > 1 || sh < -1) sh = 0;
+      var tau = ch + sh, clar = y1 - 0.25 * (y0 - y2) * sh;
+      return { f: sr / tau, c: Math.min(1, clar), rms: rms };
+    };
+  }
+
+  // Live smoother: median of the last 5 voiced estimates.
+  function makeTracker() {
+    var hist = [], last = null, lastT = -1e9;
+    return function (raw, now) {
+      hist.push(raw);
+      if (hist.length > 5) hist.shift();
+      var v = [];
+      for (var i = 0; i < hist.length; i++) if (hist[i] != null) v.push(hist[i]);
+      if (v.length >= 3 && raw != null) {
+        v.sort(function (a, b) { return a - b; });
+        last = v[v.length >> 1];
+        lastT = now;
+        return last;
+      }
+      if (now - lastT < 120 && last != null) return last;
+      return null;
+    };
+  }
+
+  // Clean an offline pitch track in place: octave folding, median-3, drop short blips.
+  function cleanTrack(t) {
+    var n = t.length, i, j, k;
+    var src = Float32Array.from(t);
+    for (i = 0; i < n; i++) {
+      if (isNaN(src[i])) continue;
+      var w = [];
+      for (j = Math.max(0, i - 5); j <= Math.min(n - 1, i + 5); j++) if (!isNaN(src[j])) w.push(src[j]);
+      w.sort(function (a, b) { return a - b; });
+      var med = w[w.length >> 1], v = src[i];
+      if (Math.abs(v - med - 12) < 1) v -= 12;
+      else if (Math.abs(v - med + 12) < 1) v += 12;
+      t[i] = v;
+    }
+    var s = Float32Array.from(t);
+    for (i = 1; i < n - 1; i++) {
+      var a = s[i - 1], b = s[i], c = s[i + 1];
+      if (isNaN(a) || isNaN(b) || isNaN(c)) continue;
+      t[i] = Math.max(Math.min(a, b), Math.min(Math.max(a, b), c));
+    }
+    i = 0;
+    while (i < n) {
+      if (isNaN(t[i])) { i++; continue; }
+      j = i;
+      while (j < n && !isNaN(t[j])) j++;
+      if (j - i < 3) for (k = i; k < j; k++) t[k] = NaN;
+      i = j;
+    }
+    return t;
+  }
+
+  function median(a) {
+    if (!a.length) return NaN;
+    var s = a.slice().sort(function (x, y) { return x - y; });
+    var h = s.length >> 1;
+    return s.length % 2 ? s[h] : (s[h - 1] + s[h]) / 2;
+  }
+
+  // Note segments (coach-compatible): runs of frames with the same nearest semitone, >= minDur s.
+  // dev = median cents of the middle half of the run.
+  function segmentsOf(t, hop, minDur) {
+    var segs = [], n = t.length, minLen = Math.max(2, Math.ceil((minDur || 0.15) / hop - 1e-9));
+    var i = 0;
+    while (i < n) {
+      if (isNaN(t[i])) { i++; continue; }
+      var note = Math.round(t[i]), j = i + 1;
+      while (j < n && !isNaN(t[j]) && Math.round(t[j]) === note) j++;
+      if (j - i >= minLen) {
+        var a = i + Math.floor((j - i) * 0.25), b = i + Math.ceil((j - i) * 0.75), vals = [];
+        for (var k = a; k < b; k++) vals.push((t[k] - note) * 100);
+        segs.push({ m: note, t0: i * hop, t1: j * hop, dev: median(vals) });
+      }
+      i = j;
+    }
+    return segs;
+  }
+
+  function summarize(segs) {
+    if (!segs.length) return null;
+    var tot = 0, absSum = 0, ok = 0;
+    for (var i = 0; i < segs.length; i++) {
+      var ad = Math.abs(segs[i].dev);
+      absSum += ad;
+      if (ad < 20) ok++;
+      tot += segs[i].t1 - segs[i].t0;
+    }
+    return { n: segs.length, avg: absSum / segs.length, acc: ok / segs.length, dur: tot };
+  }
+
+  function statsOf(t, hop) {
+    var segs = segmentsOf(t, hop, 0.15);
+    var base = summarize(segs);
+    if (!base) return null;
+    var by = {}, i;
+    for (i = 0; i < segs.length; i++) {
+      var s = segs[i], o = by[s.m] || (by[s.m] = { m: s.m, dur: 0, sum: 0, abs: 0, n: 0, worst: 0, worstT: 0 });
+      o.dur += s.t1 - s.t0; o.sum += s.dev; o.abs += Math.abs(s.dev); o.n++;
+      if (Math.abs(s.dev) > Math.abs(o.worst)) { o.worst = s.dev; o.worstT = s.t0; }
+    }
+    var notes = Object.keys(by).map(function (k) {
+      var o = by[k];
+      return { m: o.m, dur: o.dur, dev: o.sum / o.n, absd: o.abs / o.n, n: o.n, worst: o.worst, worstT: o.worstT };
+    });
+    notes.sort(function (a, b) { return a.m - b.m; });
+    var cum = 0, lo = notes[0].m, hi = notes[notes.length - 1].m, gotLo = false;
+    for (i = 0; i < notes.length; i++) {
+      cum += notes[i].dur;
+      if (!gotLo && cum >= base.dur * 0.05) { lo = notes[i].m; gotLo = true; }
+      if (cum >= base.dur * 0.95) { hi = notes[i].m; break; }
+    }
+    var T = t.length * hop, thirds = [];
+    for (var q = 0; q < 3; q++) {
+      var part = segs.filter(function (s) { var c = (s.t0 + s.t1) / 2; return c >= (q * T) / 3 && c < ((q + 1) * T) / 3; });
+      thirds.push(summarize(part));
+    }
+    var voiced = 0;
+    for (i = 0; i < t.length; i++) if (!isNaN(t[i])) voiced++;
+    return {
+      n: base.n, avg: base.avg, acc: base.acc, sung: base.dur, voiced: voiced * hop,
+      lo: lo, hi: hi, min: notes[0].m, max: notes[notes.length - 1].m,
+      notes: notes, thirds: thirds
+    };
+  }
+
+  // Offline analysis of mono samples. Returns {hop, track (Float32Array midi|NaN), stats}
+  function analyze(x, sr, opt) {
+    opt = opt || {};
+    var d = Math.max(1, Math.round(sr / 16000));
+    var y = d > 1 ? decimate(x, d) : x, fs = sr / d;
+    var W = Math.round(fs * 0.0427), hop = Math.max(1, Math.round(fs * (opt.hop || 0.01)));
+    var det = makeDetector(fs, { minF: 65, maxF: 1200 });
+    var nF = Math.max(0, Math.floor((y.length - W) / hop) + 1);
+    var mid = new Float32Array(nF), rmsA = new Float32Array(nF), cl = new Float32Array(nF);
+    var i = 0, clarity = opt.clarity || 0.8;
+    function finish() {
+      var sorted = Array.prototype.slice.call(rmsA).sort(function (a, b) { return a - b; });
+      var p95 = sorted[Math.floor(sorted.length * 0.95)] || 0;
+      var gate = Math.max(0.002, p95 * 0.1);
+      var track = new Float32Array(nF);
+      for (var k = 0; k < nF; k++) track[k] = rmsA[k] >= gate && cl[k] >= clarity && mid[k] > 0 ? mid[k] : NaN;
+      cleanTrack(track);
+      var h = hop / fs;
+      return { hop: h, track: track, stats: statsOf(track, h) };
+    }
+    function step(end) {
+      for (; i < end; i++) {
+        var r = det(y.subarray(i * hop, i * hop + W));
+        rmsA[i] = r.rms; cl[i] = r.c; mid[i] = r.f > 0 ? midiOf(r.f) : 0;
+      }
+    }
+    if (!opt.async) { step(nF); return finish(); }
+    return new Promise(function (resolve) {
+      (function loop() {
+        step(Math.min(nF, i + 300));
+        if (opt.onProgress) opt.onProgress(nF ? i / nF : 1);
+        if (i < nF) setTimeout(loop, 0); else resolve(finish());
+      })();
+    });
+  }
+
+  var API = {
+    NAMES: NAMES, midiOf: midiOf, freqOf: freqOf, nameOf: nameOf, parts: parts, isSharp: isSharp,
+    decimate: decimate, makeDetector: makeDetector, makeTracker: makeTracker,
+    cleanTrack: cleanTrack, segmentsOf: segmentsOf, statsOf: statsOf, analyze: analyze
+  };
+  if (typeof module !== 'undefined' && module.exports) module.exports = API;
+  else G.DSP = API;
+})(this);
+
+</script>
+<script>
+(function () {
+'use strict';
+/* Karaoke ortak ses katmanı: mikrofon seçimi, çıkış yolu, kesintisiz yakalama, video saati.
+   iPhone'da mikrofon açılınca ses oturumu "görüşme" kipine geçer. Bluetooth kulaklıkta kulaklığın
+   kendi mikrofonu seçilirse müzik telefon kalitesine düşer (HFP); iPhone'un mikrofonu seçilirse
+   müzik yüksek kaliteli yolda (A2DP) kalabilir. Bu yüzden önce iPhone mikrofonu denenir. */
+const AC = window.AudioContext || window.webkitAudioContext;
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const med = a => { if (!a.length) return NaN; const s = a.slice().sort((x, y) => x - y), h = s.length >> 1; return s.length % 2 ? s[h] : (s[h - 1] + s[h]) / 2; };
+const dB = v => 20 * Math.log10(v + 1e-7);
+
+function session(t) { try { const a = navigator.audioSession; if (a && a.type !== t) a.type = t; } catch (e) {} }
+
+const Mic = {
+  stream: null, dev: null, list: [],
+  canUse() { return !!(window.isSecureContext && navigator.mediaDevices && navigator.mediaDevices.getUserMedia && AC); },
+  builtIn(l) { return /iphone|ipad|built-?in|dahili|yerleşik/i.test(l || ''); },
+  async get(id) {
+    const a = { echoCancellation: false, noiseSuppression: false, autoGainControl: false };
+    if (id) a.deviceId = { exact: id };
+    return navigator.mediaDevices.getUserMedia({ audio: a });
+  },
+  /* which: 'phone' iPhone'un mikrofonu, 'default' telefonun kendi seçtiği (Bluetooth'ta çoğu kez kulaklığınki) */
+  async open(which) {
+    session('auto');
+    if (!this.stream || !this.live()) { this.close(); this.stream = await this.get(); }
+    try { this.list = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput'); } catch (e) { this.list = []; }
+    const cur = this.label(), phone = this.list.find(d => this.builtIn(d.label)), other = this.list.find(d => d.deviceId && !this.builtIn(d.label));
+    const want = which === 'phone' ? phone : which === 'headset' ? other : null;
+    if (want && want.label !== cur) {
+      this.close();
+      try { this.stream = await this.get(want.deviceId); } catch (e) { this.stream = await this.get(); }
+    }
+    return this.stream;
+  },
+  live() { const t = this.track(); return !!t && t.readyState === 'live'; },
+  track() { return this.stream ? this.stream.getAudioTracks()[0] : null; },
+  label() { const t = this.track(); return t ? t.label || '' : ''; },
+  rate() { try { return this.track().getSettings().sampleRate || 0; } catch (e) { return 0; } },
+  close() { if (this.stream) for (const t of this.stream.getTracks()) { try { t.stop(); } catch (e) {} } this.stream = null; }
+};
+
+/* Mikrofonu ses motorunun kendi saatiyle, boşluksuz yakalar: on(t, x) t = ilk örneğin ctx zamanı */
+const TAP_SRC = `class Tap extends AudioWorkletProcessor{
+constructor(){super();this.b=new Float32Array(1024);this.n=0;this.t=0;}
+process(inp){const c=inp[0]&&inp[0][0];if(!c)return true;
+if(this.n===0)this.t=currentFrame/sampleRate;
+this.b.set(c,this.n);this.n+=c.length;
+if(this.n>=1024){this.port.postMessage({t:this.t,x:this.b},[this.b.buffer]);this.b=new Float32Array(1024);this.n=0;}
+return true;}}
+registerProcessor('tap',Tap);`;
+async function tapMic(ctx, stream, on) {
+  const src = ctx.createMediaStreamSource(stream), sink = ctx.createGain();
+  sink.gain.value = 0; sink.connect(ctx.destination);
+  let node = null;
+  if (ctx.audioWorklet && window.AudioWorkletNode) {
+    try {
+      const u = URL.createObjectURL(new Blob([TAP_SRC], { type: 'text/javascript' }));
+      await ctx.audioWorklet.addModule(u); URL.revokeObjectURL(u);
+      node = new AudioWorkletNode(ctx, 'tap', { numberOfInputs: 1, numberOfOutputs: 1, channelCount: 1, channelCountMode: 'explicit' });
+      node.port.onmessage = e => on(e.data.t, e.data.x);
+    } catch (e) { node = null; }
+  }
+  if (!node) {
+    node = ctx.createScriptProcessor(1024, 1, 1);
+    node.onaudioprocess = e => on(ctx.currentTime - 1024 / ctx.sampleRate, new Float32Array(e.inputBuffer.getChannelData(0)));
+  }
+  src.connect(node); node.connect(sink);
+  return { src: src, node: node, stop() { try { src.disconnect(); node.disconnect(); sink.disconnect(); if (node.port) node.port.onmessage = null; } catch (e) {} } };
+}
+
+/* Mikrofondan 20 ms'de bir perde: on(ctx zamanı, midi | null, yumuşatılmış midi | null, ses düzeyi) */
+const GATE = 0.004;
+async function pitchTap(ctx, stream, on) {
+  const D = window.DSP, sr = ctx.sampleRate, dec = Math.max(1, Math.round(sr / 16000)), srd = sr / dec, W = Math.round(srd * 0.044), hop = Math.round(sr * 0.02);
+  const det = D.makeDetector(srd, { minF: 65, maxF: 1100 }), trk = D.makeTracker(), need = W * dec;
+  let buf = new Float32Array(0), t0 = 0;
+  return tapMic(ctx, stream, (t, x) => {
+    if (!buf.length || Math.abs(t - (t0 + buf.length / sr)) > 0.01) { buf = x; t0 = t; }
+    else { const b = new Float32Array(buf.length + x.length); b.set(buf); b.set(x, buf.length); buf = b; }
+    let p = 0;
+    while (p + need <= buf.length) {
+      const r = det(D.decimate(buf.subarray(p, p + need), dec)), tc = t0 + (p + need / 2) / sr;
+      const m = r.f > 0 && r.c > 0.82 && r.rms > GATE ? D.midiOf(r.f) : null;
+      on(tc, m, trk(m, tc * 1000), r.rms);
+      p += hop;
+    }
+    if (p) { buf = buf.slice(p); t0 += p / sr; }
+  });
+}
+
+/* Perde izini nota parçalarına indirir: [[zaman, midi | null], ...] -> [[başlangıç, süre, midi], ...] */
+function segs(tr) {
+  const out = [], hop = 0.02, t = Float32Array.from(tr, p => p[1] == null ? NaN : p[1]);
+  let cur = null;
+  const end = () => { if (cur && cur.e - cur.a >= 0.06) out.push([cur.a, cur.e - cur.a + hop, med(cur.v)]); };
+  window.DSP.cleanTrack(t);
+  for (let i = 0; i < tr.length; i++) {
+    const m = t[i], tv = tr[i][0];
+    if (!isNaN(m) && cur && tv - cur.e < 0.07 && Math.abs(m - med(cur.v.slice(-7))) < 0.7) { cur.v.push(m); cur.e = tv; }
+    else { end(); cur = isNaN(m) ? null : { a: tv, e: tv, v: [m] }; }
+  }
+  end();
+  return out;
+}
+/* Parçaları kısa bir metne sığdırır: N1. ardından her parça için başlangıç farkı ve süre (10 ms), perde (1/5 yarım ton, 36'dan) */
+function packSegs(sg) {
+  const b = []; let p = 0;
+  const vi = v => { v = Math.max(0, Math.round(v)); for (;;) { const x = v & 127; v >>= 7; b.push(x | (v ? 128 : 0)); if (!v) break; } };
+  for (const [a, d, m] of sg) { const c = Math.max(p, Math.round(a * 100)); vi(c - p); vi(d * 100); b.push(Math.max(0, Math.min(255, Math.round((m - 36) * 5)))); p = c; }
+  return 'N1.' + btoa(b.map(x => String.fromCharCode(x)).join('')).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+const store = {
+  get(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
+};
+async function copyText(area) {
+  try { await navigator.clipboard.writeText(area.value); return true; } catch (e) {}
+  area.hidden = false; area.focus(); area.setSelectionRange(0, area.value.length);
+  try { return document.execCommand('copy'); } catch (e) { return false; }
+}
+
+/* iPhone'da resume() dokunuş olmadan hiç bitmeyebilir, o yüzden süreli beklenir */
+async function wake(c) { try { if (c.state !== 'running') await Promise.race([c.resume(), wait(900)]); } catch (e) {} return c.state === 'running'; }
+/* Yeni ses motoru: mikrofon açıldıktan sonra kurulur, çünkü telefonun örnekleme hızı o anda değişebilir */
+async function newCtx(old) {
+  if (old) { try { await Promise.race([old.close(), wait(600)]); } catch (e) {} }
+  let c; try { c = new AC({ latencyHint: 'interactive' }); } catch (e) { c = new AC(); }
+  await wake(c);
+  return c;
+}
+
+/* performance.now() <-> ctx zamanı. currentTime adım adım ilerler, bu yüzden son saniyenin en ileri farkı alınır */
+function makeCtxClock(ctx) {
+  let best = -1e9, at = 0, prev = -1e9;
+  return {
+    tick() { const n = performance.now() / 1000, d = ctx.currentTime - n; if (n - at > 1) { prev = best; best = d; at = n; } else if (d > best) best = d; return Math.max(best, prev - 0.004); },
+    perf(t) { return t - this.tick(); }
+  };
+}
+
+/* Videonun saati: getCurrentTime() kimi telefonda basamaklı gelir, yalnız yeni değerler kullanılır */
+function makeVideoClock() {
+  let last = NaN, s = [], off = NaN, bad = 0;
+  return {
+    reset() { last = NaN; s = []; off = NaN; bad = 0; },
+    feed(tv, now) {
+      if (!(tv >= 0) || tv === last) return;
+      last = tv;
+      const o = tv - now;
+      if (!isNaN(off) && Math.abs(o - off) > 0.35) { if (++bad >= 3) { s = []; off = NaN; bad = 0; } else return; } else bad = 0;
+      s.push(o); if (s.length > 45) s.shift();
+      off = med(s);
+    },
+    ok() { return s.length >= 4; },
+    at(now) { return now + off; }
+  };
+}
+
+/* YouTube oynatıcı */
+let ytReady = null;
+function ytApi() {
+  if (ytReady) return ytReady;
+  ytReady = new Promise((res, rej) => {
+    if (window.YT && window.YT.Player) return res();
+    const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api';
+    s.onerror = () => { ytReady = null; rej(new Error('yt')); };
+    window.onYouTubeIframeAPIReady = () => res();
+    document.head.appendChild(s);
+  });
+  return ytReady;
+}
+function ytId(s) { const m = /(?:youtu\.be\/|[?&]v=|\/embed\/|\/shorts\/|\/live\/)([\w-]{11})/.exec(s || '') || /^([\w-]{11})$/.exec((s || '').trim()); return m ? m[1] : null; }
+
+/* Karaoke notaları: linkten şarkıyı okur, notaları söyleyenin sesine göre videoya oturtur, puanlar.
+   DOM kullanmaz, node ile de denenir. Notalar depoda durmaz, yalnız linkte ve telefonda durur.
+   Link: #k=<b64url JSON>.<b64url notalar>
+   JSON: {i kimlik, v sürüm, t ad, a sanatçı, y video, b vuruş/dk, o ilk vuruşun video saniyesi (yoksa sesten bulunur),
+          r video hızı / nota hızı, k videonun tonu (yarım ton, notalara göre), n bölüm adları, s [[blok, vuruş, ad, 1 = emin değil], ...]}
+   Notalar: her blok [adet, sonra her nota için (önceki başlangıçtan fark, süre, perde)], birim 1/8 vuruş.
+   Perdenin en üst biti 1 ise nota emin değildir: çizilir, puana girmez. */
+const Nota = (() => {
+  const wrap = d => d - 12 * Math.round(d / 12);
+  const enc = b => btoa(Array.from(b, x => String.fromCharCode(x)).join('')).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const dec = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+  const LEAD = 8; // blok başından önce başlayabilen notalar için pay (1/8 vuruş)
+
+  function pack(meta, blocks) {
+    const out = [];
+    for (const bl of blocks) {
+      out.push(bl.length); let p = -LEAD;
+      for (const [s, d, m, g] of bl) { const a = Math.round(s * 8); out.push(a - p, Math.max(1, Math.round(d * 8)), m | (g ? 128 : 0)); p = a; }
+    }
+    if (out.some(x => !(x >= 0 && x < 256))) throw new Error('nota aralığı');
+    return enc(new TextEncoder().encode(JSON.stringify(meta))) + '.' + enc(out);
+  }
+
+  function parse(k) {
+    const [a, b] = String(k).split('.'), M = JSON.parse(new TextDecoder().decode(dec(a))), B = dec(b), blocks = [];
+    for (let i = 0; i < B.length;) {
+      const n = B[i++], bl = []; let p = -LEAD;
+      for (let j = 0; j < n; j++, i += 3) { p += B[i]; bl.push({ s: p / 8, d: B[i + 1] / 8, m: B[i + 2] & 127, g: B[i + 2] > 127 }); }
+      blocks.push(bl);
+    }
+    const u = 60 / M.b, S = { id: M.i || M.t, v: M.v || 1, t: M.t, a: M.a || '', y: M.y || '', o: typeof M.o === 'number' ? M.o : null, r: M.r || 1, r0: M.r || 1, k: 0, k0: M.k || 0, u: u, secs: [], notes: [] };
+    M.s.forEach(([bi, beat, ni, g], q) => {
+      const sec = { i: q, n: (M.n || [])[ni] || '', s: beat * u, e: beat * u, g: !!g, a: S.notes.length };
+      for (const x of blocks[bi]) S.notes.push({ i: S.notes.length, q: q, s: (beat + x.s) * u, e: (beat + x.s + x.d) * u, m: x.m, g: !!g || x.g });
+      sec.b = S.notes.length; sec.s = S.notes[sec.a].s; sec.e = S.notes[sec.b - 1].e;
+      S.secs.push(sec);
+    });
+    S.lo = Math.min(...S.notes.map(n => n.m)); S.hi = Math.max(...S.notes.map(n => n.m));
+    tone(S, S.k0);
+    return S;
+  }
+  /* video şarkının başka tondaki haliyse bütün notalar aynı miktarda kayar */
+  function tone(S, k) { const d = k - S.k; for (const n of S.notes) n.m += d; S.lo += d; S.hi += d; S.k = k; }
+
+  /* ---- sesten hizalama ----
+     sung: [[video saniyesi, midi | null], ...] eşit adımlı. Notalar q0..q1 bölümlerinden. Kayma o aranır: video = o + r * nota */
+  function raster(S, st, q0, q1) {
+    const N = S.notes.filter(n => n.q >= q0 && n.q <= q1), end = Math.max(...N.map(n => n.e)) + 1, len = Math.ceil(end / st), P = new Float32Array(len).fill(NaN), W = new Float32Array(len);
+    for (const n of N) for (let k = Math.max(0, Math.round(n.s / st)); k < Math.min(len, Math.round(n.e / st)); k++) { P[k] = n.m; W[k] = n.g ? 0.25 : 1; }
+    return { P: P, W: W, st: st, len: len };
+  }
+  function scoreAt(R, sung, o, r, k0) {
+    const { P, W, st, len } = R, j = Math.max(1, Math.round(0.1 / st)), up = k0 || 0;
+    let q = 0, v = 0;
+    for (const [t, m] of sung) {
+      const k = Math.round((t - o) / r / st), inn = k >= 0 && k < len, w = inn ? W[k] : 0;
+      if (m == null) { if (w > 0.5) q -= 0.3; continue; }
+      v++;
+      let best = 99, bw = 0;
+      for (let c = -j; c <= j; c += j) { const kk = k + c; if (kk < 0 || kk >= len || !(W[kk] > 0)) continue; const d = Math.abs(wrap(m - up - P[kk])); if (d < best) { best = d; bw = W[kk]; } }
+      if (best === 99) q -= 0.35;
+      else q += bw * (best < 0.7 ? 1 : best < 1.3 ? 0.3 : -0.5);
+    }
+    return v ? q / v : -9;
+  }
+  function thin(sung, st) { const o = []; let last = -1e9; for (const p of sung) if (p[0] - last >= st * 0.98) { o.push(p); last = p[0]; } return o; }
+  /* near verilirse, neredeyse eşit puanlı kaymalardan (tekrar eden nakaratlar) ona en yakını seçilir. k: notalar k yarım ton kaymış sayılır */
+  function fit(S, sung, lo, hi, q0, q1, near, k) {
+    const st = 0.06, x = thin(sung, st), R = raster(S, st, q0 || 0, q1 == null ? S.secs.length - 1 : q1), c = [];
+    for (let o = lo; o <= hi; o += 0.08) c.push([scoreAt(R, x, o, S.r, k), o]);
+    if (!c.length) return null;
+    c.sort((a, b) => b[0] - a[0]);
+    let best = c[0];
+    if (near != null) for (const z of c) { if (z[0] < c[0][0] - 0.07) break; if (Math.abs(z[1] - near) < Math.abs(best[1] - near) - 0.7) best = z; }
+    if (near != null) for (const z of c) if (Math.abs(z[1] - best[1]) < 0.5 && z[0] > best[0]) best = z;
+    const other = c.find(z => Math.abs(z[1] - best[1]) > 0.7);
+    let b = best;
+    for (let o = best[1] - 0.12; o <= best[1] + 0.12; o += 0.02) { const q = scoreAt(R, x, o, S.r, k); if (q > b[0]) b = [q, o]; }
+    // tepenin iki yanındaki eşit puanlı kaymaların ortası: tek uçtaki değere yapışmasın
+    let a = b[1], z = b[1];
+    while (a > b[1] - 0.3 && scoreAt(R, x, a - 0.02, S.r, k) > b[0] - 0.012) a -= 0.02;
+    while (z < b[1] + 0.3 && scoreAt(R, x, z + 0.02, S.r, k) > b[0] - 0.012) z += 0.02;
+    return { o: (a + z) / 2, q: b[0], gap: b[0] - (other ? other[0] : -1), n: x.reduce((s, p) => s + (p[1] == null ? 0 : st), 0) };
+  }
+
+  /* Ses, notaların hep aynı miktarda üstünde ya da altındaysa ton farkını bulur: { k: şimdiki tona göre yarım ton, o, q, sure }.
+     raw: yaklaşık kayma. 2 yarım tondan büyük fark ancak iki ayrı bölümde de aynıysa sayılır, tek bölümde ikinci ses söyleniyor olabilir. */
+  function findTone(S, sung, raw) {
+    const c = [];
+    for (let k = -5; k <= 6; k++) { const f = fit(S, sung, raw - 1.4, raw + 1.4, 0, S.secs.length - 1, null, k); if (!f) return null; f.k = k; c.push(f); }
+    const z = c[5]; c.sort((a, b) => b.q - a.q);
+    const b = c[0];
+    b.sure = !!b.k && b.n >= 5 && b.q >= 0.5 && b.q - z.q >= (b.q >= 0.6 ? 0.18 : 0.3) && b.q - c[1].q >= 0.12;
+    if (!b.sure || Math.abs(b.k) <= 2) return b;
+    const names = new Set();
+    for (const q of S.secs) {
+      const x = sung.slice(lower(sung, b.o + q.s * S.r), lower(sung, b.o + q.e * S.r)), v = thin(x, 0.06);
+      if (v.filter(p => p[1] != null).length * 0.06 >= 2.5 && scoreAt(raster(S, 0.06, q.i, q.i), v, b.o, S.r, b.k) >= 0.45) names.add(q.n);
+    }
+    b.sure = names.size >= 2;
+    return b;
+  }
+
+  /* ---- puan ----
+     Notanın sesli kısmı, küçük zamanlama hatası bağışlanarak ölçülür. ok: yerinde, near: yakın, miss: kaçtı, off: söylenmedi */
+  const OK = 0.4, NEAR = 1.0;
+  function judge(n, tr, off, r) {
+    const a = off + n.s * r, b = off + n.e * r, d = b - a, x = [];
+    for (let i = lower(tr, a - 0.2); i < tr.length && tr[i][0] <= b + 0.2; i++) x.push(tr[i]);
+    let top = null;
+    for (const sh of [0, -0.08, 0.08, -0.16, 0.16]) {
+      let ok = 0, near = 0, voiced = 0, all = 0; const dev = [];
+      for (const [t, m] of x) {
+        if (t < a + sh || t >= b + sh) continue;
+        all++; if (m == null) continue;
+        const e = wrap(m - n.m); voiced++; dev.push(e);
+        if (Math.abs(e) <= OK) ok++; else if (Math.abs(e) <= NEAR) near++;
+      }
+      if (!all) continue;
+      const v = (ok + near * 0.5) / all - Math.abs(sh) * 0.3;
+      if (!top || v > top.v) top = { v: v, ok: ok / all, near: near / all, voiced: voiced / all, dev: dev, sh: sh };
+    }
+    if (!top || top.voiced < 0.25) return { k: 'off', dev: null, sh: 0, d: d };
+    const dv = top.dev.slice().sort((p, q) => p - q)[top.dev.length >> 1];
+    const good = top.ok >= 0.45 * Math.min(1, top.voiced + 0.25), close = top.ok + top.near >= 0.45 * Math.min(1, top.voiced + 0.25);
+    return { k: good ? 'ok' : close ? 'near' : 'miss', dev: dv, sh: top.sh, d: d };
+  }
+  function lower(tr, t) { let a = 0, b = tr.length; while (a < b) { const m = (a + b) >> 1; if (tr[m][0] < t) a = m + 1; else b = m; } return a; }
+
+  /* Bölümlerde ölçülen kaymalardan p: [{ s, d, w }] ortak kayma (a) ve hız farkı (b): d = a + b * s.
+     Tek tük yanlış ölçüme dayanıklıdır, az ölçümde hız farkını 0'a yakın tutar (lam). */
+  function trend(p, lam) {
+    let a = 0, b = 0, w = p.map(z => z.w);
+    for (let k = 0; k < 4; k++) {
+      let W = 0, ms = 0, md = 0, xx = 0, xy = 0;
+      p.forEach((z, i) => { W += w[i]; ms += w[i] * z.s; md += w[i] * z.d; }); ms /= W; md /= W;
+      p.forEach((z, i) => { xx += w[i] * (z.s - ms) * (z.s - ms); xy += w[i] * (z.s - ms) * (z.d - md); });
+      b = xy / (xx + lam); a = md - b * ms;
+      w = p.map(z => { const e = (z.d - a - b * z.s) / 0.15; return z.w / (1 + e * e); });
+    }
+    return { a: a, b: b };
+  }
+  const mid = q => (q.s + q.e) / 2, center = (S, q) => q.o + mid(q) * S.r;
+  /* her bölümün ortasını c[i] video saniyesine koyar, hız oranını r yapar */
+  function lay(S, c, r) { S.r = r; S.secs.forEach((q, i) => { q.o = c[i] - mid(q) * r; }); }
+
+  /* ---- söyleyeni izleme ----
+     Notaların videodaki yerini (sec.o) söylerken bulur ve düzeltir. lag: sesin mikrofondan ekrana gecikmesi.
+     placed doğruysa yer önceden bilinir. Değilse ilk ses ilk notaya oturtulur, sonra ezgiyle doğrulanır.
+     fixed: yer aranmaz, yalnız ince ayar yapılır (tek bölüm çalışırken).
+     step(tv) bir şey değişince { t: 'ilk' | 'oturdu' | 'kaydi', since: s } döner. */
+  function follower(S, lag, placed) {
+    const x = [], all = S.secs.length - 1, len = S.secs[all].e, F = { sung: x, placed: placed, sure: placed, t0: NaN, lag: lag };
+    let on = NaN, skip = -1e9, tryT = -1e9, doneQ = -1, lam = placed ? 900 : 36, base = null, pts = [];
+    // yer yeniden bulununca ölçümler buradan başlar
+    const rebase = (s, w) => { base = { c: S.secs.map(q => center(S, q)), r: S.r }; pts = [{ s: s, d: 0, w: w }]; };
+    const lock = (o, tv) => { put(o - lag); F.sure = true; rebase((tv - o) / S.r, 0.5); };
+    const cut = (a, b) => x.slice(lower(x, a), b == null ? x.length : lower(x, b)), voiced = w => w.reduce((s, p, i) => s + (p[1] != null && i ? Math.min(0.1, p[0] - w[i - 1][0]) : 0), 0);
+    const now = tv => S.secs.find(q => q.o + q.e * S.r + lag > tv - 6) || S.secs[all];
+    const put = o => { for (const q of S.secs) q.o = o; };
+    if (placed) rebase(mid(S.secs[0]), 2);
+    F.push = (tv, m) => {
+      const l = x.length ? x[x.length - 1][0] : -1e9;
+      if (tv <= l) { if (tv > l - 0.5) return false; x.length = lower(x, tv); if (F.sure) rebase(mid(S.secs[0]), 1); doneQ = -1; if (isNaN(F.t0) || tv < F.t0) F.t0 = tv; x.push([tv, m]); return true; }
+      if (isNaN(F.t0)) F.t0 = tv;
+      x.push([tv, m]); return false;
+    };
+    /* söyleme bitince: ölçülen bölüm kendi yerine, ölçülemeyen ortak gidişe göre oturur */
+    F.settle = () => {
+      for (let n = 0; n < 2; n++) {
+        const p = S.secs.map(q => ({ s: mid(q), d: F.local(q, 1.5), w: 1 })), g = p.filter(z => !isNaN(z.d)); if (g.length < 2) return;
+        const t = trend(g, 36);
+        lay(S, S.secs.map((q, i) => { const l = t.a + t.b * mid(q), e = isNaN(p[i].d) ? 0 : p[i].d - l; return center(S, q) + l + (Math.abs(e) > 0.25 ? e : e / 2); }), S.r + t.b);
+      }
+    };
+    /* bir bölümün kendi söylenişine göre kayması */
+    F.local = (q, w) => {
+      const c = q.o + lag, k = w || 0.8, f = q.g ? null : fit(S, cut(c + q.s * S.r - 1.2, c + q.e * S.r + 1.2), c - k, c + k, q.i, q.i);
+      return f && f.n >= 3 && f.q >= 0.45 ? f.o - c : NaN;
+    };
+    F.step = tv => {
+      if (tv - tryT < 1 && F.placed) return null;
+      if (!F.placed) {
+        // ilk sürekli ses: son 1 saniyenin yarısı sesli
+        const w = cut(Math.max(skip, tv - 1)), i = w.findIndex(p => p[1] != null);
+        if (i < 0 || voiced(w) < 0.5) return null;
+        on = w[i][0]; put(on - lag - S.notes[0].s * S.r); F.placed = true; tryT = tv;
+        return { t: 'ilk', since: -1e9 };
+      }
+      tryT = tv;
+      if (!F.sure) {
+        const o = S.secs[0].o, raw = o + lag;
+        // ses devam etmediyse ilk nota değilmiş, yeniden bekle
+        let need = 0, got = 0; for (const n of S.notes) { const a = raw + n.s * S.r, b = raw + n.e * S.r; if (b + 0.4 > tv || need > 6) break; need += b - a; got += voiced(cut(a - 0.1, b + 0.1)); }
+        if (need > 2.2 && got < need * 0.35) { F.placed = false; skip = tv - 0.3; put(NaN); return { t: 'bekle', since: -1e9 }; }
+        for (const s of [45, 20]) {
+          const w = cut(Math.max(on - 1, tv - s)), k = voiced(w) >= 5 ? findTone(S, w, raw) : null;
+          if (k && k.sure) { tone(S, S.k + k.k); lock(k.o, tv); return { t: 'ton', since: -1e9 }; }
+          const f = fit(S, w, raw - 1.4, raw + 1.4);
+          if (f && f.n >= 3 && f.q >= 0.45 && !(k && k.k && k.q > f.q + 0.1)) { lock(f.o, tv); return { t: 'oturdu', since: -1e9 }; }
+        }
+      }
+      // ezgi olduğu yere tutmuyorsa şarkının başka bir yerinde aranır (videonun düzeni farklı olabilir)
+      const q = now(tv), raw = q.o + lag, w = F.fixed ? [] : cut(tv - 20);
+      if (voiced(w) >= 6.5) {
+        const c = scoreAt(raster(S, 0.06, 0, all), thin(w, 0.06), raw, S.r);
+        const k = c < 0.3 && F.sure ? findTone(S, w, raw) : null;
+        if (k && k.sure && k.q >= 0.6 && k.q - c >= 0.45) { tone(S, S.k + k.k); return { t: 'ton', since: tv - 20 }; }
+        const f = c >= 0.3 ? null : fit(S, w, F.sure ? tv - 20 - len * S.r : Math.min(-10, tv - 20 - len * S.r), F.sure ? tv : 90, 0, all, raw);
+        if (f && Math.abs(f.o - raw) > 0.7 && ((f.q >= 0.5 && c <= 0) || (f.q >= 0.62 && f.q - c >= 0.3 && f.n >= 8))) {
+          const d = f.o - raw, s = F.sure; F.sure = true; lam = 36;
+          for (const z of S.secs) if (!s || z.o + z.e * S.r > tv - 20) z.o += d;
+          rebase((tv - f.o) / S.r, 0.5);
+          return { t: 'kaydi', since: s ? tv - 20 : -1e9 };
+        }
+      }
+      // biten her bölüm ölçülür, kalan bölümler ortak kaymaya ve hız farkına göre yerleşir
+      for (const z of S.secs) if (z.i > doneQ && z.o + z.e * S.r + lag + 0.6 < tv) {
+        doneQ = z.i; const d = F.local(z); if (!base || isNaN(d)) continue;
+        pts.push({ s: mid(z), d: center(S, z) + d - base.c[z.i], w: 1 });
+        const t = trend(pts, lam); lay(S, S.secs.map(y => y.i > z.i ? base.c[y.i] + t.a + t.b * mid(y) : center(S, y)), base.r + t.b);
+      }
+      return null;
+    };
+    return F;
+  }
+
+  return { wrap: wrap, pack: pack, parse: parse, tone: tone, findTone: findTone, fit: fit, judge: judge, lower: lower, follower: follower, OK: OK, NEAR: NEAR };
+})();
+if (typeof module !== 'undefined') module.exports = Nota;
+
+const $ = s => document.querySelector(s);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), perf = () => performance.now() / 1000;
+const show = id => { for (const s of document.querySelectorAll('body>section')) s.hidden = s.id !== id; window.scrollTo(0, 0); };
+const err = t => { const e = $('#hata'); e.hidden = !t; e.textContent = t || ''; if (t) { show('s0'); } };
+const awake = async () => { try { lock = await navigator.wakeLock.request('screen'); } catch (e) {} };
+let lock = null, ctx = null, tap = null, cc = null, S = null, run = null, raf = 0;
+
+/* "10 notanın 7'si" için sayı eki */
+function ek(n) {
+  const b = { 1: 'i', 2: 'si', 3: 'ü', 4: 'ü', 5: 'i', 6: 'sı', 7: 'si', 8: 'i', 9: 'u' }, o = { 10: 'u', 20: 'si', 30: 'u', 40: 'ı', 50: 'si', 60: 'ı', 70: 'i', 80: 'i', 90: 'ı' };
+  return n + '’' + (n % 10 ? b[n % 10] : n % 100 ? o[n % 100] : 'ü');
+}
+
+/* ---- şarkılar: linkle gelir, telefonda kalır ---- */
+function songs() { return store.get('kar.sarkilar', []); }
+function addSong(k) {
+  const s = Nota.parse(k), l = songs(), old = l.find(x => x.i === s.id);
+  if (old && old.v > s.v) return Nota.parse(old.k);
+  store.set('kar.sarkilar', [{ i: s.id, v: s.v, t: s.t, a: s.a, k: k }].concat(l.filter(x => x.i !== s.id)).slice(0, 60));
+  return s;
+}
+function groups() {
+  if (S.gr) return S.gr;
+  const g = S.gr = [];
+  for (const q of S.secs) { const l = g[g.length - 1]; if (l && l.n === q.n) l.b = q.i; else g.push({ n: q.n, a: q.i, b: q.i }); }
+  const c = {}, k = {}; for (const x of g) c[x.n] = (c[x.n] || 0) + 1;
+  for (const x of g) x.t = c[x.n] > 1 ? x.n + ' ' + (k[x.n] = (k[x.n] || 0) + 1) : x.n;
+  return g;
+}
+function open(k) {
+  try { S = addSong(k); } catch (e) { err('Bu linkteki şarkı okunamadı. Sohbetten linke yeniden dokun.'); S = null; }
+  home();
+}
+function home() {
+  show('s0');
+  const l = songs().filter(x => !S || x.i !== S.id), ul = $('#liste');
+  $('#sSarki').hidden = !S; $('#sListe').hidden = !!S; $('#sAlt').hidden = !S; $('#bos').hidden = !!(S || l.length);
+  if (S) {
+    const kv = store.get('kar.video', {}); if (kv[S.id]) S.y = kv[S.id];
+    $('#ad').textContent = S.t; $('#kim').textContent = S.a; document.title = S.t + ' · Karaoke';
+    $('#kulNot').hidden = !!HP; $('#kulLink').href = 'kulaklik.html' + (S.y ? '#v=' + S.y : '');
+    place(); $('#calis').hidden = !(S.placed && groups().some(g => g.n === 'Nakarat'));
+  }
+  ul.innerHTML = '';
+  for (const x of l) {
+    const li = document.createElement('li'), b = document.createElement('button'), t = document.createElement('span'), a = document.createElement('small');
+    t.textContent = x.t; a.textContent = x.a; b.append(t, a); b.onclick = () => open(x.k); li.append(b); ul.append(li);
+  }
+}
+
+/* ---- notaların videodaki yeri ----
+   sec.o: şarkının 0'ı videoda hangi saniyede duyuluyor (bölüm bölüm). S.r: videonun hızı, S.k: tonu (notalara göre).
+   lag(): sesin mikrofondan ekrana gecikmesi. dv: elle yapılan "geç/erken geliyor" ayarı, yalnız çizimi kaydırır, puana karışmaz. */
+let HP = store.get('kar.kulaklik', null), mode = HP && HP.mode || 'phone';
+function lag() { return HP && HP.d > 0 && HP.ol > 0 && HP.mode === mode ? clamp(HP.d - HP.ol, 0.02, 0.3) : mode === 'headset' ? 0.15 : 0.06; }
+const nudged = () => store.get('kar.gecikme', {})[mode] || 0;
+let dv = nudged(), tried = '';
+const key = () => S.id + '|' + S.y;
+function place() {
+  const sv = store.get('kar.kayma', {})[key()];
+  S.placed = true; S.r = S.r0; Nota.tone(S, S.k0);
+  if (sv && sv.o.length === S.secs.length && !(S.v > sv.v && S.o != null)) { S.r = sv.r || S.r0; Nota.tone(S, sv.k || 0); S.secs.forEach((q, i) => { q.o = sv.o[i]; }); }
+  else if (S.o != null) for (const q of S.secs) q.o = S.o;
+  else {
+    // kulaklık denemesinde aynı videoyla söylenen dizeler varsa yer oradan bulunur
+    const d = store.get('kar.deneme', null), f = d && d.y === S.y && tried !== key() ? Nota.fit(S, frames(d.sg), -30, 90) : null;
+    tried = key();
+    if (sure(f)) { for (const q of S.secs) q.o = f.o - lag(); savePlace(); }
+    else { S.placed = false; for (const q of S.secs) q.o = NaN; }
+  }
+}
+const sure = f => !!f && f.n >= 4.5 && ((f.q >= 0.5 && f.gap >= 0.12) || (f.q >= 0.2 && f.gap >= 0.25));
+/* [[başlangıç, süre, midi], ...] parçalarını eşit adımlı ize çevirir */
+function frames(sg) {
+  const o = []; let t = sg.length ? sg[0][0] - 1 : 0;
+  for (const [a, d, m] of sg) { for (; t < a; t += 0.05) o.push([t, null]); for (; t < a + d; t += 0.05) o.push([t, m]); }
+  return o;
+}
+function savePlace() {
+  if (!S.placed) return;
+  const a = store.get('kar.kayma', {}); a[key()] = { v: S.v, at: Date.now(), o: S.secs.map(q => +q.o.toFixed(3)), r: +S.r.toFixed(5), k: S.k }; store.set('kar.kayma', a);
+}
+// at, end: notanın ekrandaki yeri. sa, sz: o notayı söyleyen sesin geldiği an
+const at = n => S.secs[n.q].o + n.s * S.r + dv, end = n => S.secs[n.q].o + n.e * S.r + dv;
+const sa = n => S.secs[n.q].o + n.s * S.r + run.L, sz = n => S.secs[n.q].o + n.e * S.r + run.L;
+
+/* ---- video ---- */
+const clk = makeVideoClock();
+let yt = null, st = -1;
+async function openVideo(from) {
+  if (yt && yt._y === S.y) { clk.reset(); try { yt.seekTo(from || 0, true); yt.playVideo(); } catch (e) {} return; }
+  st = -1; clk.reset();
+  try { await ytApi(); } catch (e) { return warn('YouTube açılmadı. İnternetini kontrol edip yeniden dene.'); }
+  if (yt) { try { yt.destroy(); } catch (e) {} const h = document.createElement('div'); h.id = 'yt'; $('.video').replaceChildren(h); }
+  yt = new window.YT.Player('yt', {
+    videoId: S.y, host: 'https://www.youtube-nocookie.com', playerVars: { playsinline: 1, rel: 0, iv_load_policy: 3, fs: 0, origin: location.origin },
+    events: {
+      onReady: () => { try { if (from) yt.seekTo(from, true); yt.playVideo(); } catch (e) {} },
+      onStateChange: e => { st = e.data; if (!run) return; if (st === 1) { clk.reset(); run.on = true; } else if (st === 0) finish(); else run.on = false; },
+      onError: e => { warn('Bu video burada açılmıyor (' + e.data + ').'); $('#pencere').showModal(); $('#vIn').focus(); }
+    }
+  });
+  yt._y = S.y;
+}
+function warn(t) { const u = $('#uyari'); u.hidden = !t; u.textContent = t || ''; }
+
+/* ---- söyleme ---- */
+async function openMic() {
+  await Mic.open(mode);
+  await wait(400);
+  ctx = await newCtx(ctx); cc = makeCtxClock(ctx);
+  if (tap) tap.stop();
+  tap = await pitchTap(ctx, Mic.stream, hear);
+}
+async function begin(part) {
+  if (!Mic.canUse()) return err('Bu görünüm mikrofonu açamıyor. Linki Safari’de ya da Chrome’da aç.');
+  err(''); show('s1'); warn(''); awake();
+  $('#bolum').textContent = 'Hazırlanıyor'; $('#skor').textContent = '';
+  run = { part: part || null, on: false, F: null, res: {}, j: -1, tv: NaN, msg: '', msgT: 0, gate: GATE, intro: [], offRun: 0 };
+  track();
+  if (!raf) raf = requestAnimationFrame(frame);
+  try { if (!Mic.live() || !ctx || ctx.state !== 'running' || !tap) await openMic(); }
+  catch (e) {
+    run = null;
+    return err(e && e.name === 'NotAllowedError' ? 'Mikrofona izin verilmedi. Ayarlar’da bu tarayıcının Mikrofon iznini aç, sonra yeniden başla.' : 'Mikrofon açılamadı (' + (e && e.name || 'hata') + '). Sayfayı yenileyip yeniden dene.');
+  }
+  if (!run) return;
+  const from = part ? Math.max(0, at(S.notes[S.secs[part.a].a]) - 3.6) : 0;
+  if (part) { run.from = from; run.to = end(S.notes[S.secs[part.b].b - 1]) + 1; }
+  openVideo(from);
+}
+function track() { run.L = lag(); run.F = Nota.follower(S, run.L, S.placed); run.F.fixed = !!run.part; run.res = {}; run.j = -1; run.intro = []; run.known = S.placed; run.bleed = false; }
+/* mikrofondan gelen her 20 ms */
+function hear(tc, m, sm, rms) {
+  if (!run || !run.on || !clk.ok()) return;
+  const tv = clk.at(cc.perf(tc)), F = run.F;
+  if (F.push(tv, m != null && rms >= run.gate ? m : null)) again(tv); // videoda geri sarıldı
+  // söz başlamadan mikrofona gelen ses: kulaklık yoksa burada müzik duyulur
+  const quiet = run.known ? tv < at(S.notes[0]) - 1.2 : tv < F.t0 + 7;
+  if (quiet && !run.part) {
+    run.intro.push([m != null, rms]);
+    if (run.intro.length % 25 === 0 && run.intro.length >= 100) {
+      const v = run.intro.filter(p => p[0]).length / run.intro.length, r = run.intro.map(p => p[1]).sort((a, b) => a - b);
+      run.bleed = v > 0.4; if (run.bleed) warn('Mikrofon müziği duyuyor. Kulaklığın takılı ve bağlı mı?');
+      else { warn(''); run.gate = clamp(r[Math.floor(r.length * 0.95)] * 1.8, GATE, 0.02); }
+    }
+  }
+}
+/* tv'den sonraki notalar yeniden puanlanır */
+function again(tv) { run.j = -1; for (const n of S.notes) if (!(sz(n) + 0.35 <= tv)) delete run.res[n.i]; }
+const inPart = n => !run.part || (n.q >= run.part.a && n.q <= run.part.b);
+function follow(tv) {
+  // müzik mikrofona karışıyorsa ilk ses müziktir, notalar ona oturtulmaz
+  if (run.bleed && !run.known && tv < run.F.t0 + 8) return;
+  const F = run.F, e = F.step(tv);
+  if (e) { S.placed = F.placed; again(e.since); if (e.t === 'kaydi') note('Notalar yeniden oturdu'); else if (e.t === 'ton') note('Notalar videonun tonuna geçti'); }
+  if (!S.placed) return;
+  if (run.j < 0) { run.j = S.notes.findIndex(n => sa(n) >= F.t0 - 0.1 && inPart(n) && !run.res[n.i]); if (run.j < 0) run.j = S.notes.length; }
+  while (run.j < S.notes.length && sz(S.notes[run.j]) + 0.35 < tv) {
+    const n = S.notes[run.j++]; if (!inPart(n)) break;
+    const r = run.res[n.i] = Nota.judge(n, F.sung, S.secs[n.q].o + run.L, S.r);
+    if (n.g) continue;
+    run.offRun = r.k === 'off' ? run.offRun + 1 : 0;
+    if (run.offRun === 14) warn('Sesini duyamıyorum. Telefonu biraz yaklaştır.'); else if (run.offRun === 0 && !run.bleed && !$('#uyari').hidden) warn('');
+  }
+}
+function note(t) { run.msg = t; run.msgT = perf(); }
+
+/* ---- çizim ---- */
+const cam = { lo: 50, hi: 72, set: false };
+function frame() {
+  if ($('#s1').hidden) { raf = 0; return; }
+  raf = requestAnimationFrame(frame);
+  const p = perf();
+  if (cc && ctx) cc.tick();
+  if (yt && yt.getCurrentTime && st === 1) { try { clk.feed(yt.getCurrentTime(), p); } catch (e) {} }
+  if (run && run.on && clk.ok()) { run.tv = clk.at(p); follow(run.tv); if (run.to && run.tv > run.to) return finish(); if (S.placed && run.tv > end(S.notes[S.notes.length - 1]) + 4) return finish(); }
+  draw(run ? run.tv : NaN, p);
+}
+function pill(g, x, y, w, h) { const r = Math.min(h / 2, w / 2); g.beginPath(); if (g.roundRect) g.roundRect(x, y, w, h, r); else { g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); } }
+let lastP = 0, hint = { d: 0, t: 0 };
+function draw(tv, p) {
+  const c = $('#sahne'), g = c.getContext('2d'), r = Math.min(3, window.devicePixelRatio || 1), W = c.clientWidth, H = c.clientHeight, dt = Math.min(0.1, p - lastP); lastP = p;
+  if (c.width !== Math.round(W * r) || c.height !== Math.round(H * r)) { c.width = Math.round(W * r); c.height = Math.round(H * r); }
+  g.setTransform(r, 0, 0, r, 0, 0); g.clearRect(0, 0, W, H);
+  const x0 = Math.round(W * 0.27), pps = clamp(W * 0.25, 84, 150), L = (run ? run.L : 0) - dv; // sesin çizildiği yer: geldiği an - L
+  const big = (t, y, s, col) => { g.font = '800 ' + s + 'px "Bricolage Grotesque",Figtree,sans-serif'; g.fillStyle = col || '#fff2e0'; g.textAlign = 'center'; g.textBaseline = 'middle'; lines(g, t, W - 40).forEach((l, i, a) => g.fillText(l, W / 2, y + (i - (a.length - 1) / 2) * s * 1.18)); };
+  // sahne ışığı: şu an duyulan yer
+  const b = g.createLinearGradient(x0 - 46, 0, x0 + 46, 0); b.addColorStop(0, 'rgba(255,193,77,0)'); b.addColorStop(0.5, 'rgba(255,193,77,.17)'); b.addColorStop(1, 'rgba(255,193,77,0)');
+  g.fillStyle = b; g.fillRect(x0 - 46, 0, 92, H); g.fillStyle = 'rgba(255,242,224,.6)'; g.fillRect(x0 - 1, 0, 2, H);
+  if (!run) return;
+  if (isNaN(tv) || (st !== 1 && st !== 3)) {
+    if (yt && st !== 1) big(isNaN(tv) ? (ctx && ctx.state !== 'running' ? 'Mikrofon için buraya dokun' : 'Videoda ▶ düğmesine bas') : 'Durdu. Videoda ▶ ile sürer.', H * 0.4, 28);
+    if (isNaN(tv)) return;
+  }
+  const near = [], x = run.F.sung;
+  if (S.placed) for (const n of S.notes) { const a = at(n), z = end(n); if (z > tv - x0 / pps - 0.3 && a < tv + (W - x0) / pps + 0.3) near.push([n, a, z]); }
+  // görünen notalara göre dikey yer
+  let lo = Infinity, hi = -Infinity;
+  for (const [n] of near) { lo = Math.min(lo, n.m); hi = Math.max(hi, n.m); }
+  if (lo === Infinity) { const nx = S.placed ? S.notes.find(n => at(n) > tv) : null; if (nx) { lo = S.notes.slice(nx.i, nx.i + 8).reduce((m, n) => Math.min(m, n.m), 99); hi = S.notes.slice(nx.i, nx.i + 8).reduce((m, n) => Math.max(m, n.m), 0); } else { lo = S.lo; hi = S.hi; } }
+  lo -= 2.6; hi += 2.6; if (hi - lo < 12) { const m = (hi + lo) / 2; lo = m - 6; hi = m + 6; }
+  const e = cam.set ? 1 - Math.exp(-dt / 0.45) : 1; cam.lo += (lo - cam.lo) * e; cam.hi += (hi - cam.hi) * e; cam.set = true;
+  const top = 58, sp = (H - top - 14) / (cam.hi - cam.lo), Y = m => H - 14 - (m - cam.lo) * sp, X = t => x0 + (t - tv) * pps, h = clamp(sp * 0.9, 12, 28);
+  // notalar
+  for (const [n, a, z] of near) {
+    const xa = X(a), w = Math.max(9, (z - a) * pps - 3), y = Y(n.m) - h / 2;
+    if (n.g) { g.lineWidth = 2.5; g.strokeStyle = 'rgba(255,242,224,.62)'; pill(g, xa + 1.2, y + 1.2, w - 2.4, h - 2.4); g.stroke(); }
+    else { g.fillStyle = z < tv - L ? 'rgba(255,242,224,.55)' : '#fff2e0'; pill(g, xa, y, w, h); g.fill(); }
+    if (a > tv) continue;
+    g.save(); pill(g, xa, y, w, h); g.clip();
+    for (let i = Nota.lower(x, a + L - 0.03); i < x.length && x[i][0] < z + L + 0.03; i++) {
+      if (x[i][1] == null) continue;
+      const d = Math.abs(Nota.wrap(x[i][1] - n.m)); if (d > Nota.NEAR) continue;
+      g.fillStyle = d <= Nota.OK ? '#5fe3a1' : '#ffc14d'; g.fillRect(X(x[i][0] - L) - 1.2, d <= Nota.OK ? y : y + h * 0.5, pps * 0.02 + 2.6, h);
+    }
+    g.restore();
+  }
+  // sesin
+  const ref = t => { let q = null, best = 1.2; for (const [n, a, z] of near) { const d = t < a ? a - t : t > z ? t - z : 0; if (d < best) { best = d; q = n; } } return q ? [q.m, best === 0 && !q.g] : [(cam.lo + cam.hi) / 2, false]; };
+  let pv = null, ball = null; g.lineWidth = 5; g.lineCap = 'round';
+  for (let i = Nota.lower(x, tv + L - x0 / pps - 0.2); i < x.length; i++) {
+    if (x[i][1] == null) { pv = null; continue; }
+    const t = x[i][0] - L, [m, inn] = ref(t), d = Nota.wrap(x[i][1] - m), q = { x: X(t), y: Y(m + d), d: inn ? d : 0, inn: inn, t: x[i][0] };
+    if (pv && Math.abs(pv.y - q.y) < sp * 4) { g.strokeStyle = !inn ? 'rgba(255,193,77,.8)' : d < -Nota.OK ? '#8fc0ff' : d > Nota.OK ? '#ff9d6c' : '#5fe3a1'; g.beginPath(); g.moveTo(pv.x, pv.y); g.lineTo(q.x, q.y); g.stroke(); }
+    pv = ball = q;
+  }
+  if (ball && ball.t > tv - 0.25) {
+    g.fillStyle = '#2a0a02'; g.beginPath(); g.arc(ball.x, ball.y, 13, 0, 7); g.fill();
+    g.fillStyle = '#ffc14d'; g.beginPath(); g.arc(ball.x, ball.y, 10, 0, 7); g.fill();
+    const off = ball.inn && Math.abs(ball.d) > 0.6 ? Math.sign(ball.d) : 0;
+    if (off !== hint.d) hint = { d: off, t: p };
+    if (off && p - hint.t > 0.22) { const s = -off, y = ball.y - s * 32, k = 15; g.fillStyle = off < 0 ? '#8fc0ff' : '#ff9d6c'; g.beginPath(); g.moveTo(ball.x, y - s * k); g.lineTo(ball.x - k, y + s * k * 0.55); g.lineTo(ball.x + k, y + s * k * 0.55); g.closePath(); g.fill(); }
+  }
+  // üst yazı: giriş için geri sayım, durum
+  if (st === 1) {
+    const nx = S.placed ? S.notes.find(n => at(n) > tv && (!run.part || n.q >= run.part.a)) : null, pr = nx && nx.i ? end(S.notes[nx.i - 1]) : -1e9, wt = nx ? at(nx) - tv : 0;
+    if (!S.placed) big('Sen söyle, notalar arkandan gelsin', 34, 23);
+    else if (p - run.msgT < 2.2 && run.msg) big(run.msg, 32, 25, '#5fe3a1');
+    else if (nx && at(nx) - pr > 3.4 && tv > pr + 0.4) { if (wt <= 3) big(String(Math.max(1, Math.ceil(wt))), top + (H - top) * 0.32, 88, '#ffc14d'); else big('Söze ' + Math.round(wt) + ' sn', 32, 27); }
+  }
+  // başlık satırı
+  if (S.placed) {
+    const cur = S.notes.find(n => end(n) > tv - 0.2) || S.notes[S.notes.length - 1], gr = groups().find(z => cur.q >= z.a && cur.q <= z.b);
+    set('#bolum', gr.t);
+    let ok = 0, al = 0; for (const n of S.notes) { const z = run.res[n.i]; if (z && !n.g) { al++; if (z.k === 'ok') ok++; } }
+    const h2 = al ? '<b>' + ok + '</b> / ' + al + ' nota' : ''; if ($('#skor')._h !== h2) { $('#skor')._h = h2; $('#skor').innerHTML = h2; }
+  } else set('#bolum', S.t);
+}
+const set = (s, t) => { const e = $(s); if (e.textContent !== t) e.textContent = t; };
+function lines(g, t, w) { const o = []; let l = ''; for (const k of t.split(' ')) { if (l && g.measureText(l + ' ' + k).width > w) { o.push(l); l = k; } else l = l ? l + ' ' + k : k; } o.push(l); return o; }
+
+/* ---- sonuç ---- */
+function finish() {
+  if (!run || run.done) return; run.done = true; run.on = false;
+  try { yt && yt.pauseVideo && yt.pauseVideo(); } catch (e) {}
+  const F = run.F, x = F.sung, last = x.length ? x[x.length - 1][0] : -1;
+  // az söylendiyse yer henüz doğrulanmamıştır, bütün şarkıda aranır
+  if (!F.sure) { const f = Nota.fit(S, x.slice(-3000), -S.secs[S.secs.length - 1].e, 90); S.placed = sure(f); if (S.placed) for (const q of S.secs) q.o = f.o - run.L; }
+  if (S.placed) {
+    if (!run.part) F.settle();
+    savePlace();
+    run.res = {};
+    for (const n of S.notes) if (!n.g && sa(n) >= F.t0 - 0.1 && sz(n) < last && inPart(n)) run.res[n.i] = Nota.judge(n, x, S.secs[n.q].o + run.L, S.r);
+  }
+  try { lock && lock.release(); } catch (e) {}
+  if (tap) { tap.stop(); tap = null; } Mic.close(); session('playback');
+  report();
+}
+function report() {
+  show('s2');
+  const R = run.res, id = Object.keys(R), n = id.length, cnt = k => id.filter(i => R[i].k === k).length, ok = cnt('ok'), near = cnt('near'), sang = n - cnt('off');
+  const some = S.placed && n && sang >= 3, heard = run.F.sung.filter(p => p[1] != null).length * 0.02;
+  $('#rOn').hidden = $('#rAc').hidden = $('#rBolBas').hidden = !some; $('#rBol').innerHTML = '';
+  if (!some) {
+    $('#rBas').textContent = heard < 3 ? 'Sesini duyamadım' : 'Notaları oturtamadım';
+    $('#rAlt').textContent = heard < 3 ? 'Mikrofon izni açık mı, telefon yakınında mı? Bir daha deneyelim.' : 'En az iki dize söyleyince notalar müziğe oturur. Olmadıysa sonucu kopyalayıp bana gönder.';
+    $('#rOgut').textContent = '';
+  } else {
+    const a = Math.round(ok / n * 10), b = Math.min(10 - a, Math.round(near / n * 10)), z = 10 - a - b;
+    $('#rBas').textContent = a === 10 ? 'Notaların hepsi yerinde' : a === 0 ? 'Bu sefer tutmadı' : '10 notanın ' + ek(a) + ' yerinde';
+    $('#rAlt').textContent = (a === 10 ? '' : a === 0 ? '10 notanın hiçbiri tam oturmadı' + (b ? ', ' + ek(b) + ' yakındı.' : '.') : [b ? ek(b) + ' yakındı' : '', z ? ek(z) + ' kaçtı' : ''].filter(Boolean).join(', ') + '.');
+    $('#rOn').innerHTML = Array.from({ length: 10 }, (_, i) => '<i class="' + (i < a ? 'ok' : i < a + b ? 'near' : '') + '"></i>').join('');
+    $('#rOgut').textContent = advice();
+  }
+  for (const g of groups()) {
+    const ns = S.notes.filter(m => m.q >= g.a && m.q <= g.b && !m.g); if (!ns.length || !S.placed) continue;
+    const dn = ns.filter(m => R[m.i]), li = document.createElement('li'), bt = document.createElement('button'), t = document.createElement('span'), s = document.createElement('small'), k = dn.filter(m => R[m.i].k === 'ok').length;
+    t.textContent = g.t; s.textContent = dn.length ? dn.length + ' notadan ' + (k ? ek(k) : 'hiçbiri') + ' yerinde' : 'Bu sefer söylenmedi'; bt.append(t, s);
+    if (dn.length) { const sr = document.createElement('div'); sr.className = 'serit'; for (const m of ns) { const i = document.createElement('i'); if (R[m.i]) i.className = R[m.i].k; sr.append(i); } bt.append(sr); }
+    bt.onclick = () => begin(g); li.append(bt); $('#rBol').append(li);
+  }
+  $('#rBolBas').hidden = !$('#rBol').children.length;
+  $('#yine').textContent = run.part ? 'Bir daha' : 'Baştan söyle'; $('#tum').hidden = !run.part;
+  const sg = segs(run.F.sung), o = { v: 1, s: S.id, sv: S.v, y: S.y, d: yt && yt.getDuration ? Math.round(yt.getDuration() || 0) : 0, p: run.part ? [run.part.a, run.part.b] : 0, o: S.placed ? S.secs.map(q => +q.o.toFixed(2)) : 0, h: +S.r.toFixed(5), k: S.k, r: [ok, near, n], g: S.notes.map(m => R[m.i] ? ({ ok: 'o', near: 'y', miss: 'x', off: '-' })[R[m.i].k] : '.').join(''), l: +run.L.toFixed(3), dv: dv, m: mode, b: run.bleed ? 1 : 0, ga: +run.gate.toFixed(4), hp: HP, ua: navigator.userAgent.replace(/^Mozilla\/5\.0 /, '') };
+  $('#metin').hidden = true; $('#metin').value = 'Karaoke sonucu\n' + JSON.stringify(o) + '\n' + packSegs(sg); $('#kopya').textContent = 'Sonucu kopyala';
+}
+/* en iyi ve en çok kaçan bölüm, tek cümle */
+function advice() {
+  const g = {};
+  for (const n of S.notes) { const r = run.res[n.i]; if (!r) continue; const k = S.secs[n.q].n, z = g[k] = g[k] || { n: 0, ok: 0, d: [] }; z.n++; if (r.k === 'ok') z.ok++; if (r.dev != null && r.k !== 'ok') z.d.push(r.dev); }
+  const l = Object.keys(g).filter(k => g[k].n >= 6).sort((a, b) => g[b].ok / g[b].n - g[a].ok / g[a].n);
+  if (!l.length) return '';
+  const w = l[l.length - 1], m = med(g[w].d), how = !g[w].d.length ? '' : m < -0.25 ? 'Tutmayan notalarda sesin biraz altta kalmış.' : m > 0.25 ? 'Tutmayan notalarda sesin biraz üste çıkmış.' : 'Tutmayan notalar bazen altta bazen üstte kalmış.';
+  return l.length > 1 ? 'En sağlam yerin: ' + l[0] + '. En çok zorlandığın yer: ' + w + '. ' + how : how;
+}
+
+/* ---- düğmeler ---- */
+$('#basla').onclick = () => begin(null);
+$('#calis').onclick = () => begin(groups().find(g => g.n === 'Nakarat'));
+$('#bitir').onclick = () => { if (!run || !run.F || !run.F.sung.length) { try { yt && yt.pauseVideo(); } catch (e) {} if (tap) { tap.stop(); tap = null; } Mic.close(); run = null; home(); } else finish(); };
+$('#yine').onclick = () => begin(run.part);
+$('#tum').onclick = () => begin(null);
+$('#kopya').onclick = async () => { const ok = await copyText($('#metin')); $('#kopya').textContent = ok ? 'Kopyalandı ✓' : 'Metni seçip kopyala'; if (!ok) $('#metin').hidden = false; };
+const micBtns = () => document.querySelectorAll('[data-mik]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mik === mode)));
+$('#ayar').onclick = () => { micBtns(); $('#geri').disabled = $('#ileri').disabled = !S.placed; $('#pencere').showModal(); };
+$('#pKapat').onclick = () => $('#pencere').close();
+const nudge = d => { dv = +clamp(dv + d, -0.9, 0.9).toFixed(2); const a = store.get('kar.gecikme', {}); a[mode] = dv; store.set('kar.gecikme', a); note(d < 0 ? 'Notalar öne alındı' : 'Notalar geriye alındı'); $('#pencere').close(); };
+$('#geri').onclick = () => nudge(-0.15);
+$('#ileri').onclick = () => nudge(0.15);
+document.querySelectorAll('[data-mik]').forEach(b => b.onclick = async () => { mode = b.dataset.mik; dv = nudged(); micBtns(); try { await openMic(); } catch (e) { warn('Mikrofon değişmedi.'); } });
+$('#vAc').onclick = () => { const id = ytId($('#vIn').value); if (!id) { $('#vIn').value = ''; $('#vIn').placeholder = 'Bu bir YouTube linki değil'; return; } const a = store.get('kar.video', {}); a[S.id] = id; store.set('kar.video', a); S.y = id; S.o = null; place(); warn(''); $('#pencere').close(); track(); openVideo(0); };
+$('#sahne').addEventListener('pointerdown', () => { if (ctx && ctx.state !== 'running') wake(ctx); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && ctx && ctx.state !== 'running') wake(ctx); });
+
+/* ---- açılış ---- */
+const K0 = /[#&]k=([^&]+)/.exec(location.hash);
+if (K0) open(K0[1]); else { const l = songs(); if (l.length === 1) open(l[0].k); else home(); }
+window.addEventListener('hashchange', () => { const k = /[#&]k=([^&]+)/.exec(location.hash); if (k && $('#s1').hidden) open(k[1]); });
+
+})();
+</script>
+</body>
+</html>

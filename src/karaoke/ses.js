@@ -67,6 +67,57 @@ async function tapMic(ctx, stream, on) {
   return { src: src, node: node, stop() { try { src.disconnect(); node.disconnect(); sink.disconnect(); if (node.port) node.port.onmessage = null; } catch (e) {} } };
 }
 
+/* Mikrofondan 20 ms'de bir perde: on(ctx zamanı, midi | null, yumuşatılmış midi | null, ses düzeyi) */
+const GATE = 0.004;
+async function pitchTap(ctx, stream, on) {
+  const D = window.DSP, sr = ctx.sampleRate, dec = Math.max(1, Math.round(sr / 16000)), srd = sr / dec, W = Math.round(srd * 0.044), hop = Math.round(sr * 0.02);
+  const det = D.makeDetector(srd, { minF: 65, maxF: 1100 }), trk = D.makeTracker(), need = W * dec;
+  let buf = new Float32Array(0), t0 = 0;
+  return tapMic(ctx, stream, (t, x) => {
+    if (!buf.length || Math.abs(t - (t0 + buf.length / sr)) > 0.01) { buf = x; t0 = t; }
+    else { const b = new Float32Array(buf.length + x.length); b.set(buf); b.set(x, buf.length); buf = b; }
+    let p = 0;
+    while (p + need <= buf.length) {
+      const r = det(D.decimate(buf.subarray(p, p + need), dec)), tc = t0 + (p + need / 2) / sr;
+      const m = r.f > 0 && r.c > 0.82 && r.rms > GATE ? D.midiOf(r.f) : null;
+      on(tc, m, trk(m, tc * 1000), r.rms);
+      p += hop;
+    }
+    if (p) { buf = buf.slice(p); t0 += p / sr; }
+  });
+}
+
+/* Perde izini nota parçalarına indirir: [[zaman, midi | null], ...] -> [[başlangıç, süre, midi], ...] */
+function segs(tr) {
+  const out = [], hop = 0.02, t = Float32Array.from(tr, p => p[1] == null ? NaN : p[1]);
+  let cur = null;
+  const end = () => { if (cur && cur.e - cur.a >= 0.06) out.push([cur.a, cur.e - cur.a + hop, med(cur.v)]); };
+  window.DSP.cleanTrack(t);
+  for (let i = 0; i < tr.length; i++) {
+    const m = t[i], tv = tr[i][0];
+    if (!isNaN(m) && cur && tv - cur.e < 0.07 && Math.abs(m - med(cur.v.slice(-7))) < 0.7) { cur.v.push(m); cur.e = tv; }
+    else { end(); cur = isNaN(m) ? null : { a: tv, e: tv, v: [m] }; }
+  }
+  end();
+  return out;
+}
+/* Parçaları kısa bir metne sığdırır: N1. ardından her parça için başlangıç farkı ve süre (10 ms), perde (1/5 yarım ton, 36'dan) */
+function packSegs(sg) {
+  const b = []; let p = 0;
+  const vi = v => { v = Math.max(0, Math.round(v)); for (;;) { const x = v & 127; v >>= 7; b.push(x | (v ? 128 : 0)); if (!v) break; } };
+  for (const [a, d, m] of sg) { const c = Math.max(p, Math.round(a * 100)); vi(c - p); vi(d * 100); b.push(Math.max(0, Math.min(255, Math.round((m - 36) * 5)))); p = c; }
+  return 'N1.' + btoa(b.map(x => String.fromCharCode(x)).join('')).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+const store = {
+  get(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
+};
+async function copyText(area) {
+  try { await navigator.clipboard.writeText(area.value); return true; } catch (e) {}
+  area.hidden = false; area.focus(); area.setSelectionRange(0, area.value.length);
+  try { return document.execCommand('copy'); } catch (e) { return false; }
+}
+
 /* iPhone'da resume() dokunuş olmadan hiç bitmeyebilir, o yüzden süreli beklenir */
 async function wake(c) { try { if (c.state !== 'running') await Promise.race([c.resume(), wait(900)]); } catch (e) {} return c.state === 'running'; }
 /* Yeni ses motoru: mikrofon açıldıktan sonra kurulur, çünkü telefonun örnekleme hızı o anda değişebilir */
