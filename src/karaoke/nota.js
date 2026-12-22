@@ -2,7 +2,7 @@
    DOM kullanmaz, node ile de denenir. Notalar depoda durmaz, yalnız linkte ve telefonda durur.
    Link: #k=<b64url JSON>.<b64url notalar>
    JSON: {i kimlik, v sürüm, t ad, a sanatçı, y video, b vuruş/dk, o ilk vuruşun video saniyesi (yoksa sesten bulunur),
-          r video hızı / nota hızı, k videonun tonu (yarım ton, notalara göre), n bölüm adları, s [[blok, vuruş, ad, 1 = emin değil], ...]}
+          r video hızı / nota hızı, k videonun tonu (yarım ton, notalara göre), m kulaklık denendiyse seçilen mikrofon, n bölüm adları, s [[blok, vuruş, ad, 1 = emin değil], ...]}
    Notalar: her blok [adet, sonra her nota için (önceki başlangıçtan fark, süre, perde)], birim 1/8 vuruş.
    Perdenin en üst biti 1 ise nota emin değildir: çizilir, puana girmez. */
 const Nota = (() => {
@@ -28,7 +28,7 @@ const Nota = (() => {
       for (let j = 0; j < n; j++, i += 3) { p += B[i]; bl.push({ s: p / 8, d: B[i + 1] / 8, m: B[i + 2] & 127, g: B[i + 2] > 127 }); }
       blocks.push(bl);
     }
-    const u = 60 / M.b, S = { id: M.i || M.t, v: M.v || 1, t: M.t, a: M.a || '', y: M.y || '', o: typeof M.o === 'number' ? M.o : null, r: M.r || 1, r0: M.r || 1, k: 0, k0: M.k || 0, u: u, secs: [], notes: [] };
+    const u = 60 / M.b, S = { id: M.i || M.t, v: M.v || 1, t: M.t, a: M.a || '', y: M.y || '', mic: M.m || '', o: typeof M.o === 'number' ? M.o : null, r: M.r || 1, r0: M.r || 1, k: 0, k0: M.k || 0, u: u, secs: [], notes: [] };
     M.s.forEach(([bi, beat, ni, g], q) => {
       const sec = { i: q, n: (M.n || [])[ni] || '', s: beat * u, e: beat * u, g: !!g, a: S.notes.length };
       for (const x of blocks[bi]) S.notes.push({ i: S.notes.length, q: q, s: (beat + x.s) * u, e: (beat + x.s + x.d) * u, m: x.m, g: !!g || x.g });

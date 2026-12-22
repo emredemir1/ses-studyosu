@@ -38,7 +38,7 @@ function home() {
   if (S) {
     const kv = store.get('kar.video', {}); if (kv[S.id]) S.y = kv[S.id];
     $('#ad').textContent = S.t; $('#kim').textContent = S.a; document.title = S.t + ' · Karaoke';
-    $('#kulNot').hidden = !!HP; $('#kulLink').href = 'kulaklik.html' + (S.y ? '#v=' + S.y : '');
+    $('#kulNot').hidden = !!(HP || S.mic); if (!HP && S.mic) { mode = S.mic; dv = nudged(); } $('#kulLink').href = 'kulaklik.html' + (S.y ? '#v=' + S.y : '');
     place(); $('#calis').hidden = !(S.placed && groups().some(g => g.n === 'Nakarat'));
   }
   ul.innerHTML = '';
