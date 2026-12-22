@@ -1,7 +1,7 @@
 {
 'use strict';
 const $ = s => document.querySelector(s);
-// Karaoke is switched off for now (Emre, 14 Dec 2026: syncing with YouTube videos was not reliable). Code stays in kar.js.
+// Karaoke is switched off for now (14 Dec 2026: syncing with YouTube videos was not reliable). Code stays in kar.js.
 const KAR_ON = false;
 const D = window.DSP;
 const LS = {
@@ -23,7 +23,7 @@ function dayLabel(ms) {
 }
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const MINUS = '−';
-const sgn = v => (v > 0 ? '+' : v < 0 ? MINUS : '') + Math.abs(Math.round(v));
+const sgn = v => { v = Math.round(v); return (v > 0 ? '+' : v < 0 ? MINUS : '') + Math.abs(v); };
 const pct = v => '%' + Math.round(v * 100);
 const median = a => { const s = a.slice().sort((x, y) => x - y); return s[s.length >> 1]; };
 
@@ -41,12 +41,17 @@ const DB = (() => {
         if (!db.objectStoreNames.contains('backings')) db.createObjectStore('backings', { keyPath: 'id' });
         if (!db.objectStoreNames.contains('songs')) db.createObjectStore('songs', { keyPath: 'id' });
       };
-      r.onsuccess = () => res(r.result);
+      r.onsuccess = () => {
+        const db = r.result;
+        db.onclose = () => { p = null; };
+        db.onversionchange = () => { p = null; db.close(); };
+        res(db);
+      };
       r.onerror = () => { p = null; rej(r.error); };
     });
     return p;
   }
-  function run(store, mode, fn) {
+  function once(store, mode, fn) {
     return open().then(db => new Promise((res, rej) => {
       const t = db.transaction(store, mode), q = fn(t.objectStore(store));
       let out;
@@ -55,6 +60,16 @@ const DB = (() => {
       t.onerror = () => rej(t.error);
       t.onabort = () => rej(t.error || new Error('iptal'));
     }));
+  }
+  // The connection can drop while the app is in the background (WebKit bug 277615): reopen it and try once more.
+  function run(store, mode, fn) {
+    return once(store, mode, fn).catch(e => {
+      if (e && e.name === 'QuotaExceededError') throw e;
+      const old = p;
+      p = null;
+      if (old) old.then(db => db.close()).catch(() => {});
+      return once(store, mode, fn);
+    });
   }
   return {
     all: st => run(st, 'readonly', s => s.getAll()),
@@ -175,7 +190,8 @@ function paintTrail(c, pts, target, k, cols) {
 const S = {
   ctx: null, stream: null, src: null, an: null, sink: null, buf: null, dec: null, d: 3, det: null, trk: null,
   live: [], center: null, target: LS.get('target', null), raf: 0, lastA: 0, lastUI: 0, lastVoice: -1e9, curM: null,
-  rec: null, chunks: [], recT0: 0, recLive: [], recTimer: 0, recMime: '', wl: null,
+  ctT: -1, ctAt: 0, stall: 0, kickAt: 0, takesErr: false,
+  rec: null, recId: '', recStop: true, recDur: 0, partP: null, chunks: [], recT0: 0, recLive: [], recTimer: 0, recMime: '', wl: null,
   bk: { kind: null }, bkSrc: null, bkGain: null, mix: null, mixMic: null, mixBkOn: false, yt: null,
   takes: [], cur: null, dTrack: null, dHop: 0.01, dUrl: null, view: 'sing'
 };
@@ -199,6 +215,7 @@ function setMic(state) {
 // iPhone: while the mic is on, Safari plays all page audio at call volume (WebKit bug 236219),
 // so a recording is "listened to" by analysing the file, not through the mic.
 const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const HOME = navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);   // opened from the Home Screen
 function audioMode(play) { try { const a = navigator.audioSession, t = play ? 'playback' : 'auto'; if (a && a.type !== t) a.type = t; } catch (e) {} }
 function iosMicHint() {
   if (!IOS || S.iosHint) return;
@@ -211,8 +228,13 @@ function noMic(msg) {
   p.hidden = false;
   setMic('off');
 }
-async function startMic() {
-  if (S.stream) return true;
+let micP = null;   // one request at a time: a second tap waits for the first one
+function startMic() {
+  if (S.stream) return Promise.resolve(true);
+  if (!micP) micP = openMic().finally(() => { micP = null; });
+  return micP;
+}
+async function openMic() {
   $('#noMic').hidden = true;
   if (!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
     noMic('Bu görünüm mikrofonu açamıyor. Uygulamayı iPhone’da Safari ile aç.');
@@ -227,12 +249,14 @@ async function startMic() {
   } catch (e) {
     const n = e && e.name;
     noMic(n === 'NotAllowedError' || n === 'SecurityError'
-      ? 'Mikrofon izni yok. Safari’de adres çubuğundaki aA › Web Sitesi Ayarları › Mikrofon › İzin Ver, sonra tekrar dokun.'
+      ? 'Mikrofon izni yok. Safari’de adres çubuğundaki sayfa menüsü (aA) › Web Sitesi Ayarları › Mikrofon › İzin Ver, sonra tekrar dokun.'
       : n === 'NotFoundError' ? 'Mikrofon bulunamadı.' : 'Mikrofon açılamadı (' + (n || 'hata') + ').');
     return false;
   }
+  if (S.view !== 'sing' && S.view !== 'kar') { stream.getTracks().forEach(t => t.stop()); setMic('off'); return false; }   // left the page meanwhile
   S.stream = stream;
-  try { if (ctx.state !== 'running') await ctx.resume(); } catch (e) {}
+  try { if (ctx.state !== 'running') await Promise.race([ctx.resume(), new Promise(r => setTimeout(r, 1500))]); } catch (e) {}
+  if (!S.stream) return false;
   S.src = ctx.createMediaStreamSource(stream);
   S.an = ctx.createAnalyser();
   S.an.fftSize = 2048;
@@ -251,6 +275,7 @@ async function startMic() {
   setMic(S.rec ? 'rec' : 'on');
   if (bkPlaying()) iosMicHint();
   wake(true);
+  S.ctT = -1; S.ctAt = performance.now(); S.stall = 0;
   if (!S.raf) S.raf = requestAnimationFrame(loop);
   return true;
 }
@@ -269,7 +294,25 @@ async function wake(on) {
     else if (!on && S.wl) { S.wl.release(); S.wl = null; }
   } catch (e) {}
 }
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && S.stream) wake(true); });
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible') { if (S.rec && S.chunks.length) savePart(S.rec); return; }
+  if (S.stream) { wake(true); S.ctAt = performance.now(); if (S.ctx.state !== 'running') ensureCtx(); }
+});
+// After a call or another app the audio engine can stay paused, or say "running" with a frozen clock (WebKit bug 263627).
+// Then the analyser repeats its last buffer: treat it as silence and wake the engine up.
+function engineOk(now) {
+  const c = S.ctx, ct = c.currentTime;
+  if (ct !== S.ctT) { S.ctT = ct; S.ctAt = now; S.stall = 0; return true; }
+  if (now - S.ctAt < 700) return true;
+  if (!S.stall || now - S.kickAt > 2000) { S.stall++; kickCtx(); }
+  return false;
+}
+function kickCtx() {
+  const c = S.ctx;
+  S.kickAt = performance.now();
+  try { (c.state === 'running' ? c.suspend().then(() => c.resume()) : c.resume()).catch(() => {}); } catch (e) {}
+}
+document.addEventListener('pointerdown', () => { if (S.stream && S.stall) kickCtx(); }, true);
 
 function loop(now) {
   if (!S.an) { S.raf = 0; drawLive(now); return; }
@@ -278,14 +321,15 @@ function loop(now) {
   S.lastA = now;
   S.an.getFloatTimeDomainData(S.buf);
   const r = S.det(D.decimate(S.buf, S.d, S.dec));
-  const raw = r.f > 0 && r.c >= 0.8 && r.rms >= 0.005 ? D.midiOf(r.f) : null;
+  const alive = engineOk(now);
+  const raw = alive && r.f > 0 && r.c >= 0.8 && r.rms >= 0.005 ? D.midiOf(r.f) : null;
   const m = S.trk(raw, now);
   if (S.view === 'kar') { kPitch(m); return; }
   S.live.push([now, m]);
   while (S.live.length && now - S.live[0][0] > 9000) S.live.shift();
   if (S.rec) S.recLive.push([(now - S.recT0) / 1000, m == null ? NaN : m]);
   const db = 20 * Math.log10(r.rms + 1e-9);
-  $('#lvl').style.width = Math.max(0, Math.min(100, ((db + 60) / 60) * 100)) + '%';
+  $('#lvl').style.width = (alive ? Math.max(0, Math.min(100, ((db + 60) / 60) * 100)) : 0) + '%';
   showNote(m, now);
   drawLive(now);
 }
@@ -313,7 +357,7 @@ function showNote(m, now) {
       $('#nName').textContent = '—'; $('#nOct').textContent = ''; $('#nHz').textContent = '';
       UI.key = '—';
     }
-    if (quiet > 600) verdictSet(S.stream ? (S.rec ? 'Kayıtta, söyle' : 'Dinliyorum, söyle') : 'Mikrofonu aç, söylemeye başla', '');
+    if (quiet > 600) verdictSet(!S.stream ? 'Mikrofonu aç, söylemeye başla' : S.stall > 1 ? 'Ses durdu, ekrana dokun' : S.rec ? 'Kayıtta, söyle' : 'Dinliyorum, söyle', '');
     return;
   }
   S.lastVoice = now; S.curM = m;
@@ -380,8 +424,15 @@ function setTarget(n, play) {
   UI.vt = '';
   if (!S.an) drawLive();
 }
+let toneT = 0;
 function tone(n) {
-  const ctx = ensureCtx(), t0 = ctx.currentTime + 0.03, f = D.freqOf(n), dur = 1.5;
+  // The silent switch mutes Web Audio unless the page is a "playback" session (WebKit bug 237322). With the mic on it is not needed.
+  if (!S.stream) {
+    audioMode(true);
+    clearTimeout(toneT);
+    toneT = setTimeout(() => { if (!S.stream && $('#dAudio').paused) audioMode(false); }, 1900);
+  }
+  const ctx = ensureCtx(), t0 = ctx.currentTime + 0.05, f = D.freqOf(n), dur = 1.5;
   const g = ctx.createGain();
   g.connect(ctx.destination);
   g.gain.setValueAtTime(0.0001, t0);
@@ -575,13 +626,23 @@ function mixStream() {
   }
   return S.mix.stream;
 }
+let recBusy = false;   // the mic takes a moment to open: ignore a second tap meanwhile
 async function startRec() {
+  if (recBusy || S.rec) return;
+  recBusy = true;
+  if (!S.stream) $('#recNote').textContent = 'Mikrofon açılıyor…';
+  try { await beginRec(); } finally {
+    recBusy = false;
+    if (!S.rec && $('#recNote').textContent === 'Mikrofon açılıyor…') $('#recNote').textContent = 'Kayıtlar telefonda saklanır';
+  }
+}
+async function beginRec() {
   const mime = pickMime();
   if (mime === null) { toast('Bu tarayıcı kayıt yapamıyor. iPhone’da Safari’yi güncelle.', 6000); return; }
   const wantBk = $('#optSync').checked && S.bk.kind && !bkPlaying();
   const mixWanted = $('#optMix').checked && S.bk.kind === 'file';
   if ((wantBk && S.bk.kind === 'file') || mixWanted) ensureBkGraph();
-  if (!(await startMic())) return;
+  if (!(await startMic()) || S.view !== 'sing') return;
   const useMix = mixWanted && !!S.bkGain;
   let rec;
   try {
@@ -592,10 +653,12 @@ async function startRec() {
   }
   S.chunks = [];
   S.recMix = !!useMix;
-  rec.ondataavailable = e => { if (e.data && e.data.size) S.chunks.push(e.data); };
-  rec.onstop = onRecStop;
-  rec.start(1000);
+  rec.ondataavailable = e => { if (S.rec === rec && e.data && e.data.size) { S.chunks.push(e.data); if (S.chunks.length % 15 === 0) savePart(rec); } };
+  rec.onstop = () => { if (S.rec === rec) onRecStop(); };
+  try { rec.start(1000); } catch (e) { toast('Kayıt başlatılamadı.'); return; }
   S.rec = rec;
+  S.recStop = false; S.recDur = 0;
+  S.recId = 't' + Date.now();
   S.recT0 = performance.now();
   S.recLive = [];
   S.recBk = S.bk.kind ? { kind: S.bk.kind, name: S.bk.name, ytId: S.bk.ytId || null } : null;
@@ -607,57 +670,73 @@ async function startRec() {
   clearInterval(S.recTimer);
   S.recTimer = setInterval(() => { $('#recTime').textContent = fmtDur((performance.now() - S.recT0) / 1000).padStart(5, '0'); }, 250);
 }
-function stopRec() {
-  if (!S.rec) return;
-  const r = S.rec;
+function recOff() {   // buttons and clock back to "not recording"
+  if (S.recStop) return;
+  S.recStop = true;
   S.recDur = (performance.now() - S.recT0) / 1000;
   clearInterval(S.recTimer);
-  try { if (r.state !== 'inactive') r.stop(); else onRecStop(); } catch (e) { onRecStop(); }
   if ($('#optSync').checked) bkPause();
   $('#recBtn').classList.remove('on');
   $('#recLbl').textContent = 'Kaydet';
   setMic(S.stream ? 'on' : 'off');
 }
+function stopRec() {
+  const r = S.rec;
+  if (!r || S.recStop) return;   // a second tap must not cut the last second off
+  recOff();
+  try { if (r.state !== 'inactive') r.stop(); else onRecStop(); } catch (e) { onRecStop(); }
+  setTimeout(() => { if (S.rec === r) onRecStop(); }, 4000);
+}
+// While recording, what is there so far is kept in the store: if the phone closes the app, only the last seconds are lost.
+function newTake(blob, type) {
+  return {
+    id: S.recId, created: +S.recId.slice(1), title: S.recBk && S.recBk.name ? cleanName(S.recBk.name) : 'Kayıt',
+    dur: S.recDur || (performance.now() - S.recT0) / 1000, mime: type, size: blob.size, src: 'rec', mix: S.recMix, backing: S.recBk, target: S.target,
+    blob: blob, stats: null, hop: 0.01, track: new Int16Array(0)
+  };
+}
+function recType(r) { return r.mimeType || (S.chunks[0] && S.chunks[0].type) || 'audio/mp4'; }
+function savePart(r) {
+  const type = recType(r), t = newTake(new Blob(S.chunks, { type: type }), type);
+  t.part = true;
+  S.partP = DB.put('takes', t).catch(() => {});
+}
 async function onRecStop() {
   const r = S.rec;
-  S.rec = null;
   if (!r) return;
-  const type = (r.mimeType || (S.chunks[0] && S.chunks[0].type) || 'audio/mp4');
-  const blob = new Blob(S.chunks, { type: type });
+  recOff();
+  S.rec = null;
+  const type = recType(r), blob = new Blob(S.chunks, { type: type });
   S.chunks = [];
-  $('#recNote').textContent = 'Kayıt işleniyor…';
-  if (!blob.size) { toast('Kayıt boş çıktı, tekrar dene.'); $('#recNote').textContent = 'Kayıtlar telefonda saklanır'; return; }
-  const created = Date.now() - Math.round((S.recDur || 0) * 1000);
-  const take = {
-    id: 't' + Date.now(), created: created, title: S.recBk && S.recBk.name ? cleanName(S.recBk.name) : 'Kayıt',
-    dur: S.recDur || 0, mime: type, size: blob.size, src: 'rec', mix: S.recMix, backing: S.recBk, target: S.target
-  };
-  const live = S.recLive;
-  take.blob = blob; take.stats = null; take.hop = 0.01; take.track = new Int16Array(0);
+  const note = s => { if (!S.rec && !recBusy) $('#recNote').textContent = s; };   // a new recording may be running by now
+  note('Kayıt işleniyor…');
+  if (!blob.size) { toast('Kayıt boş çıktı, tekrar dene.'); note('Kayıtlar telefonda saklanır'); return; }
+  const take = newTake(blob, type), live = S.recLive;
   try {
+    await Promise.race([S.partP, new Promise(r => setTimeout(r, 3000))]);   // never let an older part land on top
     await DB.put('takes', take);
     persist();
   } catch (e) {
     toast('Kayıt telefona yazılamadı. Hemen paylaş ile yedekle.', 0, { label: 'Paylaş', fn: () => shareBlob(blob, take) });
-    $('#recNote').textContent = 'Kaydedilemedi';
+    note('Kaydedilemedi');
     return;
   }
   let ana = null;
-  try { ana = await analyzeBlob(blob, p => { $('#recNote').textContent = 'Notalar çıkarılıyor ' + pct(p); }); } catch (e) { ana = null; }
+  try { ana = await analyzeBlob(blob, p => note('Notalar çıkarılıyor ' + pct(p))); } catch (e) { ana = null; }
   if (!ana) ana = fromLive(live);
   else if (ana.dur) take.dur = ana.dur;
   take.hop = ana.hop; take.track = encTrack(ana.track); take.stats = ana.stats;
   try { await DB.put('takes', take); } catch (e) {}
-  S.takes.push(meta(take));
+  S.takes.push(Object.assign(meta(take), { wait: false }));
   renderTakes();
-  $('#recTime').textContent = '00:00';
-  $('#recNote').textContent = 'Kaydedildi · ' + (take.stats ? pct(take.stats.acc) + ' tam' : 'nota yok');
+  if (!S.rec) $('#recTime').textContent = '00:00';
+  note('Kaydedildi · ' + (take.stats ? pct(take.stats.acc) + ' tam' : 'nota yok'));
   toast('Kaydedildi' + (take.stats ? ': ' + pct(take.stats.acc) + ' nota tam, ' + Math.round(take.stats.avg) + ' sent sapma' : ''), 6000, { label: 'Gör', fn: () => openTake(take.id) });
 }
 function cleanName(s) { return String(s || 'Kayıt').replace(/\.[a-z0-9]{2,4}$/i, '').replace(/^\d{4}-\d{2}-\d{2}[ _.-]*(\d{1,2}[.:]\d{2}[ _-]*)?/, '').replace(/[_]+/g, ' ').replace(/\s*[\[(](official|karaoke|lyrics?|altyapı|sözleri)[^\])]*[\])]/ig, '').trim().slice(0, 80) || 'Kayıt'; }
 function encTrack(tr) { const o = new Int16Array(tr.length); for (let i = 0; i < tr.length; i++) o[i] = isNaN(tr[i]) ? 0 : Math.round(tr[i] * 100); return o; }
 function decTrack(a) { const o = new Float32Array(a ? a.length : 0); for (let i = 0; i < o.length; i++) o[i] = a[i] ? a[i] / 100 : NaN; return o; }
-function meta(t) { return { id: t.id, created: t.created, title: t.title, dur: t.dur, stats: t.stats, src: t.src, mix: t.mix, backing: t.backing, kar: t.kar ? { n: t.kar.n, ok: t.kar.ok, tam: t.kar.tam } : null }; }
+function meta(t) { return { id: t.id, created: t.created, title: t.title, dur: t.dur, stats: t.stats, src: t.src, mix: t.mix, backing: t.backing, part: !!t.part, wait: !(t.track && t.track.length), kar: t.kar ? { n: t.kar.n, ok: t.kar.ok, tam: t.kar.tam } : null }; }
 async function decodeMono(blob) {
   const ab = await blob.arrayBuffer();
   const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
@@ -690,12 +769,36 @@ function fromLive(pts) {
 
 /* ---------- takes list ---------- */
 async function loadTakes() {
-  try { S.takes = (await DB.all('takes')).map(meta); } catch (e) { S.takes = []; }
+  let all = null;
+  try { all = await DB.all('takes'); } catch (e) {}
+  S.takes = (all || []).map(meta);
+  S.takesErr = !all;
   renderTakes();
+  if (all) finishTakes(all.filter(t => t.blob && !(t.track && t.track.length)).map(t => t.id));
+}
+// The app was closed while recording or before the notes were worked out: do it now.
+async function finishTakes(ids) {
+  for (const id of ids) {
+    let ana = null, t = null;
+    try { t = await DB.get('takes', id); if (t) ana = await analyzeBlob(t.blob); } catch (e) {}
+    try { t = await DB.get('takes', id); } catch (e) { t = null; }   // renamed or deleted meanwhile?
+    const m = S.takes.find(x => x.id === id);
+    if (!t || !m) continue;
+    if (ana) {
+      t.hop = ana.hop; t.track = encTrack(ana.track); t.stats = ana.stats;
+      if (ana.dur) t.dur = ana.dur;
+      try { await DB.put('takes', t); } catch (e) {}
+    }
+    Object.assign(m, meta(t), { wait: false });
+    renderTakes();
+    if (ana && S.view === 'detail' && S.cur && S.cur.id === id && $('#dAudio').paused) openTake(id);
+  }
 }
 function renderTakes() {
   const el = $('#takeList');
   $('#tTakesLbl').textContent = S.takes.length ? 'Kayıtlar (' + S.takes.length + ')' : 'Kayıtlar';
+  $('#safNote').hidden = !(IOS && !HOME && S.takes.length);
+  if (S.takesErr && !S.takes.length) { el.innerHTML = '<p class="empty">Kayıtlar şu an okunamadı. Uygulamayı kapatıp yeniden aç.</p>'; return; }
   if (!S.takes.length) {
     el.innerHTML = '<p class="empty">Henüz kayıt yok. <b>Söyle</b> sekmesinde Kaydet’e bas ya da telefonundaki bir ses kaydını <b>Kayıt dinlet</b> ile aç.</p>';
     return;
@@ -707,8 +810,8 @@ function renderTakes() {
     if (k !== last) { html += '<h2 class="day">' + esc(dayLabel(t.created)) + '</h2>'; last = k; }
     html += '<button class="take" data-id="' + esc(t.id) + '"><span class="t1"><b>' + esc(t.title) + '</b><span>' + fmtClock(t.created) + ' · ' + fmtDur(t.dur) + '</span></span><span class="t2">' +
       (KAR_ON && t.kar && t.kar.n ? '<span class="tag big">' + t.kar.ok + '/' + t.kar.n + ' doğru nota</span>' : '') +
-      (s ? '<span class="tag' + (KAR_ON && t.kar ? '' : ' big') + '">' + pct(s.acc) + ' tam</span><span class="tag">' + Math.round(s.avg) + ' sent sapma</span><span class="tag">' + esc(D.nameOf(s.lo) + '–' + D.nameOf(s.hi)) + '</span>' : '<span class="tag">nota bulunamadı</span>') +
-      (t.src === 'file' ? '<span class="tag">dosyadan</span>' : '') + (KAR_ON && t.src === 'kar' ? '<span class="tag">karaoke</span>' : '') + (t.mix ? '<span class="tag">altyapılı</span>' : '') + '</span></button>';
+      (s ? '<span class="tag' + (KAR_ON && t.kar ? '' : ' big') + '">' + pct(s.acc) + ' tam</span><span class="tag">' + Math.round(s.avg) + ' sent sapma</span><span class="tag">' + esc(D.nameOf(s.lo) + '–' + D.nameOf(s.hi)) + '</span>' : '<span class="tag">' + (t.wait ? 'notalar çıkarılıyor…' : 'nota bulunamadı') + '</span>') +
+      (t.part ? '<span class="tag">yarım kalmış</span>' : '') + (t.src === 'file' ? '<span class="tag">dosyadan</span>' : '') + (KAR_ON && t.src === 'kar' ? '<span class="tag">karaoke</span>' : '') + (t.mix ? '<span class="tag">altyapılı</span>' : '') + '</span></button>';
   }
   el.innerHTML = html;
 }
@@ -716,6 +819,8 @@ async function analyzeFile(file) {
   if (!file) return;
   toast('Kayıt açılıyor…', 0);
   try {
+    const old = await sameTake(file);
+    if (old) { $('#toast').hidden = true; await openAndPlay(old.id); return; }
     const a = await analyzeBlob(file, p => { $('#toastMsg').textContent = 'Notalar çıkarılıyor ' + pct(p); });
     const lm = file.lastModified;
     const t = {
@@ -723,20 +828,36 @@ async function analyzeFile(file) {
       dur: a.dur, mime: file.type || 'audio/mp4', size: file.size, src: 'file', hop: a.hop, track: encTrack(a.track), stats: a.stats,
       blob: new Blob([file], { type: file.type || 'audio/mp4' })
     };
-    await DB.put('takes', t);
-    persist();
-    S.takes.push(meta(t));
-    renderTakes();
     $('#toast').hidden = true;
-    await openTake(t.id);
-    if (S.view === 'detail' && S.cur && S.cur.id === t.id) {
-      const k = $('#vDetail .kpis');   // note, roll and ▶ in view
-      if (k) window.scrollTo({ top: Math.max(0, k.getBoundingClientRect().top + window.scrollY - 8) });
-      dStart(true);
-    }
+    try {
+      await DB.put('takes', t);
+      persist();
+      S.takes.push(meta(t));
+      renderTakes();
+    } catch (e) { toast('Kayıt listeye eklenemedi, telefonda yer az olabilir. Yine de açıyorum.', 6000); }
+    await openAndPlay(t.id, t);
   } catch (e) {
     toast('Bu dosya çözülemedi. m4a, mp3 ya da wav dene.', 6000);
   }
+}
+async function openAndPlay(id, t) {
+  await openTake(id, t);
+  if (S.view !== 'detail' || !S.cur || S.cur.id !== id) return;
+  const k = $('#vDetail .kpis');   // note, roll and ▶ in view
+  if (k) window.scrollTo({ top: Math.max(0, k.getBoundingClientRect().top + window.scrollY - 8) });
+  dStart(true);
+}
+async function sameTake(file) {   // the same file picked again: open the take that is already there
+  try {
+    const like = (await DB.all('takes')).filter(t => t.src === 'file' && t.blob && t.size === file.size && t.track && t.track.length);
+    if (!like.length) return null;
+    const a = new Uint8Array(await file.arrayBuffer());
+    for (const t of like) {
+      const b = new Uint8Array(await t.blob.arrayBuffer());
+      if (a.length === b.length && a.every((v, i) => v === b[i])) return t;
+    }
+  } catch (e) {}
+  return null;
 }
 
 /* ---------- take detail ---------- */
@@ -758,9 +879,8 @@ function showView(v) {
   if (v === 'kar' && K.arr && !$('#kPlay').hidden) kDraw(K.idleT);
   window.scrollTo(0, 0);
 }
-async function openTake(id) {
-  let t = null;
-  try { t = await DB.get('takes', id); } catch (e) {}
+async function openTake(id, t) {
+  if (!t) try { t = await DB.get('takes', id); } catch (e) {}
   if (!t) { toast('Kayıt bulunamadı.'); return; }
   S.cur = t;
   S.dTrack = decTrack(t.track);
@@ -776,7 +896,7 @@ async function openTake(id) {
   const dk = $('#dKar');
   if (KAR_ON && t.kar && t.kar.n) { dk.hidden = false; dk.textContent = 'Karaoke: ' + t.kar.n + ' notanın ' + ek(t.kar.ok) + ' doğru, ' + ek(t.kar.tam) + ' tam yerinde' + (t.kar.range ? ' · ' + t.kar.range : ''); }
   else dk.hidden = true;
-  $('#dMeta').textContent = dayLabel(t.created) + ' · ' + fmtClock(t.created) + ' · ' + fmtDur(t.dur) + (t.backing && t.backing.name ? ' · ' + t.backing.name : '') + (t.src === 'file' ? ' · dosyadan' : '') + (KAR_ON && t.src === 'kar' ? ' · karaoke' : '');
+  $('#dMeta').textContent = (t.part ? 'Yarım kalmış kayıt · ' : '') + dayLabel(t.created) + ' · ' + fmtClock(t.created) + ' · ' + fmtDur(t.dur) + (t.backing && t.backing.name ? ' · ' + t.backing.name : '') + (t.src === 'file' ? ' · dosyadan' : '') + (KAR_ON && t.src === 'kar' ? ' · karaoke' : '');
   const s = t.stats;
   $('#kAcc').textContent = s ? pct(s.acc) : '—';
   $('#kAvg').textContent = s ? Math.round(s.avg) : '—';
@@ -885,7 +1005,7 @@ function dLoop() { drawDetail(); dRaf = $('#dAudio').paused ? 0 : requestAnimati
 function renderThirds(s) {
   const el = $('#dThirds'), lab = ['Başı', 'Ortası', 'Sonu'];
   if (!s) { el.innerHTML = '<p>Bu kayıtta nota bulunamadı.</p>'; return; }
-  let html = s.thirds.map((q, i) => '<div class="trow"><span>' + lab[i] + '</span><span class="tbar">' + (q ? '<i style="width:' + Math.round(q.acc * 100) + '%"></i>' : '') + '</span><b>' + (q ? pct(q.acc) + ' · ' + Math.round(q.avg) + ' s' : '—') + '</b></div>').join('');
+  let html = s.thirds.map((q, i) => '<div class="trow"><span>' + lab[i] + '</span><span class="tbar">' + (q ? '<i style="width:' + Math.round(q.acc * 100) + '%"></i>' : '') + '</span><b>' + (q ? pct(q.acc) + ' · ' + Math.round(q.avg) + ' sent' : '—') + '</b></div>').join('');
   const a = s.thirds[0], b = s.thirds[2];
   let ins = 'Baştan sona dengeli söylemişsin.';
   if (a && b && b.acc - a.acc >= 0.15) ins = 'Isındıkça açılmışsın: sonu başından iyi. Söylemeden önce 3 dakika ısın.';

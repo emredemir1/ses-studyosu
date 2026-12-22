@@ -47,7 +47,7 @@ main{max-width:1180px;margin:0 auto}
 .needle{position:absolute;top:-9px;width:10px;height:36px;margin-left:-5px;border-radius:5px;background:#fff;left:50%;box-shadow:0 0 0 3px var(--navy);transition:left .09s linear,opacity .2s}
 .needle.off{opacity:0}
 .ends{display:flex;justify-content:space-between;font-size:16px;font-weight:700;color:var(--sSub);margin-top:8px}
-.verdict{font-size:25px;font-weight:800;margin:6px 0 12px;min-height:1.25em;font-family:"Inter Tight",Inter,sans-serif}
+.verdict{font-size:clamp(18px,6.2vw,25px);white-space:nowrap;font-weight:800;margin:6px 0 12px;min-height:1.5em;font-family:"Inter Tight",Inter,sans-serif}
 .verdict.ok{color:var(--sOk)}.verdict.lo{color:var(--sLo)}.verdict.hi{color:var(--sHi)}
 .rollwrap{position:relative;height:clamp(210px,33vh,320px);border-radius:14px;overflow:hidden;background:var(--deep)}
 .rollwrap canvas{display:block;width:100%;height:100%;touch-action:none}
@@ -124,7 +124,8 @@ input[type=range]{height:44px;accent-color:var(--btn);margin:0}
 .x{flex:none;width:46px;height:46px;border:0;background:none;font-size:26px;line-height:1;color:var(--sub)}
 .tips ul{margin:6px 0 0;padding-left:22px}.tips li{margin:10px 0}
 .vhead{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:calc(14px + env(safe-area-inset-top)) 16px 8px}
-.vhead h1{font-size:36px;font-weight:800}
+.vhead h1{font-size:36px;font-weight:800;flex:none}
+.saf{margin:4px 16px 8px;padding:12px 14px;border-radius:12px;background:var(--soft);border:1px solid var(--line);font-size:16px;font-weight:600}
 .day{font-size:21px;font-weight:800;padding:20px 16px 6px}
 .take{display:block;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);padding:14px 16px;min-height:64px}
 .t1{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
@@ -147,7 +148,7 @@ input[type=range]{height:44px;accent-color:var(--btn);margin:0}
 .dstage .round{background:var(--sOk);color:#05261a}
 .dstage .time{color:var(--sInk)}
 .thirds{display:grid;gap:12px}
-.trow{display:grid;grid-template-columns:4.4em minmax(0,1fr) 6.6em;align-items:center;gap:10px;font-weight:700}
+.trow{display:grid;grid-template-columns:3.9em minmax(0,1fr) 7.6em;align-items:center;gap:10px;font-weight:700}
 .trow b{text-align:right;font-variant-numeric:tabular-nums}
 .tbar{height:24px;border-radius:7px;background:var(--soft);border:1px solid var(--line);overflow:hidden}
 .tbar i{display:block;height:100%;background:var(--ok)}
@@ -162,7 +163,7 @@ input[type=range]{height:44px;accent-color:var(--btn);margin:0}
 .nbar i{position:absolute;top:4px;bottom:4px;border-radius:4px}
 .jump{min-height:44px;border:0;background:none;color:var(--lo);font-weight:800;font-variant-numeric:tabular-nums;padding:0}
 .dact{display:flex;flex-wrap:wrap;gap:10px;padding:20px 16px}
-.dact .btn{flex:1}
+.dact .btn{flex:1}.dact .danger{flex:none}
 .tabs{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:1fr 1fr;background:var(--bg);border-top:2px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:5}
 .tabs button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:66px;border:0;background:none;font-weight:800;font-size:15px;color:var(--sub)}
 .tabs button.on{color:var(--ink)}
@@ -286,7 +287,7 @@ input[type=range]{height:44px;accent-color:var(--btn);margin:0}
    <ul>
     <li><b>Kayıt dinlet.</b> Telefondaki bir ses kaydını seç: uygulama onu mikrofonsuz dinler, çalarken notaları gösterir ve Kayıtlar’a ekler.</li>
     <li><b>Kulaklık tak.</b> Altyapı mikrofona karışmaz, nota daha doğru çıkar. iPhone mikrofon açıkken hoparlörü kısar; kablolu kulaklık en iyisi, Bluetooth’ta ses gecikir.</li>
-    <li><b>Ana ekrana ekle.</b> Safari’de Paylaş › Ana Ekrana Ekle. Kayıtlar o uygulamanın içinde durur, hep oradan aç.</li>
+    <li><b>Ana ekrana ekle.</b> Safari’de Paylaş › Ana Ekrana Ekle. Kayıtlar o uygulamanın içinde durur, hep oradan aç. Safari sekmesindeki kayıtları ise Safari, 7 gün girmezsen silebilir.</li>
     <li><b>Kaydı yedekle.</b> Kayıtlar › kayıt › Paylaş ile Dosyalar’a kaydet ya da Vokal Koçu için Claude’a gönder.</li>
    </ul>
   </section>
@@ -361,6 +362,7 @@ input[type=range]{height:44px;accent-color:var(--btn);margin:0}
 
 <section id="vTakes" class="view" hidden>
  <div class="vhead"><h1>Kayıtlar</h1><label id="anaBtn" class="btn ghost">🎧 Kayıt dinlet<input id="anaIn" type="file" accept="audio/*,video/*" hidden></label></div>
+ <p id="safNote" class="saf" hidden>Bu kayıtlar Safari sekmesinde duruyor. Siteye 7 gün girmezsen Safari silebilir: önemli olanı <b>Paylaş</b> ile yedekle, uygulamayı Ana Ekran’a ekleyip oradan aç.</p>
  <div id="takeList"></div>
 </section>
 
