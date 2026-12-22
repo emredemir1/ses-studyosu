@@ -71,6 +71,15 @@ main{max-width:1180px;margin:0 auto}
 .panel h2{font-size:25px;font-weight:800}
 .panel h3{font-size:20px;font-weight:800;margin:20px 0 6px}
 .help{margin:-4px 0 12px;color:var(--sub);font-size:16px}
+.fold{padding:0 16px;border-bottom:1px solid var(--line)}
+.fold[open]{padding-bottom:22px}
+.fold summary{display:flex;align-items:center;gap:12px;min-height:64px;cursor:pointer;list-style:none}
+.fold summary::-webkit-details-marker{display:none}
+.fold summary b{flex:1;font-family:"Inter Tight",Inter,sans-serif;font-size:21px;font-weight:800}
+.fold summary span{font-weight:700;color:var(--sub)}
+.fold summary::after{content:"";flex:none;width:10px;height:10px;margin:0 6px 4px 2px;border:solid var(--sub);border-width:0 3px 3px 0;border-radius:2px;transform:rotate(45deg);transition:transform .2s}
+.fold[open] summary::after{transform:translateY(4px) rotate(225deg)}
+.fold .help{margin-top:0}
 .chips{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x proximity;padding:2px 2px 12px;-webkit-overflow-scrolling:touch}
 .chip{flex:none;min-width:62px;min-height:54px;padding:0 8px;border-radius:12px;border:2px solid var(--line);background:var(--bg);font-weight:800;font-size:17px;scroll-snap-align:start}
 .chip.sh{background:var(--soft);font-size:16px}
@@ -141,6 +150,23 @@ input[type=range]{height:44px;accent-color:var(--btn);margin:0}
 .kpis div{border-top:4px solid var(--btn);padding-top:8px}
 .kpis b{display:block;font-family:"Inter Tight",Inter,sans-serif;font-size:clamp(28px,8.4vw,44px);font-weight:800;line-height:1.05}
 .kpis span{font-size:15px;color:var(--sub);font-weight:700;line-height:1.3;display:block;margin-top:4px}
+.fold .kpis{padding:4px 0 8px}
+.fold h3{font-size:20px;font-weight:800;margin:22px 0 8px}
+.dsum{padding:18px 16px 16px}
+.dsum h2{font-size:clamp(23px,7vw,30px);font-weight:800}
+.ddots{display:flex;gap:7px;margin:14px 0 12px;max-width:420px}
+.ddots i{flex:1;height:12px;border-radius:99px;background:var(--line)}
+.ddots i.on{background:var(--ok)}
+.dsay{margin:0;font-size:18px;font-weight:600;color:var(--sub);line-height:1.4}
+.dmom{padding:20px 16px 8px;border-bottom:1px solid var(--line)}
+.dmom h2{font-size:23px;font-weight:800;margin-bottom:4px}
+.mom{display:flex;align-items:center;gap:12px;width:100%;min-height:66px;padding:8px 0;border:0;background:none;text-align:left;font-size:18px;font-weight:600;line-height:1.3}
+.mom>b{flex:none;width:2.6em;font-variant-numeric:tabular-nums;font-weight:800}
+.mom.on{color:var(--ok)}
+.mom .cplayi.lo svg{fill:var(--lo)}.mom .cplayi.hi svg{fill:var(--hi)}.mom .cplayi.ok svg{fill:var(--ok)}
+.mom.go{margin:12px 0 10px;padding:14px 16px;border-radius:16px;background:var(--soft)}
+.mom.go .cname b{font-size:19px}
+.gox{flex:none;display:grid;place-items:center;min-height:44px;padding:0 18px;border-radius:99px;background:var(--btn);color:var(--btnk);font-weight:800;font-size:17px}
 .dstage{padding:14px 16px 16px}
 .dstage .note{font-size:clamp(64px,19vw,112px)}
 .rollwrap.d{height:clamp(190px,30vh,280px)}
@@ -169,7 +195,7 @@ input[type=range]{height:44px;accent-color:var(--btn);margin:0}
 .tabs button.on{color:var(--ink)}
 .tabs button.on svg{stroke:var(--ink)}
 .tabs svg{width:28px;height:28px;fill:none;stroke:var(--sub);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-.tabs{grid-template-columns:1fr 1fr 1fr}
+.tabs{grid-template-columns:repeat(4,1fr)}
 .lead{margin:0 16px 8px;font-size:18px;color:var(--sub);font-weight:600}
 .songs{display:grid;gap:12px;padding:8px 16px 4px}
 .song{display:grid;gap:6px;text-align:left;width:100%;padding:16px;border-radius:16px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
@@ -219,13 +245,69 @@ input[type=range]{height:44px;accent-color:var(--btn);margin:0}
 .krow2 .kt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .krow2 b{text-align:right;font-variant-numeric:tabular-nums}
 .kmeta{color:var(--ok)}
+.chero{padding-bottom:20px}
+.cbas{font-size:clamp(29px,9.3vw,44px);font-weight:800;margin:14px 0 6px}
+.calt{margin:0;font-size:18px;font-weight:600;color:var(--sSub)}
+.cmer{display:block;width:100%;height:clamp(112px,17vh,150px);margin:10px 0 18px}
+.cgo{display:block;width:100%;min-height:66px;border:0;border-radius:99px;background:var(--sOk);color:#05261a;font-weight:800;font-size:22px}
+.cgo2{display:block;margin:6px auto -8px;min-height:48px;padding:0 18px;border:0;background:none;color:var(--sInk);font-weight:700;font-size:17px}
+.bekle{visibility:hidden}
+.crows{padding:6px 16px 0}
+.crow{display:flex;align-items:center;gap:14px;width:100%;min-height:80px;padding:12px 0;border:0;border-bottom:1px solid var(--line);background:none;text-align:left}
+.cplayi{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--soft)}
+.cplayi svg{width:22px;height:22px;fill:var(--ink)}
+.cname{flex:1;display:grid;gap:2px}
+.cname b{font-family:"Inter Tight",Inter,sans-serif;font-size:21px;font-weight:800;line-height:1.15}
+.cname span{font-size:16px;color:var(--sub);font-weight:600;line-height:1.3}
+.cval{flex:none;width:92px;display:grid;justify-items:end;line-height:1.05}
+.cval b{font-family:"Inter Tight",Inter,sans-serif;font-size:30px;font-weight:800;font-variant-numeric:tabular-nums}
+.cval span{font-size:14.5px;font-weight:700;color:var(--sub);margin-top:3px}
+.cspark{flex:none;width:64px;height:28px}
+@media (max-width:359px){.cspark{display:none}}
+.cspark polyline{fill:none;stroke:var(--sub);stroke-opacity:.55;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.cspark circle{fill:var(--ok);stroke:var(--bg);stroke-width:2}
+.cweek{margin:16px;font-size:17px;font-weight:700;color:var(--sub)}
+.cdur{overflow:hidden}
+.coyun{position:fixed;inset:0;z-index:8;display:flex;flex-direction:column;background:var(--deep);color:var(--sInk);padding:calc(10px + env(safe-area-inset-top)) 18px calc(14px + env(safe-area-inset-bottom));overflow:hidden}
+.coyun>*{width:100%;max-width:560px;margin-left:auto;margin-right:auto}
+.ctop{display:flex;align-items:center;gap:14px;min-height:48px}
+.cseg{flex:1;display:flex;gap:8px}
+.cseg i{flex:1;height:6px;border-radius:9px;background:rgba(255,255,255,.18)}
+.cseg i.on{background:var(--sOk)}
+.cseg i.now{background:linear-gradient(90deg,var(--sOk) 45%,rgba(255,255,255,.18) 45%)}
+.crowtop{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;min-height:44px;margin-top:10px}
+.cad{margin:0;font-size:18px;font-weight:700;color:var(--sSub);white-space:nowrap}
+.csteps{flex:none;display:flex;align-items:flex-end;gap:3px;height:38px;width:min(48%,190px)}
+.csteps i{flex:1;border-radius:3px;background:rgba(255,255,255,.18)}
+.csteps i.on{background:var(--sOk)}
+.csteps i.now{background:#fff}
+.csteps i.old{box-shadow:0 0 0 2px rgba(255,209,102,.95)}
+.cemir{margin:2px auto 0;font-size:clamp(32px,9.6vw,46px);font-weight:800;min-height:1.15em;line-height:1.12}
+.cemir.ok{color:var(--sOk)}.cemir.hi{color:var(--sHi)}.cemir.gold{color:#ffd166}
+.csahne{position:relative;flex:1 1 auto;min-height:150px;max-height:430px;margin-top:14px}
+.csahne canvas{position:absolute;inset:0;width:100%;height:100%}
+.csayi{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;pointer-events:none;line-height:1}
+.csayi b{font-family:"Inter Tight",Inter,sans-serif;font-size:clamp(72px,24vw,112px);font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.csayi span{font-size:18px;font-weight:700;color:var(--sSub);margin-top:4px}
+.csayi.ust{place-content:start end;justify-items:end}
+.csayi.ust b{font-size:clamp(44px,14vw,64px)}
+.chuk{margin:14px auto 0;font-size:19px;font-weight:600;line-height:1.35;min-height:2.7em;color:var(--sSub)}
+.chuk.gold{color:#ffd166}
+.cson{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:12px;margin-top:20px}
+.cson div{display:grid;border-top:3px solid rgba(255,255,255,.2);padding-top:10px;line-height:1.15}
+.cson b{font-family:"Inter Tight",Inter,sans-serif;font-size:40px;font-weight:800;line-height:1}
+.cson span{font-size:15px;font-weight:700;color:var(--sSub)}
+.cson i{font-style:normal;font-size:17px;font-weight:700;margin-top:6px}
+.cbtns{display:flex;gap:10px;min-height:60px;margin-top:auto;padding-top:8px}
+.cbtn{flex:1;min-height:56px;padding:0 12px;border-radius:99px;border:2px solid rgba(255,255,255,.34);background:none;color:var(--sInk);font-weight:700;font-size:18px}
+.cbtn.ana{border-color:var(--sOk);background:var(--sOk);color:#05261a;font-weight:800}
 .toast{position:fixed;left:12px;right:12px;bottom:calc(80px + env(safe-area-inset-bottom));z-index:9;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;border-radius:14px;background:var(--btn);color:var(--btnk);font-weight:700;max-width:560px;margin:0 auto;box-shadow:0 10px 30px rgba(0,0,0,.25)}
 .toast .link{color:inherit;text-decoration:underline;flex:none}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:grid;place-items:center;z-index:10;padding:20px}
 .modal .box{background:var(--bg);color:var(--ink);border-radius:16px;padding:22px;max-width:420px;width:100%;font-size:18px;font-weight:600}
 .modal p{margin:0 0 16px}
 @media (min-width:900px){
- #vKar{max-width:760px;margin:0 auto}
+ #vKar,#vCalis{max-width:760px;margin:0 auto}
  #vSing{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:0 8px;align-items:start}
  .colL{position:sticky;top:0}
  .stage{border-radius:0 0 18px 18px}
@@ -236,13 +318,38 @@ input[type=range]{height:44px;accent-color:var(--btn);margin:0}
 </head>
 <body>
 <main>
+<section id="vCalis" class="view" hidden>
+ <div id="cEv" class="bekle">
+  <div class="stage chero">
+   <div class="bar"><h1>Ses Stüdyosu</h1></div>
+   <h2 id="cBas" class="cbas"></h2>
+   <p id="cAlt" class="calt"></p>
+   <canvas id="cMer" class="cmer" aria-hidden="true"></canvas>
+   <button id="cGo" class="cgo">Başla</button>
+   <button id="cGo2" class="cgo2" hidden>Bir daha çalış</button>
+  </div>
+  <div id="cRows" class="crows"></div>
+  <p id="cHafta" class="cweek"></p>
+ </div>
+ <div id="cOyun" class="coyun" hidden>
+  <div class="ctop"><button id="cX" class="pill kback" aria-label="Çalışmayı kapat">×</button><div id="cSeg" class="cseg" aria-hidden="true"></div></div>
+  <div class="crowtop"><p id="cAd" class="cad"></p><div id="cSteps" class="csteps" aria-hidden="true" hidden></div></div>
+  <h2 id="cEmir" class="cemir" aria-live="polite"></h2>
+  <div class="csahne"><canvas id="cRoll" aria-hidden="true"></canvas><div id="cSayi" class="csayi" hidden></div></div>
+  <p id="cHuk" class="chuk" aria-live="polite"></p>
+  <div id="cSon" class="cson" hidden></div>
+  <div class="cbtns"><button id="cB1" class="cbtn" hidden></button><button id="cB2" class="cbtn" hidden></button></div>
+ </div>
+ <audio id="cAudio" playsinline preload="auto"></audio>
+</section>
+
 <section id="vSing" class="view">
  <div class="colL">
   <div class="stage">
    <div class="bar"><h1>Ses Stüdyosu</h1><button id="micState" class="pill">Mikrofon kapalı</button></div>
    <div class="readout">
     <div id="note" class="note off"><span id="nName">—</span><small id="nOct"></small></div>
-    <div class="side"><span id="nHz" class="hz"></span><span id="tgtShow" class="tgt" hidden>Hedef <b id="tgtName"></b></span></div>
+    <div class="side"><span id="tgtShow" class="tgt" hidden>Hedef <b id="tgtName"></b></span></div>
    </div>
    <div class="meter" aria-hidden="true">
     <div class="track"><span class="zone"></span><span id="needle" class="needle off"></span></div>
@@ -257,14 +364,12 @@ input[type=range]{height:44px;accent-color:var(--btn);margin:0}
   </div>
  </div>
  <div class="colR">
-  <section class="panel">
-   <div class="ph"><h2>Hedef nota</h2><button id="tgtClear" class="link" hidden>Hedefi kaldır</button></div>
+  <details id="foTgt" class="fold"><summary><b>Hedef nota</b><span id="foTgtS"></span></summary>
    <p class="help">Bir notaya dokun: sesini duyarsın, çizgide hedef olarak görünür.</p>
    <div id="chips" class="chips"></div>
-   <div class="row"><button id="tgtVoice" class="btn ghost">Söylediğim notayı hedef yap</button><button id="tgtPlay" class="btn ghost" disabled>▶ Hedefi çal</button></div>
-  </section>
-  <section class="panel">
-   <div class="ph"><h2>Kendi altyapın</h2></div>
+   <div class="row"><button id="tgtVoice" class="btn ghost">Söylediğim notayı hedef yap</button><button id="tgtPlay" class="btn ghost" disabled>▶ Hedefi çal</button><button id="tgtClear" class="link" hidden>Hedefi kaldır</button></div>
+  </details>
+  <details id="foBk" class="fold"><summary><b>Müzikle söyle</b></summary>
    <p class="help">Telefonundaki bir şarkı dosyası ya da YouTube karaoke linki. Müziği kulaklıktan dinle: hoparlörden çalarsa mikrofon müziği de yakalar.</p>
    <div class="seg"><button id="segFile" class="on">Dosya</button><button id="segYt">YouTube</button></div>
    <div id="fileBox"><label class="btn wide">Ses ya da video dosyası seç<input id="fileIn" type="file" accept="audio/*,video/*" hidden></label></div>
@@ -281,16 +386,16 @@ input[type=range]{height:44px;accent-color:var(--btn);margin:0}
    <label class="check"><input id="optMix" type="checkbox"><span>Kayda altyapıyı da kat <small>(yalnız dosyada, kulaklıkla)</small></span></label>
    <h3>Altyapılarım</h3>
    <ul id="bkList" class="blist"></ul>
-  </section>
-  <section class="panel tips">
-   <h2>İpuçları</h2>
+  </details>
+  <details class="fold tips"><summary><b>İpuçları</b></summary>
    <ul>
     <li><b>Kayıt dinlet.</b> Telefondaki bir ses kaydını seç: uygulama onu mikrofonsuz dinler, çalarken notaları gösterir ve Kayıtlar’a ekler.</li>
-    <li><b>Kulaklık tak.</b> Altyapı mikrofona karışmaz, nota daha doğru çıkar. iPhone mikrofon açıkken hoparlörü kısar; kablolu kulaklık en iyisi, Bluetooth’ta ses gecikir.</li>
+    <li><b>Müzikle söylerken kulaklık tak.</b> Müzik mikrofona karışmaz, nota daha doğru çıkar. iPhone mikrofon açıkken hoparlörü kısar; kablolu kulaklık en iyisi, Bluetooth’ta ses gecikir.</li>
+    <li><b>Mikrofonu her açılışta sormasın.</b> Safari’de adres çubuğundaki sayfa menüsü › Web Sitesi Ayarları › Mikrofon › İzin Ver.</li>
     <li><b>Ana ekrana ekle.</b> Safari’de Paylaş › Ana Ekrana Ekle. Kayıtlar o uygulamanın içinde durur, hep oradan aç. Safari sekmesindeki kayıtları ise Safari, 7 gün girmezsen silebilir.</li>
     <li><b>Kaydı yedekle.</b> Kayıtlar › kayıt › Paylaş ile Dosyalar’a kaydet ya da Vokal Koçu için Claude’a gönder.</li>
    </ul>
-  </section>
+  </details>
  </div>
 </section>
 
@@ -371,25 +476,34 @@ input[type=range]{height:44px;accent-color:var(--btn);margin:0}
  <input id="dTitle" class="titlein" aria-label="Kayıt adı" maxlength="80" enterkeyhint="done">
  <p id="dMeta" class="meta"></p>
  <p id="dKar" class="meta kmeta" hidden></p>
- <div class="kpis">
-  <div><b id="kAcc">—</b><span>tam nota (±20 sent)</span></div>
-  <div><b id="kAvg">—</b><span>sent ortalama sapma</span></div>
-  <div><b id="kRange">—</b><span>ses aralığı</span></div>
- </div>
+ <div id="dSum" class="dsum"></div>
  <div class="stage dstage">
   <div class="readout"><div id="dNote" class="note off"><span id="dName">—</span><small id="dOct"></small></div><div class="side"><span id="dCents" class="hz"></span></div></div>
   <div class="rollwrap d"><canvas id="dRoll"></canvas></div>
   <canvas id="dOver" class="over" aria-label="Kaydın tamamı, dokunarak atla"></canvas>
   <div class="pctl"><button id="dPlay" class="round" aria-label="Oynat">▶</button><span id="dTime" class="time"></span></div>
  </div>
- <section class="panel"><h2>Başı, ortası, sonu</h2><p class="help">Her bölümde tam tutturduğun notaların oranı.</p><div id="dThirds" class="thirds"></div></section>
- <section class="panel"><h2>Nota nota</h2><p class="help">Çubuk sola giderse alçak, sağa giderse yüksek söylemişsin. Yeşil bant ±20 sent. Saate dokun, en çok kaçtığın yeri dinle.</p><div id="dNotes" class="dnotes"></div></section>
+ <div id="dMom" class="dmom"></div>
+ <details class="fold"><summary><b>Ayrıntı</b></summary>
+  <div class="kpis">
+   <div><b id="kAcc">—</b><span>tam nota (±20 sent)</span></div>
+   <div><b id="kAvg">—</b><span>sent ortalama sapma</span></div>
+   <div><b id="kRange">—</b><span>ses aralığı</span></div>
+  </div>
+  <h3>Başı, ortası, sonu</h3>
+  <p class="help">Her bölümde tam tutturduğun notaların oranı.</p>
+  <div id="dThirds" class="thirds"></div>
+  <h3>Nota nota</h3>
+  <p class="help">Çubuk sola giderse alçak, sağa giderse yüksek söylemişsin. Yeşil bant ±20 sent. Saate dokun, en çok kaçtığın yeri dinle.</p>
+  <div id="dNotes" class="dnotes"></div>
+ </details>
  <div class="dact"><button id="dShare" class="btn">Paylaş / Dosyalar’a kaydet</button><button id="dDel" class="btn danger">Sil</button></div>
  <audio id="dAudio" playsinline preload="auto"></audio>
 </section>
 </main>
 
 <nav class="tabs">
+ <button id="tCalis"><svg viewBox="0 0 24 24"><path d="M4 20v-4M9.3 20v-8M14.7 20v-11M20 20V5"/></svg><span>Çalış</span></button>
  <button id="tSing" class="on"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>Söyle</span></button>
  <button id="tKar"><svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg><span>Karaoke</span></button>
  <button id="tTakes"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span id="tTakesLbl">Kayıtlar</span></button>

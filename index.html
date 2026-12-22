@@ -71,6 +71,15 @@ main{max-width:1180px;margin:0 auto}
 .panel h2{font-size:25px;font-weight:800}
 .panel h3{font-size:20px;font-weight:800;margin:20px 0 6px}
 .help{margin:-4px 0 12px;color:var(--sub);font-size:16px}
+.fold{padding:0 16px;border-bottom:1px solid var(--line)}
+.fold[open]{padding-bottom:22px}
+.fold summary{display:flex;align-items:center;gap:12px;min-height:64px;cursor:pointer;list-style:none}
+.fold summary::-webkit-details-marker{display:none}
+.fold summary b{flex:1;font-family:"Inter Tight",Inter,sans-serif;font-size:21px;font-weight:800}
+.fold summary span{font-weight:700;color:var(--sub)}
+.fold summary::after{content:"";flex:none;width:10px;height:10px;margin:0 6px 4px 2px;border:solid var(--sub);border-width:0 3px 3px 0;border-radius:2px;transform:rotate(45deg);transition:transform .2s}
+.fold[open] summary::after{transform:translateY(4px) rotate(225deg)}
+.fold .help{margin-top:0}
 .chips{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x proximity;padding:2px 2px 12px;-webkit-overflow-scrolling:touch}
 .chip{flex:none;min-width:62px;min-height:54px;padding:0 8px;border-radius:12px;border:2px solid var(--line);background:var(--bg);font-weight:800;font-size:17px;scroll-snap-align:start}
 .chip.sh{background:var(--soft);font-size:16px}
@@ -141,6 +150,23 @@ input[type=range]{height:44px;accent-color:var(--btn);margin:0}
 .kpis div{border-top:4px solid var(--btn);padding-top:8px}
 .kpis b{display:block;font-family:"Inter Tight",Inter,sans-serif;font-size:clamp(28px,8.4vw,44px);font-weight:800;line-height:1.05}
 .kpis span{font-size:15px;color:var(--sub);font-weight:700;line-height:1.3;display:block;margin-top:4px}
+.fold .kpis{padding:4px 0 8px}
+.fold h3{font-size:20px;font-weight:800;margin:22px 0 8px}
+.dsum{padding:18px 16px 16px}
+.dsum h2{font-size:clamp(23px,7vw,30px);font-weight:800}
+.ddots{display:flex;gap:7px;margin:14px 0 12px;max-width:420px}
+.ddots i{flex:1;height:12px;border-radius:99px;background:var(--line)}
+.ddots i.on{background:var(--ok)}
+.dsay{margin:0;font-size:18px;font-weight:600;color:var(--sub);line-height:1.4}
+.dmom{padding:20px 16px 8px;border-bottom:1px solid var(--line)}
+.dmom h2{font-size:23px;font-weight:800;margin-bottom:4px}
+.mom{display:flex;align-items:center;gap:12px;width:100%;min-height:66px;padding:8px 0;border:0;background:none;text-align:left;font-size:18px;font-weight:600;line-height:1.3}
+.mom>b{flex:none;width:2.6em;font-variant-numeric:tabular-nums;font-weight:800}
+.mom.on{color:var(--ok)}
+.mom .cplayi.lo svg{fill:var(--lo)}.mom .cplayi.hi svg{fill:var(--hi)}.mom .cplayi.ok svg{fill:var(--ok)}
+.mom.go{margin:12px 0 10px;padding:14px 16px;border-radius:16px;background:var(--soft)}
+.mom.go .cname b{font-size:19px}
+.gox{flex:none;display:grid;place-items:center;min-height:44px;padding:0 18px;border-radius:99px;background:var(--btn);color:var(--btnk);font-weight:800;font-size:17px}
 .dstage{padding:14px 16px 16px}
 .dstage .note{font-size:clamp(64px,19vw,112px)}
 .rollwrap.d{height:clamp(190px,30vh,280px)}
@@ -169,7 +195,7 @@ input[type=range]{height:44px;accent-color:var(--btn);margin:0}
 .tabs button.on{color:var(--ink)}
 .tabs button.on svg{stroke:var(--ink)}
 .tabs svg{width:28px;height:28px;fill:none;stroke:var(--sub);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-.tabs{grid-template-columns:1fr 1fr 1fr}
+.tabs{grid-template-columns:repeat(4,1fr)}
 .lead{margin:0 16px 8px;font-size:18px;color:var(--sub);font-weight:600}
 .songs{display:grid;gap:12px;padding:8px 16px 4px}
 .song{display:grid;gap:6px;text-align:left;width:100%;padding:16px;border-radius:16px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
@@ -219,13 +245,69 @@ input[type=range]{height:44px;accent-color:var(--btn);margin:0}
 .krow2 .kt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .krow2 b{text-align:right;font-variant-numeric:tabular-nums}
 .kmeta{color:var(--ok)}
+.chero{padding-bottom:20px}
+.cbas{font-size:clamp(29px,9.3vw,44px);font-weight:800;margin:14px 0 6px}
+.calt{margin:0;font-size:18px;font-weight:600;color:var(--sSub)}
+.cmer{display:block;width:100%;height:clamp(112px,17vh,150px);margin:10px 0 18px}
+.cgo{display:block;width:100%;min-height:66px;border:0;border-radius:99px;background:var(--sOk);color:#05261a;font-weight:800;font-size:22px}
+.cgo2{display:block;margin:6px auto -8px;min-height:48px;padding:0 18px;border:0;background:none;color:var(--sInk);font-weight:700;font-size:17px}
+.bekle{visibility:hidden}
+.crows{padding:6px 16px 0}
+.crow{display:flex;align-items:center;gap:14px;width:100%;min-height:80px;padding:12px 0;border:0;border-bottom:1px solid var(--line);background:none;text-align:left}
+.cplayi{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--soft)}
+.cplayi svg{width:22px;height:22px;fill:var(--ink)}
+.cname{flex:1;display:grid;gap:2px}
+.cname b{font-family:"Inter Tight",Inter,sans-serif;font-size:21px;font-weight:800;line-height:1.15}
+.cname span{font-size:16px;color:var(--sub);font-weight:600;line-height:1.3}
+.cval{flex:none;width:92px;display:grid;justify-items:end;line-height:1.05}
+.cval b{font-family:"Inter Tight",Inter,sans-serif;font-size:30px;font-weight:800;font-variant-numeric:tabular-nums}
+.cval span{font-size:14.5px;font-weight:700;color:var(--sub);margin-top:3px}
+.cspark{flex:none;width:64px;height:28px}
+@media (max-width:359px){.cspark{display:none}}
+.cspark polyline{fill:none;stroke:var(--sub);stroke-opacity:.55;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.cspark circle{fill:var(--ok);stroke:var(--bg);stroke-width:2}
+.cweek{margin:16px;font-size:17px;font-weight:700;color:var(--sub)}
+.cdur{overflow:hidden}
+.coyun{position:fixed;inset:0;z-index:8;display:flex;flex-direction:column;background:var(--deep);color:var(--sInk);padding:calc(10px + env(safe-area-inset-top)) 18px calc(14px + env(safe-area-inset-bottom));overflow:hidden}
+.coyun>*{width:100%;max-width:560px;margin-left:auto;margin-right:auto}
+.ctop{display:flex;align-items:center;gap:14px;min-height:48px}
+.cseg{flex:1;display:flex;gap:8px}
+.cseg i{flex:1;height:6px;border-radius:9px;background:rgba(255,255,255,.18)}
+.cseg i.on{background:var(--sOk)}
+.cseg i.now{background:linear-gradient(90deg,var(--sOk) 45%,rgba(255,255,255,.18) 45%)}
+.crowtop{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;min-height:44px;margin-top:10px}
+.cad{margin:0;font-size:18px;font-weight:700;color:var(--sSub);white-space:nowrap}
+.csteps{flex:none;display:flex;align-items:flex-end;gap:3px;height:38px;width:min(48%,190px)}
+.csteps i{flex:1;border-radius:3px;background:rgba(255,255,255,.18)}
+.csteps i.on{background:var(--sOk)}
+.csteps i.now{background:#fff}
+.csteps i.old{box-shadow:0 0 0 2px rgba(255,209,102,.95)}
+.cemir{margin:2px auto 0;font-size:clamp(32px,9.6vw,46px);font-weight:800;min-height:1.15em;line-height:1.12}
+.cemir.ok{color:var(--sOk)}.cemir.hi{color:var(--sHi)}.cemir.gold{color:#ffd166}
+.csahne{position:relative;flex:1 1 auto;min-height:150px;max-height:430px;margin-top:14px}
+.csahne canvas{position:absolute;inset:0;width:100%;height:100%}
+.csayi{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;pointer-events:none;line-height:1}
+.csayi b{font-family:"Inter Tight",Inter,sans-serif;font-size:clamp(72px,24vw,112px);font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.csayi span{font-size:18px;font-weight:700;color:var(--sSub);margin-top:4px}
+.csayi.ust{place-content:start end;justify-items:end}
+.csayi.ust b{font-size:clamp(44px,14vw,64px)}
+.chuk{margin:14px auto 0;font-size:19px;font-weight:600;line-height:1.35;min-height:2.7em;color:var(--sSub)}
+.chuk.gold{color:#ffd166}
+.cson{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:12px;margin-top:20px}
+.cson div{display:grid;border-top:3px solid rgba(255,255,255,.2);padding-top:10px;line-height:1.15}
+.cson b{font-family:"Inter Tight",Inter,sans-serif;font-size:40px;font-weight:800;line-height:1}
+.cson span{font-size:15px;font-weight:700;color:var(--sSub)}
+.cson i{font-style:normal;font-size:17px;font-weight:700;margin-top:6px}
+.cbtns{display:flex;gap:10px;min-height:60px;margin-top:auto;padding-top:8px}
+.cbtn{flex:1;min-height:56px;padding:0 12px;border-radius:99px;border:2px solid rgba(255,255,255,.34);background:none;color:var(--sInk);font-weight:700;font-size:18px}
+.cbtn.ana{border-color:var(--sOk);background:var(--sOk);color:#05261a;font-weight:800}
 .toast{position:fixed;left:12px;right:12px;bottom:calc(80px + env(safe-area-inset-bottom));z-index:9;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;border-radius:14px;background:var(--btn);color:var(--btnk);font-weight:700;max-width:560px;margin:0 auto;box-shadow:0 10px 30px rgba(0,0,0,.25)}
 .toast .link{color:inherit;text-decoration:underline;flex:none}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:grid;place-items:center;z-index:10;padding:20px}
 .modal .box{background:var(--bg);color:var(--ink);border-radius:16px;padding:22px;max-width:420px;width:100%;font-size:18px;font-weight:600}
 .modal p{margin:0 0 16px}
 @media (min-width:900px){
- #vKar{max-width:760px;margin:0 auto}
+ #vKar,#vCalis{max-width:760px;margin:0 auto}
  #vSing{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:0 8px;align-items:start}
  .colL{position:sticky;top:0}
  .stage{border-radius:0 0 18px 18px}
@@ -236,13 +318,38 @@ input[type=range]{height:44px;accent-color:var(--btn);margin:0}
 </head>
 <body>
 <main>
+<section id="vCalis" class="view" hidden>
+ <div id="cEv" class="bekle">
+  <div class="stage chero">
+   <div class="bar"><h1>Ses Stüdyosu</h1></div>
+   <h2 id="cBas" class="cbas"></h2>
+   <p id="cAlt" class="calt"></p>
+   <canvas id="cMer" class="cmer" aria-hidden="true"></canvas>
+   <button id="cGo" class="cgo">Başla</button>
+   <button id="cGo2" class="cgo2" hidden>Bir daha çalış</button>
+  </div>
+  <div id="cRows" class="crows"></div>
+  <p id="cHafta" class="cweek"></p>
+ </div>
+ <div id="cOyun" class="coyun" hidden>
+  <div class="ctop"><button id="cX" class="pill kback" aria-label="Çalışmayı kapat">×</button><div id="cSeg" class="cseg" aria-hidden="true"></div></div>
+  <div class="crowtop"><p id="cAd" class="cad"></p><div id="cSteps" class="csteps" aria-hidden="true" hidden></div></div>
+  <h2 id="cEmir" class="cemir" aria-live="polite"></h2>
+  <div class="csahne"><canvas id="cRoll" aria-hidden="true"></canvas><div id="cSayi" class="csayi" hidden></div></div>
+  <p id="cHuk" class="chuk" aria-live="polite"></p>
+  <div id="cSon" class="cson" hidden></div>
+  <div class="cbtns"><button id="cB1" class="cbtn" hidden></button><button id="cB2" class="cbtn" hidden></button></div>
+ </div>
+ <audio id="cAudio" playsinline preload="auto"></audio>
+</section>
+
 <section id="vSing" class="view">
  <div class="colL">
   <div class="stage">
    <div class="bar"><h1>Ses Stüdyosu</h1><button id="micState" class="pill">Mikrofon kapalı</button></div>
    <div class="readout">
     <div id="note" class="note off"><span id="nName">—</span><small id="nOct"></small></div>
-    <div class="side"><span id="nHz" class="hz"></span><span id="tgtShow" class="tgt" hidden>Hedef <b id="tgtName"></b></span></div>
+    <div class="side"><span id="tgtShow" class="tgt" hidden>Hedef <b id="tgtName"></b></span></div>
    </div>
    <div class="meter" aria-hidden="true">
     <div class="track"><span class="zone"></span><span id="needle" class="needle off"></span></div>
@@ -257,14 +364,12 @@ input[type=range]{height:44px;accent-color:var(--btn);margin:0}
   </div>
  </div>
  <div class="colR">
-  <section class="panel">
-   <div class="ph"><h2>Hedef nota</h2><button id="tgtClear" class="link" hidden>Hedefi kaldır</button></div>
+  <details id="foTgt" class="fold"><summary><b>Hedef nota</b><span id="foTgtS"></span></summary>
    <p class="help">Bir notaya dokun: sesini duyarsın, çizgide hedef olarak görünür.</p>
    <div id="chips" class="chips"></div>
-   <div class="row"><button id="tgtVoice" class="btn ghost">Söylediğim notayı hedef yap</button><button id="tgtPlay" class="btn ghost" disabled>▶ Hedefi çal</button></div>
-  </section>
-  <section class="panel">
-   <div class="ph"><h2>Kendi altyapın</h2></div>
+   <div class="row"><button id="tgtVoice" class="btn ghost">Söylediğim notayı hedef yap</button><button id="tgtPlay" class="btn ghost" disabled>▶ Hedefi çal</button><button id="tgtClear" class="link" hidden>Hedefi kaldır</button></div>
+  </details>
+  <details id="foBk" class="fold"><summary><b>Müzikle söyle</b></summary>
    <p class="help">Telefonundaki bir şarkı dosyası ya da YouTube karaoke linki. Müziği kulaklıktan dinle: hoparlörden çalarsa mikrofon müziği de yakalar.</p>
    <div class="seg"><button id="segFile" class="on">Dosya</button><button id="segYt">YouTube</button></div>
    <div id="fileBox"><label class="btn wide">Ses ya da video dosyası seç<input id="fileIn" type="file" accept="audio/*,video/*" hidden></label></div>
@@ -281,16 +386,16 @@ input[type=range]{height:44px;accent-color:var(--btn);margin:0}
    <label class="check"><input id="optMix" type="checkbox"><span>Kayda altyapıyı da kat <small>(yalnız dosyada, kulaklıkla)</small></span></label>
    <h3>Altyapılarım</h3>
    <ul id="bkList" class="blist"></ul>
-  </section>
-  <section class="panel tips">
-   <h2>İpuçları</h2>
+  </details>
+  <details class="fold tips"><summary><b>İpuçları</b></summary>
    <ul>
     <li><b>Kayıt dinlet.</b> Telefondaki bir ses kaydını seç: uygulama onu mikrofonsuz dinler, çalarken notaları gösterir ve Kayıtlar’a ekler.</li>
-    <li><b>Kulaklık tak.</b> Altyapı mikrofona karışmaz, nota daha doğru çıkar. iPhone mikrofon açıkken hoparlörü kısar; kablolu kulaklık en iyisi, Bluetooth’ta ses gecikir.</li>
+    <li><b>Müzikle söylerken kulaklık tak.</b> Müzik mikrofona karışmaz, nota daha doğru çıkar. iPhone mikrofon açıkken hoparlörü kısar; kablolu kulaklık en iyisi, Bluetooth’ta ses gecikir.</li>
+    <li><b>Mikrofonu her açılışta sormasın.</b> Safari’de adres çubuğundaki sayfa menüsü › Web Sitesi Ayarları › Mikrofon › İzin Ver.</li>
     <li><b>Ana ekrana ekle.</b> Safari’de Paylaş › Ana Ekrana Ekle. Kayıtlar o uygulamanın içinde durur, hep oradan aç. Safari sekmesindeki kayıtları ise Safari, 7 gün girmezsen silebilir.</li>
     <li><b>Kaydı yedekle.</b> Kayıtlar › kayıt › Paylaş ile Dosyalar’a kaydet ya da Vokal Koçu için Claude’a gönder.</li>
    </ul>
-  </section>
+  </details>
  </div>
 </section>
 
@@ -371,25 +476,34 @@ input[type=range]{height:44px;accent-color:var(--btn);margin:0}
  <input id="dTitle" class="titlein" aria-label="Kayıt adı" maxlength="80" enterkeyhint="done">
  <p id="dMeta" class="meta"></p>
  <p id="dKar" class="meta kmeta" hidden></p>
- <div class="kpis">
-  <div><b id="kAcc">—</b><span>tam nota (±20 sent)</span></div>
-  <div><b id="kAvg">—</b><span>sent ortalama sapma</span></div>
-  <div><b id="kRange">—</b><span>ses aralığı</span></div>
- </div>
+ <div id="dSum" class="dsum"></div>
  <div class="stage dstage">
   <div class="readout"><div id="dNote" class="note off"><span id="dName">—</span><small id="dOct"></small></div><div class="side"><span id="dCents" class="hz"></span></div></div>
   <div class="rollwrap d"><canvas id="dRoll"></canvas></div>
   <canvas id="dOver" class="over" aria-label="Kaydın tamamı, dokunarak atla"></canvas>
   <div class="pctl"><button id="dPlay" class="round" aria-label="Oynat">▶</button><span id="dTime" class="time"></span></div>
  </div>
- <section class="panel"><h2>Başı, ortası, sonu</h2><p class="help">Her bölümde tam tutturduğun notaların oranı.</p><div id="dThirds" class="thirds"></div></section>
- <section class="panel"><h2>Nota nota</h2><p class="help">Çubuk sola giderse alçak, sağa giderse yüksek söylemişsin. Yeşil bant ±20 sent. Saate dokun, en çok kaçtığın yeri dinle.</p><div id="dNotes" class="dnotes"></div></section>
+ <div id="dMom" class="dmom"></div>
+ <details class="fold"><summary><b>Ayrıntı</b></summary>
+  <div class="kpis">
+   <div><b id="kAcc">—</b><span>tam nota (±20 sent)</span></div>
+   <div><b id="kAvg">—</b><span>sent ortalama sapma</span></div>
+   <div><b id="kRange">—</b><span>ses aralığı</span></div>
+  </div>
+  <h3>Başı, ortası, sonu</h3>
+  <p class="help">Her bölümde tam tutturduğun notaların oranı.</p>
+  <div id="dThirds" class="thirds"></div>
+  <h3>Nota nota</h3>
+  <p class="help">Çubuk sola giderse alçak, sağa giderse yüksek söylemişsin. Yeşil bant ±20 sent. Saate dokun, en çok kaçtığın yeri dinle.</p>
+  <div id="dNotes" class="dnotes"></div>
+ </details>
  <div class="dact"><button id="dShare" class="btn">Paylaş / Dosyalar’a kaydet</button><button id="dDel" class="btn danger">Sil</button></div>
  <audio id="dAudio" playsinline preload="auto"></audio>
 </section>
 </main>
 
 <nav class="tabs">
+ <button id="tCalis"><svg viewBox="0 0 24 24"><path d="M4 20v-4M9.3 20v-8M14.7 20v-11M20 20V5"/></svg><span>Çalış</span></button>
  <button id="tSing" class="on"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>Söyle</span></button>
  <button id="tKar"><svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg><span>Karaoke</span></button>
  <button id="tTakes"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span id="tTakesLbl">Kayıtlar</span></button>
@@ -749,10 +863,120 @@ input[type=range]{height:44px;accent-color:var(--btn);margin:0}
     });
   }
 
+  // How well did a sung answer follow a short pattern? Free timing, any octave.
+  // fr: [[ms, midi | null], ...] in time order, notes: [midi, ...] with no equal neighbours.
+  // Returns {n, oct, shift, notes: [{dev (cents) | null, dur (s)}]}: shift is set when the tune is right but the whole answer sits higher or lower.
+  function match(fr, notes) {
+    var N = notes.length, n = fr.length, i, j, k, tr = new Float32Array(n), dt = new Float32Array(n);
+    for (i = 0; i < n; i++) {
+      tr[i] = fr[i][1] == null ? NaN : fr[i][1];
+      dt[i] = i ? Math.min(0.05, (fr[i][0] - fr[i - 1][0]) / 1000) : 0.016;
+    }
+    cleanTrack(tr);
+    var v = [], w = [];
+    for (i = 0; i < n; i++) if (!isNaN(tr[i])) { v.push(tr[i]); w.push(dt[i]); }
+    var empty = { n: 0, oct: 0, shift: 0, notes: notes.map(function () { return { dev: null, dur: 0 }; }) };
+    if (v.length < 6) return empty;
+    var oct = 0, best = Infinity;
+    [0, -12, 12].forEach(function (o) {
+      var c = 0;
+      for (i = 0; i < v.length; i++) {
+        var m = 3;
+        for (j = 0; j < N; j++) m = Math.min(m, Math.abs(v[i] + o - notes[j]));
+        c += m;
+      }
+      if (c < best - 1e-6) { best = c; oct = o; }
+    });
+    var SKIP = 4, F = v.length;   // leaving a note out costs as much as four frames a semitone off
+    function path(sh) {           // best monotone frame -> note assignment
+      var cost = new Float64Array(N), from = [], a, b, c;
+      for (a = 0; a < N; a++) { c = v[0] + oct + sh - notes[a]; cost[a] = a * SKIP + Math.min(2.25, c * c); }
+      for (k = 1; k < F; k++) {
+        var nx = new Float64Array(N), fb = new Uint8Array(N);
+        for (a = 0; a < N; a++) {
+          var lo = Infinity, at = a;
+          for (b = Math.max(0, a - 3); b <= a; b++) { c = cost[b] + (a - b > 1 ? (a - b - 1) * SKIP : 0); if (c < lo) { lo = c; at = b; } }
+          c = v[k] + oct + sh - notes[a];
+          nx[a] = lo + Math.min(2.25, c * c); fb[a] = at;
+        }
+        cost = nx; from.push(fb);
+      }
+      var e = N - 1, tot = Infinity;
+      for (a = 0; a < N; a++) { c = cost[a] + (N - 1 - a) * SKIP; if (c < tot) { tot = c; e = a; } }
+      var who = new Array(F);
+      who[F - 1] = e;
+      for (k = F - 1; k > 0; k--) who[k - 1] = from[k - 1][who[k]];
+      return { cost: tot, who: who };
+    }
+    function judge(sh, who) {
+      return notes.map(function (nt, a) {
+        var x = [], d = 0;
+        for (k = 0; k < F; k++) if (who[k] === a) { x.push((v[k] + oct + sh - nt) * 100); d += w[k]; }
+        if (d < 0.07 || x.length < 3) return { dev: null, dur: d };
+        var cut = Math.floor(x.length * 0.2);
+        return { dev: median(x.slice(cut, x.length - cut)), dur: d };
+      });
+    }
+    function good(q) { return q.filter(function (o) { return o.dev != null && Math.abs(o.dev) <= 50; }).length; }
+    var p0 = path(0), q0 = judge(0, p0.who), g0 = good(q0), shift = 0;
+    if (g0 < N * 0.7) {
+      var bc = p0.cost;
+      for (var s = -10; s <= 10; s++) {     // half semitones, +-5 semitones
+        if (!s) continue;
+        var p1 = path(-s / 2);
+        if (p1.cost < bc) { var g1 = good(judge(-s / 2, p1.who)); if (g1 >= N * 0.7 && g1 > g0) { bc = p1.cost; shift = s / 2; } }
+      }
+    }
+    return { n: F, oct: oct, shift: shift, notes: q0 };
+  }
+
+  // Held sounds: stretches where the voice stays around one pitch (vibrato is fine). Returns [{t0, t1, m, end}], m and end in midi.
+  function holdsOf(t, hop, minDur) {
+    var out = [], n = t.length, i = 0, gap = Math.round(0.06 / hop), slip = Math.round(0.05 / hop), k;
+    while (i < n) {
+      if (isNaN(t[i])) { i++; continue; }
+      var c = t[i], j = i, last = i, far = 0, x = [t[i]];
+      for (j = i + 1; j < n; j++) {
+        if (isNaN(t[j])) { if (j - last > gap) break; continue; }
+        if (Math.abs(t[j] - c) > 0.7) { if (++far > slip) break; continue; }
+        far = 0; last = j; x.push(t[j]);
+        c += (t[j] - c) * Math.min(1, hop / 0.15);
+      }
+      if ((last - i + 1) * hop >= minDur) {
+        var q = Math.floor(x.length / 4), m = median(x.slice(q, x.length - q));
+        var tail = x.slice(-Math.max(3, Math.round(Math.min(0.25, minDur / 3) / hop))), a = [];
+        for (k = q; k < x.length - q; k++) a.push(Math.abs(x[k] - m));
+        out.push({ t0: i * hop, t1: (last + 1) * hop, m: m, end: median(tail), wob: median(a) });
+      }
+      i = last + 1;
+    }
+    return out;
+  }
+
+  // Places worth hearing again. kind: 'lo' | 'hi' (held off pitch), 'mid' (between two notes), 'drop' (a long sound that sags at the end), 'ok' (the cleanest one)
+  function moments(t, hop, max) {
+    var h = holdsOf(t, hop, 0.3), bad = [], good = null, longs = 0, drops = 0, quiet = Math.round(0.15 / hop);
+    h.forEach(function (s) {
+      var dev = (s.m - Math.round(s.m)) * 100, a = Math.abs(dev), d = s.t1 - s.t0, w = Math.min(1.5, d), sag = (s.end - s.m) * 100, i = Math.round(s.t1 / hop), rest = 0;
+      for (var k = i; k < Math.min(t.length, i + quiet); k++) if (isNaN(t[k])) rest++;
+      if (d >= 0.8) {
+        longs++;
+        if (sag <= -25 && rest >= quiet * 0.7) { drops++; bad.push({ t: s.t0, t1: s.t1, kind: 'drop', w: -sag * w * 0.9 }); return; }
+      }
+      if (a >= 28) bad.push({ t: s.t0, t1: s.t1, kind: a >= 43 ? 'mid' : dev < 0 ? 'lo' : 'hi', w: (a - 12) * w });
+      else if (a <= 12 && d >= 0.6 && s.wob <= 0.2) { var g = Math.min(3, d) * (1 - a / 24); if (!good || g > good.w) good = { t: s.t0, t1: s.t1, kind: 'ok', w: g }; }
+    });
+    bad.sort(function (x, y) { return y.w - x.w; });
+    var pick = [];
+    bad.forEach(function (b) { if (pick.length < (max || 3) && pick.every(function (p) { return Math.abs(p.t - b.t) > 5; })) pick.push(b); });
+    pick.sort(function (x, y) { return x.t - y.t; });
+    return { bad: pick, good: good, longs: longs, drops: drops };
+  }
+
   var API = {
     NAMES: NAMES, midiOf: midiOf, freqOf: freqOf, nameOf: nameOf, parts: parts, isSharp: isSharp,
     decimate: decimate, makeDetector: makeDetector, makeTracker: makeTracker,
-    cleanTrack: cleanTrack, segmentsOf: segmentsOf, statsOf: statsOf, analyze: analyze
+    cleanTrack: cleanTrack, segmentsOf: segmentsOf, statsOf: statsOf, analyze: analyze, match: match, holdsOf: holdsOf, moments: moments
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   else G.DSP = API;
@@ -787,22 +1011,19 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&a
 const MINUS = '−';
 const sgn = v => { v = Math.round(v); return (v > 0 ? '+' : v < 0 ? MINUS : '') + Math.abs(v); };
 const pct = v => '%' + Math.round(v * 100);
+const ten = v => Math.round(v * 10);     // "7 of 10 notes": easier to picture than a percentage
+const tenTxt = v => ten(v) ? '10 notanın ' + ek(ten(v)) + ' tam yerinde' : 'Notalar henüz oturmadı';
 const median = a => { const s = a.slice().sort((x, y) => x - y); return s[s.length >> 1]; };
 
 /* ---------- storage ---------- */
-const DB = (() => {
+function idb(name, version, stores) {
   let p = null;
   function open() {
     if (p) return p;
     p = new Promise((res, rej) => {
       if (!window.indexedDB) return rej(new Error('idb yok'));
-      const r = indexedDB.open('ses-studyosu', 2);
-      r.onupgradeneeded = () => {
-        const db = r.result;
-        if (!db.objectStoreNames.contains('takes')) db.createObjectStore('takes', { keyPath: 'id' });
-        if (!db.objectStoreNames.contains('backings')) db.createObjectStore('backings', { keyPath: 'id' });
-        if (!db.objectStoreNames.contains('songs')) db.createObjectStore('songs', { keyPath: 'id' });
-      };
+      const r = indexedDB.open(name, version);
+      r.onupgradeneeded = () => { for (const st of stores) if (!r.result.objectStoreNames.contains(st)) r.result.createObjectStore(st, { keyPath: 'id' }); };
       r.onsuccess = () => {
         const db = r.result;
         db.onclose = () => { p = null; };
@@ -839,7 +1060,8 @@ const DB = (() => {
     put: (st, v) => run(st, 'readwrite', s => s.put(v)),
     del: (st, id) => run(st, 'readwrite', s => s.delete(id))
   };
-})();
+}
+const DB = idb('ses-studyosu', 2, ['takes', 'backings', 'songs']);
 function persist() { try { navigator.storage && navigator.storage.persist && navigator.storage.persist().catch(() => {}); } catch (e) {} }
 
 /* ---------- ui helpers ---------- */
@@ -990,6 +1212,23 @@ function noMic(msg) {
   p.hidden = false;
   setMic('off');
 }
+// With a Bluetooth headset iOS picks the headset's own mic, and everything you hear drops to phone-call quality.
+// The phone's mic keeps the music clear, so take that one when there is a choice.
+async function getMic() {
+  const ask = id => navigator.mediaDevices.getUserMedia({ audio: Object.assign({ echoCancellation: false, noiseSuppression: false, autoGainControl: false }, id ? { deviceId: { exact: id } } : {}) });
+  const label = st => { const t = st.getAudioTracks()[0]; return (t && t.label) || ''; }, own = l => /iphone|ipad|built-?in|dahili|yerleşik/i.test(l);
+  let st;
+  try { st = await ask(S.micId); } catch (e) { if (!S.micId) throw e; S.micId = ''; st = await ask(); }
+  if (!IOS || S.micId || own(label(st))) return st;
+  try {
+    const phone = (await navigator.mediaDevices.enumerateDevices()).find(d => d.kind === 'audioinput' && own(d.label));
+    if (!phone || !phone.deviceId) return st;
+    st.getTracks().forEach(t => t.stop());
+    st = await ask(phone.deviceId);
+    S.micId = phone.deviceId;
+  } catch (e) { if (label(st) && st.getAudioTracks()[0].readyState !== 'live') st = await ask(); }
+  return st;
+}
 let micP = null;   // one request at a time: a second tap waits for the first one
 function startMic() {
   if (S.stream) return Promise.resolve(true);
@@ -1006,16 +1245,14 @@ async function openMic() {
   setMic('wait');
   audioMode(false);
   let stream;
-  try {
-    stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
-  } catch (e) {
+  try { stream = await getMic(); } catch (e) {
     const n = e && e.name;
     noMic(n === 'NotAllowedError' || n === 'SecurityError'
       ? 'Mikrofon izni yok. Safari’de adres çubuğundaki sayfa menüsü (aA) › Web Sitesi Ayarları › Mikrofon › İzin Ver, sonra tekrar dokun.'
       : n === 'NotFoundError' ? 'Mikrofon bulunamadı.' : 'Mikrofon açılamadı (' + (n || 'hata') + ').');
     return false;
   }
-  if (S.view !== 'sing' && S.view !== 'kar') { stream.getTracks().forEach(t => t.stop()); setMic('off'); return false; }   // left the page meanwhile
+  if (S.view !== 'sing' && S.view !== 'kar' && !C.on) { stream.getTracks().forEach(t => t.stop()); setMic('off'); return false; }   // left the page meanwhile
   S.stream = stream;
   try { if (ctx.state !== 'running') await Promise.race([ctx.resume(), new Promise(r => setTimeout(r, 1500))]); } catch (e) {}
   if (!S.stream) return false;
@@ -1033,7 +1270,7 @@ async function openMic() {
   S.det = D.makeDetector(ctx.sampleRate / S.d, { minF: 65, maxF: 1200 });
   S.trk = D.makeTracker();
   const tr = stream.getAudioTracks()[0];
-  if (tr) tr.addEventListener('ended', () => { if (S.rec) stopRec(); stopMic(); toast('Mikrofon kapandı. Tekrar açmak için dokun.'); });
+  if (tr) tr.addEventListener('ended', () => { if (S.rec) stopRec(); stopMic(); if (C.on) { C.msg = 'Mikrofon kapandı. Dokun, yeniden açayım.'; cBreak(PAUSE); } else toast('Mikrofon kapandı. Tekrar açmak için dokun.'); });
   setMic(S.rec ? 'rec' : 'on');
   if (bkPlaying()) iosMicHint();
   wake(true);
@@ -1046,7 +1283,7 @@ function stopMic() {
   for (const n of [S.src, S.an, S.sink, S.mixMic]) { try { n && n.disconnect(); } catch (e) {} }
   S.stream = S.src = S.an = S.sink = S.mixMic = null;
   setMic('off');
-  wake(false);
+  if (!C.on) wake(false);
   showNote(null, performance.now() + 1e6);
   $('#lvl').style.width = '0';
 }
@@ -1084,9 +1321,10 @@ function loop(now) {
   S.an.getFloatTimeDomainData(S.buf);
   const r = S.det(D.decimate(S.buf, S.d, S.dec));
   const alive = engineOk(now);
-  const raw = alive && r.f > 0 && r.c >= 0.8 && r.rms >= 0.005 ? D.midiOf(r.f) : null;
+  const raw = alive && r.f > 0 && r.c >= 0.8 && r.rms >= 0.0025 ? D.midiOf(r.f) : null;   // low enough for quiet evening singing
   const m = S.trk(raw, now);
   if (S.view === 'kar') { kPitch(m); return; }
+  if (C.on) { if (C.hear) C.hear(raw, m, r, now, alive); return; }
   S.live.push([now, m]);
   while (S.live.length && now - S.live[0][0] > 9000) S.live.shift();
   if (S.rec) S.recLive.push([(now - S.recT0) / 1000, m == null ? NaN : m]);
@@ -1116,7 +1354,7 @@ function showNote(m, now) {
     if (quiet > 300) $('#note').classList.add('off');
     if (quiet > 300) needle(null);
     if (quiet > 2500 && UI.key !== '—') {
-      $('#nName').textContent = '—'; $('#nOct').textContent = ''; $('#nHz').textContent = '';
+      $('#nName').textContent = '—'; $('#nOct').textContent = '';
       UI.key = '—';
     }
     if (quiet > 600) verdictSet(!S.stream ? 'Mikrofonu aç, söylemeye başla' : S.stall > 1 ? 'Ses durdu, ekrana dokun' : S.rec ? 'Kayıtta, söyle' : 'Dinliyorum, söyle', '');
@@ -1128,18 +1366,17 @@ function showNote(m, now) {
   if (key !== UI.key) { $('#nName').textContent = p.name; $('#nOct').textContent = p.oct; UI.key = key; }
   if (now - S.lastUI < 60) return;
   S.lastUI = now;
-  $('#nHz').textContent = Math.round(D.freqOf(m)) + ' Hz';
   let c, t, cls;
   if (S.target != null) {
     c = (m - S.target) * 100;
     const a = Math.abs(c);
     if (a <= 20) { t = 'Hedefte, tam ✓'; cls = 'ok'; }
-    else if (a < 100) { t = (c < 0 ? 'Biraz alçak, yükselt · ' : 'Biraz yüksek, alçalt · ') + sgn(c) + ' sent'; cls = c < 0 ? 'lo' : 'hi'; }
+    else if (a < 100) { t = c < 0 ? 'Biraz alçak, yükselt' : 'Biraz yüksek, alçalt'; cls = c < 0 ? 'lo' : 'hi'; }
     else { t = 'Hedefin ' + Math.round(a / 100) + ' yarım ses ' + (c < 0 ? 'altındasın' : 'üstündesin'); cls = c < 0 ? 'lo' : 'hi'; }
   } else {
     c = (m - p.n) * 100;
-    if (Math.abs(c) <= 20) { t = 'Tam ✓ · ' + sgn(c) + ' sent'; cls = 'ok'; }
-    else { t = (c < 0 ? 'Biraz alçak · ' : 'Biraz yüksek · ') + sgn(c) + ' sent'; cls = c < 0 ? 'lo' : 'hi'; }
+    if (Math.abs(c) <= 20) { t = 'Tam ✓'; cls = 'ok'; }
+    else { t = c < 0 ? 'Biraz alçak' : 'Biraz yüksek'; cls = c < 0 ? 'lo' : 'hi'; }
   }
   needle(c);
   verdictSet(t, cls);
@@ -1180,6 +1417,7 @@ function setTarget(n, play) {
   $('#tgtShow').hidden = S.target == null;
   if (S.target != null) $('#tgtName').textContent = D.nameOf(S.target);
   $('#tgtClear').hidden = S.target == null;
+  $('#foTgtS').textContent = S.target == null ? '' : D.nameOf(S.target);
   $('#tgtPlay').disabled = S.target == null;
   document.querySelectorAll('.chip').forEach(b => b.classList.toggle('on', +b.dataset.n === S.target));
   if (S.target != null && play) tone(S.target);
@@ -1225,6 +1463,7 @@ function ensureBkGraph() {
 }
 function showPlayer(kind) {
   $('#player').hidden = false;
+  $('#foBk').open = true;
   $('#bkTitle').textContent = S.bk.name || '';
   $('#ytWrap').hidden = kind !== 'yt';
   $('#volRow').hidden = kind !== 'file';
@@ -1492,8 +1731,8 @@ async function onRecStop() {
   S.takes.push(Object.assign(meta(take), { wait: false }));
   renderTakes();
   if (!S.rec) $('#recTime').textContent = '00:00';
-  note('Kaydedildi · ' + (take.stats ? pct(take.stats.acc) + ' tam' : 'nota yok'));
-  toast('Kaydedildi' + (take.stats ? ': ' + pct(take.stats.acc) + ' nota tam, ' + Math.round(take.stats.avg) + ' sent sapma' : ''), 6000, { label: 'Gör', fn: () => openTake(take.id) });
+  note('Kaydedildi');
+  toast('Kaydedildi' + (take.stats ? '. ' + tenTxt(take.stats.acc) + '.' : ''), 6000, { label: 'Gör', fn: () => openTake(take.id) });
 }
 function cleanName(s) { return String(s || 'Kayıt').replace(/\.[a-z0-9]{2,4}$/i, '').replace(/^\d{4}-\d{2}-\d{2}[ _.-]*(\d{1,2}[.:]\d{2}[ _-]*)?/, '').replace(/[_]+/g, ' ').replace(/\s*[\[(](official|karaoke|lyrics?|altyapı|sözleri)[^\])]*[\])]/ig, '').trim().slice(0, 80) || 'Kayıt'; }
 function encTrack(tr) { const o = new Int16Array(tr.length); for (let i = 0; i < tr.length; i++) o[i] = isNaN(tr[i]) ? 0 : Math.round(tr[i] * 100); return o; }
@@ -1572,7 +1811,7 @@ function renderTakes() {
     if (k !== last) { html += '<h2 class="day">' + esc(dayLabel(t.created)) + '</h2>'; last = k; }
     html += '<button class="take" data-id="' + esc(t.id) + '"><span class="t1"><b>' + esc(t.title) + '</b><span>' + fmtClock(t.created) + ' · ' + fmtDur(t.dur) + '</span></span><span class="t2">' +
       (KAR_ON && t.kar && t.kar.n ? '<span class="tag big">' + t.kar.ok + '/' + t.kar.n + ' doğru nota</span>' : '') +
-      (s ? '<span class="tag' + (KAR_ON && t.kar ? '' : ' big') + '">' + pct(s.acc) + ' tam</span><span class="tag">' + Math.round(s.avg) + ' sent sapma</span><span class="tag">' + esc(D.nameOf(s.lo) + '–' + D.nameOf(s.hi)) + '</span>' : '<span class="tag">' + (t.wait ? 'notalar çıkarılıyor…' : 'nota bulunamadı') + '</span>') +
+      (s ? '<span class="tag' + (KAR_ON && t.kar ? '' : ' big') + '">' + ten(s.acc) + '/10 tam yerinde</span>' : '<span class="tag">' + (t.wait ? 'notalar çıkarılıyor…' : 'nota bulunamadı') + '</span>') +
       (t.part ? '<span class="tag">yarım kalmış</span>' : '') + (t.src === 'file' ? '<span class="tag">dosyadan</span>' : '') + (KAR_ON && t.src === 'kar' ? '<span class="tag">karaoke</span>' : '') + (t.mix ? '<span class="tag">altyapılı</span>' : '') + '</span></button>';
   }
   el.innerHTML = html;
@@ -1605,8 +1844,8 @@ async function analyzeFile(file) {
 async function openAndPlay(id, t) {
   await openTake(id, t);
   if (S.view !== 'detail' || !S.cur || S.cur.id !== id) return;
-  const k = $('#vDetail .kpis');   // note, roll and ▶ in view
-  if (k) window.scrollTo({ top: Math.max(0, k.getBoundingClientRect().top + window.scrollY - 8) });
+  const k = $('#vDetail .dstage').getBoundingClientRect(), over = k.bottom + window.scrollY - (window.innerHeight - $('.tabs').offsetHeight);   // note, roll and ▶ in view
+  if (over > 0) window.scrollTo({ top: Math.min(over, k.top + window.scrollY) });
   dStart(true);
 }
 async function sameTake(file) {   // the same file picked again: open the take that is already there
@@ -1626,18 +1865,22 @@ async function sameTake(file) {   // the same file picked again: open the take t
 function showView(v) {
   if (v === 'kar' && !KAR_ON) v = 'sing';
   if (S.rec && v !== 'sing') { toast('Önce kaydı durdur.'); return; }
+  if (C.on) cBreak(QUIT);
   if (K.playing && v !== 'kar') kFinish(true);
   S.view = v;
+  $('#vCalis').hidden = v !== 'calis';
   $('#vSing').hidden = v !== 'sing';
   $('#vKar').hidden = v !== 'kar';
   $('#vTakes').hidden = v !== 'takes';
   $('#vDetail').hidden = v !== 'detail';
+  $('#tCalis').classList.toggle('on', v === 'calis');
   $('#tSing').classList.toggle('on', v === 'sing');
   $('#tKar').classList.toggle('on', v === 'kar');
   $('#tTakes').classList.toggle('on', v === 'takes' || v === 'detail');
   if (v !== 'sing') { if (S.stream && !K.playing) stopMic(); bkPause(); }
   if (v !== 'detail') $('#dAudio').pause();
   if (v === 'sing' || v === 'kar') LS.set('view', v);
+  if (v === 'calis') cHome();
   if (v === 'kar' && K.arr && !$('#kPlay').hidden) kDraw(K.idleT);
   window.scrollTo(0, 0);
 }
@@ -1668,6 +1911,7 @@ async function openTake(id, t) {
   S.dUrl = URL.createObjectURL(t.blob);
   a.src = S.dUrl;
   a.load();
+  renderSum(t);
   renderThirds(s);
   renderNotes(s);
   dRange();
@@ -1737,7 +1981,7 @@ function drawDetail() {
   if (o) {
     o.g.fillStyle = '#0c1526';
     o.g.fillRect(0, 0, o.w, o.h);
-    const n = tr.length, Yo = m => o.h - 4 * o.dpr - ((m - lo) / (hi - lo)) * (o.h - 8 * o.dpr), per = Math.max(1, n / o.w);
+    const n = tr.length, Yo = m => o.h - 4 * o.dpr - ((m - lo) / (hi - lo)) * (o.h - 18 * o.dpr), per = Math.max(1, n / o.w);
     for (let x = 0; x < o.w; x += Math.max(1, Math.round(o.dpr))) {
       const a = Math.floor(x * per), b = Math.min(n, Math.floor((x + 1) * per) + 1), v = [];
       for (let i = a; i < b; i++) if (!isNaN(tr[i])) v.push(tr[i]);
@@ -1745,6 +1989,10 @@ function drawDetail() {
       const m = median(v), cc = S.dCol[Math.min(n - 1, Math.round((a + b) / 2))];
       o.g.fillStyle = cc || 'rgba(233,238,247,.5)';
       o.g.fillRect(x, Yo(m) - o.dpr, Math.max(1, Math.round(o.dpr)), 3 * o.dpr);
+    }
+    for (const q of S.dMom || []) {
+      o.g.fillStyle = COL[MOM[q.kind][1]];
+      o.g.beginPath(); o.g.arc(dur ? ((q.t + q.t1) / 2 / dur) * o.w : 0, 7 * o.dpr, 4 * o.dpr, 0, 7); o.g.fill();
     }
     const px = dur ? (cur / dur) * o.w : 0;
     o.g.fillStyle = '#fff';
@@ -1755,7 +2003,7 @@ function drawDetail() {
     const p = D.parts(m), cc = Math.round((m - p.n) * 100);
     el.classList.remove('off');
     $('#dName').textContent = p.name; $('#dOct').textContent = p.oct;
-    $('#dCents').textContent = Math.abs(cc) <= 20 ? 'Tam ✓' : (cc < 0 ? 'Alçak ' : 'Yüksek ') + sgn(cc) + ' sent';
+    $('#dCents').textContent = Math.abs(cc) <= 20 ? 'Tam ✓' : cc < 0 ? 'Biraz alçak' : 'Biraz yüksek';
     $('#dCents').style.color = colOf(m, null);
   } else { el.classList.add('off'); $('#dCents').textContent = ''; }
   $('#dTime').textContent = fmtDur(cur) + ' / ' + fmtDur(dur);
@@ -1763,17 +2011,34 @@ function drawDetail() {
 $('#dRoll')._draw = drawDetail;
 $('#dOver')._draw = drawDetail;
 let dRaf = 0;
-function dLoop() { drawDetail(); dRaf = $('#dAudio').paused ? 0 : requestAnimationFrame(dLoop); }
+function dLoop() { if (S.dStop && dCur() >= S.dStop) { S.dStop = 0; $('#dAudio').pause(); } drawDetail(); dRaf = $('#dAudio').paused ? 0 : requestAnimationFrame(dLoop); }
+// The result in plain words: how many notes were right, what stood out, which places to hear again and what to practise.
+const MOM = { lo: ['Burada sesin düşük kaldı', 'lo'], hi: ['Burada biraz yükseğe kaçtın', 'hi'], mid: ['Burada ses notaya oturmadı', 'hi'], drop: ['Uzun sesin sonu düştü', 'lo'], ok: ['Burası tertemiz', 'ok'] };
+function tellTake(s, m) {
+  const a = s.thirds[0], b = s.thirds[2], mean = s.notes.reduce((x, n) => x + n.dev * n.n, 0) / s.n, gain = a && b ? b.acc - a.acc : 0;
+  const first = gain >= 0.15 ? 'Başta dağınıktı, söyledikçe açıldın.' : gain <= -0.15 ? 'İyi başladın, sona doğru yoruldun.' : s.acc >= 0.5 ? 'Baştan sona dengeli söyledin.' : 'Başı da sonu da aynı düzeyde.';
+  const sag = m.drops >= 3 || (m.drops > 1 && m.drops >= m.longs * 0.2);
+  const more = sag ? 'Uzun seslerin sonu düşüyor.' : mean <= -10 ? 'Genelde biraz alttan söylüyorsun.' : mean >= 10 ? 'Genelde biraz yüksekten söylüyorsun.' : '';
+  const go = sag ? ['uzun', 'Sonları toparla', 'Uzun ses · 1 dakika'] : gain >= 0.15 ? ['hepsi', 'Önce ısın, sonra söyle', 'Bütün çalışma · 5 dakika'] : gain <= -0.15 ? ['nefes', 'Nefesini uzat', 'Nefes · 1 dakika'] : ['mer', 'Notalara daha temiz bas', 'Merdiven · 3 dakika'];
+  return { t: first + (more ? ' ' + more : ''), go: go };
+}
+function renderSum(t) {
+  const s = t.stats, el = $('#dSum'), mo = $('#dMom');
+  S.dMom = []; S.dStop = 0; S.dNow = -1;
+  if (!s) { el.innerHTML = '<p class="dsay">Bu kayıtta nota bulunamadı.</p>'; mo.innerHTML = ''; return; }
+  const m = D.moments(S.dTrack, S.dHop, 3), w = tellTake(s, m), n = ten(s.acc), key = x => String(x.title || '').trim().toLocaleLowerCase('tr');
+  const old = key(t) === 'kayıt' ? null : S.takes.filter(x => x.id !== t.id && x.stats && x.created < t.created && key(x) === key(t)).sort((x, y) => y.created - x.created)[0];
+  let dots = '';
+  for (let i = 0; i < 10; i++) dots += '<i class="' + (i < n ? 'on' : '') + '"></i>';
+  el.innerHTML = '<h2>' + tenTxt(s.acc) + '</h2><div class="ddots" aria-hidden="true">' + dots + '</div><p class="dsay">' + esc(w.t) + (old ? ' Bu şarkıda geçen sefer ' + (ten(old.stats.acc) === n ? 'de ' + n + ' idi.' : ten(old.stats.acc) + ' idi.') : '') + '</p>';
+  S.dMom = m.bad.concat(m.good ? [m.good] : []).sort((x, y) => x.t - y.t);
+  mo.innerHTML = (S.dMom.length ? '<h2>Buraları dinle</h2>' + S.dMom.map((q, i) => '<button class="mom" data-i="' + i + '"><span class="cplayi ' + MOM[q.kind][1] + '" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span><b>' + fmtDur(q.t) + '</b><span>' + MOM[q.kind][0] + '</span></button>').join('') : '') +
+    '<button class="mom go" data-go="' + w.go[0] + '"><span class="cname"><b>' + w.go[1] + '</b><span>' + w.go[2] + '</span></span><span class="gox">Çalış</span></button>';
+}
 function renderThirds(s) {
   const el = $('#dThirds'), lab = ['Başı', 'Ortası', 'Sonu'];
   if (!s) { el.innerHTML = '<p>Bu kayıtta nota bulunamadı.</p>'; return; }
-  let html = s.thirds.map((q, i) => '<div class="trow"><span>' + lab[i] + '</span><span class="tbar">' + (q ? '<i style="width:' + Math.round(q.acc * 100) + '%"></i>' : '') + '</span><b>' + (q ? pct(q.acc) + ' · ' + Math.round(q.avg) + ' sent' : '—') + '</b></div>').join('');
-  const a = s.thirds[0], b = s.thirds[2];
-  let ins = 'Baştan sona dengeli söylemişsin.';
-  if (a && b && b.acc - a.acc >= 0.15) ins = 'Isındıkça açılmışsın: sonu başından iyi. Söylemeden önce 3 dakika ısın.';
-  else if (a && b && a.acc - b.acc >= 0.15) ins = 'Sona doğru düşüyor: yorulma ya da nefes. Son bölümü ayrıca çalış.';
-  html += '<p class="insight">' + ins + '</p>';
-  el.innerHTML = html;
+  el.innerHTML = s.thirds.map((q, i) => '<div class="trow"><span>' + lab[i] + '</span><span class="tbar">' + (q ? '<i style="width:' + Math.round(q.acc * 100) + '%"></i>' : '') + '</span><b>' + (q ? pct(q.acc) + ' · ' + Math.round(q.avg) + ' sent' : '—') + '</b></div>').join('');
 }
 function renderNotes(s) {
   const el = $('#dNotes');
@@ -1785,8 +2050,10 @@ function renderNotes(s) {
     return '<div class="nrow"><span>' + esc(D.nameOf(n.m)) + '</span><span class="nbar"><span class="band"></span><i style="left:' + left + '%;width:' + Math.max(1, width) + '%;background:' + col + '"></i><span class="mid"></span></span><span class="v">' + sgn(n.dev) + ' · ' + Math.max(1, Math.round(n.dur)) + ' sn</span><button class="jump" data-t="' + n.worstT.toFixed(2) + '" aria-label="' + esc(D.nameOf(n.m)) + ' en çok kaçan yeri dinle">' + fmtDur(n.worstT) + '</button></div>';
   }).join('');
 }
-function seekTo(t, play) {
+function seekTo(t, play, stop) {
   const a = $('#dAudio');
+  S.dStop = stop || 0;
+  momNow(-1);
   try { a.currentTime = Math.max(0, Math.min(dDur(), t)); } catch (e) {}
   if (play) { audioMode(true); a.play().catch(() => {}); if (!dRaf) dRaf = requestAnimationFrame(dLoop); }
   drawDetail();
@@ -2857,6 +3124,685 @@ $('#kImpGo').onclick = async () => { if (await kImport($('#kImp').value)) { $('#
 if (KAR_ON) window.addEventListener('hashchange', kCheckHash);
 
 
+/* ---------- practice: breath, stairs, long note ---------- */
+// The page plays a short tune, then listens to the answer. While the mic is on, an iPhone plays the page at call volume
+// (WebKit bugs 236219, 326286), so there the mic is closed before every sound and opened again after it.
+// Results live in their own database: nothing here can touch the recordings.
+const CDB = idb('ses-studyosu-calis', 1, ['gun']);
+const STAIR0 = 49, STAIRS = 14;     // step k starts on STAIR0 + k; the top step reaches La♯4
+const HOLD_S = 8;                   // seconds of a long note
+const IN = 25, NEAR = 50;           // cents: on the note, right note
+const GOLD = '#ffd166';
+const TUNES = [                     // one of them a day, semitones above the step
+  { n: [0, 2, 4, 5, 7, 5, 4, 2, 0], d: 0.36 },
+  { n: [0, 4, 7, 4, 0], d: 0.46 },
+  { n: [7, 5, 4, 2, 0], d: 0.42 }
+];
+const QUIT = { why: 'quit' }, PAUSE = { why: 'pause' }, ENOUGH = { why: 'enough' };   // closed, interrupted, "finish here"
+const C = {
+  on: false, idle: false, why: null, msg: '', cut: new Set(), hear: null, raf: 0, sc: null, list: [], i: 0,
+  days: [], loaded: false, tunes: new Map(), song: null, F: null, opens: []
+};
+
+/* waits that can be broken */
+function cWait(setup) {
+  if (C.why) return Promise.reject(C.why);
+  return new Promise((res, rej) => {
+    let clean = null, over = false;
+    const end = (f, v) => { if (over) return; over = true; C.cut.delete(cut); if (clean) clean(); f(v); };
+    const cut = why => end(rej, why);
+    C.cut.add(cut);
+    clean = setup(v => end(res, v), e => end(rej, e)) || null;
+    if (over && clean) clean();
+  });
+}
+function cBreak(why) { C.why = why; for (const f of Array.from(C.cut)) f(why); }
+const cSleep = ms => cWait(ok => { const t = setTimeout(ok, ms); return () => clearTimeout(t); });
+
+/* results */
+const cDay = ms => dayKey((ms || Date.now()) - 4 * 36e5);    // a day ends at 04:00
+const cDayNo = () => { const d = new Date(Date.now() - 4 * 36e5); return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); };
+const cToday = () => C.days.find(d => d.id === cDay()) || null;
+const cBest = (key, old) => C.days.reduce((b, d) => (old && d.id === cDay()) ? b : Math.max(b, d[key] || 0), 0);
+const cDone = d => !!(d && (d.tam || (d.mer && d.uzun)));
+async function cLoad() {
+  try { C.days = (await CDB.all('gun')).sort((a, b) => a.id < b.id ? -1 : 1); C.loaded = true; } catch (e) {}
+}
+async function cPut(fn) {
+  if (!C.loaded) await cLoad();
+  let d = cToday();
+  if (!d) { d = { id: cDay() }; C.days.push(d); }
+  fn(d);
+  d.at = Date.now();
+  if (cDone(d)) LS.set('calisGun', d.id);
+  try { await CDB.put('gun', d); persist(); } catch (e) { toast('Sonuç telefona yazılamadı.'); }
+}
+function cLearn(notes, devs) {     // how far off each note was, to pick the long notes from the weak ones
+  cPut(d => {
+    const all = d.nota || (d.nota = {});
+    devs.forEach((v, i) => {
+      if (v == null || Math.abs(v) > 90) return;
+      const o = all[notes[i]] || (all[notes[i]] = [0, 0, 0]);
+      o[0]++; o[1] += Math.round(v); o[2] += Math.round(Math.abs(v));
+    });
+  });
+}
+
+/* sound: a soft struck string, made here and played through one <audio>, so the silent switch does not matter */
+function cSynth(seq, len) {
+  const sr = 24000, x = new Float32Array(Math.ceil(len * sr)), amp = [1, 0.46, 0.3, 0.14, 0.09, 0.05];
+  for (const s of seq) {
+    const a = Math.round(s.t * sr), hold = Math.round(s.d * sr), rel = Math.round(0.14 * sr), n = Math.min(x.length - a, hold + rel);
+    amp.forEach((v, h) => {
+      const w = 2 * Math.PI * D.freqOf(s.m) * (h + 1) / sr, c = 2 * Math.cos(w), fall = Math.exp(-(1 + h * 0.6) / (1.4 * sr));
+      let y1 = -Math.sin(w), y2 = -Math.sin(2 * w), e = v;
+      for (let i = 0; i < n; i++) {
+        const y = c * y1 - y2;
+        y2 = y1; y1 = y; e *= fall;
+        x[a + i] += y * e * Math.min(1, i / 120) * (i < hold ? 1 : 1 - (i - hold) / rel);
+      }
+    });
+  }
+  const r = [0.029, 0.043, 0.071].map(t => Math.round(t * sr));      // a little room
+  let pk = 0;
+  for (let i = x.length - 1; i >= 0; i--) {
+    if (i >= r[2]) x[i] += 0.16 * x[i - r[0]] + 0.11 * x[i - r[1]] + 0.07 * x[i - r[2]];
+    pk = Math.max(pk, Math.abs(x[i]));
+  }
+  const b = new DataView(new ArrayBuffer(44 + x.length * 2)), str = (o, s) => { for (let i = 0; i < s.length; i++) b.setUint8(o + i, s.charCodeAt(i)); };
+  str(0, 'RIFF'); b.setUint32(4, 36 + x.length * 2, true); str(8, 'WAVEfmt '); b.setUint32(16, 16, true); b.setUint16(20, 1, true); b.setUint16(22, 1, true);
+  b.setUint32(24, sr, true); b.setUint32(28, sr * 2, true); b.setUint16(32, 2, true); b.setUint16(34, 16, true); str(36, 'data'); b.setUint32(40, x.length * 2, true);
+  for (let i = 0; i < x.length; i++) b.setInt16(44 + i * 2, x[i] / pk * 28000, true);
+  return URL.createObjectURL(new Blob([b.buffer], { type: 'audio/wav' }));
+}
+function cTune(notes, d, last) {
+  const key = notes.join() + '|' + d;
+  let t = C.tunes.get(key);
+  if (!t) {
+    const lead = IOS ? 0.3 : 0.08;     // the iPhone needs a moment to go back to the loudspeaker after the mic
+    const seq = notes.map((m, i) => ({ m: m, t: lead + i * d, d: i === notes.length - 1 ? last : d * 0.94 }));
+    const len = seq[seq.length - 1].t + last + 0.2;
+    t = { url: cSynth(seq, len), len: len, at: seq.map(s => s.t) };
+    C.tunes.set(key, t);
+  }
+  return t;
+}
+function cUnlock() {     // must run inside the tap: later sounds may then start by themselves
+  const a = $('#cAudio');
+  try { a.src = SILENT; const p = a.play(); if (p && p.catch) p.catch(() => {}); } catch (e) {}
+  ensureCtx();
+}
+async function cPlay(tune) {
+  if (IOS && S.stream) { stopMic(); await cSleep(60); }
+  if (!S.stream) audioMode(true);
+  const a = $('#cAudio');
+  a.src = tune.url;
+  C.song = tune;
+  try {
+    await cWait((ok, no) => {
+      const t = setTimeout(ok, tune.len * 1000 + 2500);     // 'ended' can get lost
+      const bad = msg => { C.msg = msg; C.why = PAUSE; no(PAUSE); };
+      a.onended = () => ok();
+      a.onerror = () => bad('Ses çalınamadı. Dokun, yeniden çalayım.');
+      const p = a.play();
+      if (p && p.catch) p.catch(e => { if (e && e.name === 'NotAllowedError') bad('Telefon sesi durdurdu. Dokun, kaldığı yerden sürsün.'); });
+      return () => { clearTimeout(t); a.onended = a.onerror = null; a.pause(); };
+    });
+  } finally { C.song = null; }
+}
+// Opens the mic if it is closed and hands every frame to fn(raw, m, r, now) until fn returns something.
+async function cHear(fn) {
+  if (C.why) throw C.why;
+  const t0 = performance.now(), was = !!S.stream, ok = await startMic();
+  if (C.why) { stopMic(); throw C.why; }
+  if (!ok) { C.msg = $('#noMic').textContent || 'Mikrofon açılamadı.'; C.why = PAUSE; throw PAUSE; }
+  return cWait((done, no) => {
+    let live = false, dead = 0;
+    C.hear = (raw, m, r, now, alive) => {
+      if (!live) {
+        if (r.rms < 1e-6 && now - t0 < 5000) return;      // the first buffers of a fresh mic are empty
+        live = true;
+        if (!was) C.opens.push(Math.round(now - t0));
+      }
+      if (alive) dead = 0; else if (!dead) dead = now; else if (now - dead > 4000) { C.msg = 'Mikrofon sustu. Dokun, yeniden açayım.'; C.why = PAUSE; no(PAUSE); return; }
+      const v = fn(raw, m, r, now);
+      if (v !== undefined) done(v);
+    };
+    return () => { C.hear = null; };
+  });
+}
+
+/* screen */
+function cSay(t, cls) { const e = $('#cEmir'); e.textContent = t; e.className = 'cemir' + (cls ? ' ' + cls : ''); }
+function cNote(t, cls) { const e = $('#cHuk'); e.textContent = t || ''; e.className = 'chuk' + (cls ? ' ' + cls : ''); }
+function cNum(n, unit, at) { const e = $('#cSayi'); e.hidden = n == null; if (n == null) return; const k = n + '|' + unit; if (e._k !== k) { e._k = k; e.innerHTML = '<b>' + n + '</b><span>' + esc(unit || '') + '</span>'; } e.className = 'csayi' + (at ? ' ' + at : ''); }
+function cBtns(a, b) {     // [label, action, main?]
+  [[$('#cB1'), a], [$('#cB2'), b]].forEach(([e, x]) => {
+    e.hidden = !x;
+    if (!x) return;
+    e.textContent = x[0]; e.onclick = x[1]; e.className = 'cbtn' + (x[2] ? ' ana' : '');
+  });
+}
+function cChoice(main, other) {     // waits for a tap: true for the main button
+  return cWait(ok => {
+    const tap = v => () => { cUnlock(); ok(v); };
+    C.idle = true;
+    cBtns([main, tap(true), true], other ? [other, tap(false)] : null);
+    return () => { C.idle = false; cBtns(null, null); };
+  });
+}
+function cStepsUI(k, old) {
+  const e = $('#cSteps');
+  e.hidden = k == null;
+  if (k == null) return;
+  let h = '';
+  for (let i = 1; i <= STAIRS; i++) h += '<i class="' + (i < k ? 'on' : i === k ? 'now' : '') + (i === old ? ' old' : '') + '" style="height:' + Math.round(22 + 78 * i / STAIRS) + '%"></i>';
+  e.innerHTML = h;
+}
+async function cTry(fn) {     // one round; after an interruption it waits for a tap and starts the round again
+  for (;;) {
+    try { return await fn(); } catch (e) { if (e !== PAUSE) throw e; }
+    await cPaused();
+  }
+}
+async function cPaused(msg) {
+  const sc = C.sc;
+  C.why = null; C.sc = null;
+  stopMic();
+  cNum(null);
+  cSay('Durdu');
+  cNote(msg || C.msg || 'Hazır olunca devam et.');
+  C.msg = '';
+  await cChoice('Devam et');
+  C.sc = sc;
+  cNote('');
+}
+
+/* 1. breath: how long can one breath of "sss" last? */
+function cHissLevel() {     // dB between 3.5 and 9 kHz: hiss is there, voice and room noise mostly are not
+  if (!C.F || C.F.length !== S.an.frequencyBinCount) C.F = new Float32Array(S.an.frequencyBinCount);
+  if (S.an.smoothingTimeConstant !== 0.5) S.an.smoothingTimeConstant = 0.5;
+  S.an.getFloatFrequencyData(C.F);
+  const hz = S.ctx.sampleRate / S.an.fftSize, a = Math.round(3500 / hz), b = Math.min(C.F.length - 1, Math.round(9000 / hz));
+  let s = 0;
+  for (let i = a; i < b; i++) s += Math.max(-150, C.F[i]);
+  return s / (b - a);
+}
+function cHissMeter() {     // feed(level, now) -> {on, sec, end}
+  let base = [], fl = -150, up = 0, st = 0, low = 0, lev = 0;
+  return (L, now, armed) => {
+    if (!st) {
+      if (L > -149) base.push(L);
+      if (base.length > 120) base.shift();
+      if (base.length < 12) return { on: false };
+      if (!up) fl = base.slice().sort((a, b) => a - b)[base.length / 5 | 0];
+      if (!armed || L < fl + 9) { up = 0; return { on: false }; }
+      if (!up) up = now;
+      if (now - up < 250) return { on: false };
+      st = up; lev = L; low = 0;
+    }
+    if (L > Math.max(fl + 4.5, lev - 17)) { lev += (L - lev) * 0.01; low = 0; } else if (!low) low = now;
+    const sec = ((low || now) - st) / 1000;
+    if (low && now - low > 400) { st = up = 0; base = []; return sec < 2 ? { on: false } : { on: false, end: sec }; }     // under two seconds: a cough, not a try
+    return { on: true, sec: sec };
+  };
+}
+async function cHiss(best) {
+  const goal = best < 30 ? 30 : Math.ceil((best + 1) / 10) * 10, sc = C.sc = { k: 'nefes', goal: goal, best: best, ph: 'wait', t: 0, at: 0 };
+  cSay('Derin nefes al');
+  cNote('Burnundan al, karnın şişsin.');
+  cNum(null);
+  cBtns(['Bu adımı geç', () => cBreak(ENOUGH)]);
+  const meter = cHissMeter();
+  let t0 = 0, said = false;
+  const sec = await cHear((raw, m, r, now) => {
+    if (!t0) { t0 = now; sc.at = now; sc.ph = 'in'; }
+    const h = meter(cHissLevel(), now, now - t0 > 2500);
+    if (h.end) return h.end;
+    if (h.on) {
+      if (sc.ph !== 'out') { sc.ph = 'out'; cSay('“sss”', 'ok'); cNote('Hep aynı hızda, sonuna kadar.'); }
+      if (best && sc.t <= best && h.sec > best) cNote('En iyini geçtin, bırakma!', 'gold');
+      sc.t = h.sec;
+      cNum(Math.floor(h.sec), 'saniye');
+    } else if (now - t0 > 4000 && sc.ph !== 'go') {
+      sc.ph = 'go'; sc.t = 0;
+      cNum(null);
+      cSay('Şimdi “sss” diye ver', 'ok');
+      cNote('Ne kadar uzun sürerse o kadar iyi. Hedef ' + goal + ' saniye.');
+    } else if (now - t0 > 16000 && !said) { said = true; cNote('Duyamadım. “sss” sesini telefona doğru ver.'); }
+  });
+  sc.ph = 'end'; sc.t = sec;
+  return sec;
+}
+async function cBreath() {
+  cStepsUI(null);
+  try {
+    for (;;) {
+      const old = cBest('nefes'), sec = await cTry(() => cHiss(old));
+      stopMic();
+      const s = Math.floor(sec), o = Math.floor(old);
+      cPut(d => { d.nefes = Math.max(d.nefes || 0, Math.round(sec * 10) / 10); });
+      cNum(s, 'saniye');
+      cSay(!old ? 'Güzel başlangıç' : s > o ? 'Yeni en iyin' : s === o ? 'En iyine eşit' : 'Tamam', old && s > o ? 'gold' : 'ok');
+      cNote(old && s > o ? 'Öncekinden ' + (s - o) + ' saniye uzun.' : s >= C.sc.goal ? 'Hedefi geçtin.' : old && s < o ? 'En iyin ' + o + ' saniye. Bir daha dene, daha yavaş ver.' : 'Hedefe ' + (C.sc.goal - s) + ' saniye kaldı.');
+      if (await cChoice(cLast() ? 'Bitir' : 'Devam', 'Bir daha')) return;
+    }
+  } catch (e) { cEnough(e); }
+}
+function cEnough(e) { if (e !== ENOUGH) throw e; C.why = null; stopMic(); }
+const cLast = () => C.i >= C.list.length - 1 && C.list.length < 2;
+
+/* 2. stairs: hear a tune, sing it back, one step higher each time */
+function cFollow(sc) {     // follows the answer live: which note is being sung now, for the picture and to know when it is over
+  const N = sc.notes;
+  let last = 0, voiced = 0, quiet = 0, first = [], t0 = 0;
+  sc.at = 0; sc.got = N.map(() => 0); sc.oct = 0; sc.m = null; sc.tr = [];
+  return (raw, m, now) => {
+    if (!t0) t0 = now;
+    const dt = last ? Math.min(60, now - last) : 16;
+    last = now;
+    if (raw == null) {
+      quiet += dt;
+      if (quiet > 120) { sc.m = null; if (sc.tr.length && sc.tr[sc.tr.length - 1]) sc.tr.push(null); }
+      const done = sc.at === N.length - 1 && sc.got[sc.at] > 110;
+      if (voiced > 200 && quiet > (done ? 260 : 1100)) return true;
+      return !voiced && now - t0 > 6500 ? true : undefined;
+    }
+    quiet = 0; voiced += dt;
+    if (first.length < 14) {
+      first.push(raw);
+      const md = median(first);
+      sc.oct = [0, -12, 12].reduce((b, o) => Math.abs(md + o - N[0]) < Math.abs(md + b - N[0]) - 0.01 ? o : b, 0);
+    }
+    const v = (m == null ? raw : m) + sc.oct;
+    sc.m = v;
+    const near = i => i < N.length && Math.abs(v - N[i]) < 0.62;
+    if (near(sc.at)) { sc.got[sc.at] += dt; sc.skip = 0; }
+    else if (near(sc.at + 1)) {
+      sc.skip = (sc.skip || 0) + dt;
+      if (sc.got[sc.at] > 60 || sc.skip > 130) { sc.at++; sc.got[sc.at] += sc.skip; sc.skip = 0; }
+    }
+    sc.tr.push([sc.at + Math.min(1, sc.got[sc.at] / 320), v, colOf(v, N[sc.at])]);
+    if (sc.tr.length > 400) sc.tr.shift();
+    if (sc.at === N.length - 1 && sc.got[sc.at] > 900) return true;
+    if (now - t0 > 14000) return true;
+  };
+}
+function cJudge(r, K) {
+  const d = r.notes.map(o => o.dev), hit = d.filter(v => v != null && Math.abs(v) <= NEAR).length, low = d.filter(v => v != null && v < -IN).length, high = d.filter(v => v != null && v > IN).length;
+  const o = { hit: hit, clean: d.every(v => v != null && Math.abs(v) <= IN), ok: hit >= Math.ceil(K * 0.7) };
+  if (o.clean) o.t = 'Tertemiz';
+  else if (o.ok) o.t = low > 1 && low > high * 2 ? 'Güzel, biraz alttan' : high > 1 && high > low * 2 ? 'Güzel, biraz yüksekten' : 'Güzel';
+  else if (r.shift) o.t = r.shift < 0 ? 'Melodi doğru, yeri aşağıda kaldı' : 'Melodi doğru, yeri yukarı kaçtı';
+  else o.t = 'Kaçtı';
+  return o;
+}
+async function cStair(k, tune, old, miss) {
+  const notes = tune.n.map(x => STAIR0 + k + x), sc = C.sc = { k: 'mer', notes: notes, ph: 'play', dev: null };
+  let again = false;
+  cStepsUI(k, old);
+  cNum(null);
+  $('#cAd').textContent = k + '. basamak';
+  const end = ['Burada bitir', () => cBreak(ENOUGH)];
+  for (;;) {
+    again = false; sc.ph = 'play';
+    cSay('Dinle');
+    cNote(miss ? 'Aynı basamak, bir kez daha.' : k === 1 ? 'Sonra “la” diye aynısını söyle.' : k === 2 ? 'Zorlanırsan burada bitir, boğazını sıkma.' : '');
+    cBtns(end, null);
+    await cPlay(cTune(notes, tune.d, 0.7));
+    sc.ph = 'open';
+    const follow = cFollow(sc), fr = [];
+    let ready = false;
+    await cHear((raw, m, r, now) => {
+      if (!ready) {
+        ready = true; sc.ph = 'sing';
+        cSay('Sıra sende', 'ok');
+        if (k === 1) cNote('“La” diye söyle, acele etme.');
+        cBtns(end, ['Tekrar çal', () => { again = true; }]);
+      }
+      if (again) return true;
+      fr.push([now, raw]);
+      return follow(raw, m, now);
+    });
+    if (again) continue;
+    const r = D.match(fr, notes), j = cJudge(r, notes.length);
+    if (IOS) stopMic();
+    if (r.n < 8) return { mute: true };
+    sc.ph = 'end'; sc.dev = r.notes.map(o => o.dev);
+    cBtns(end, null);
+    cSay(j.t, j.clean ? 'gold' : j.ok ? 'ok' : 'hi');
+    cNote(j.ok ? '' : miss ? 'Bugünlük burası yeter.' : 'Bir daha dinle.');
+    if (j.ok) {      // counted here, so "finish here" during the praise does not lose the step
+      C.top = k;
+      cLearn(notes, sc.dev);
+      cPut(d => { d.mer = Math.max(d.mer || 0, k); });
+    }
+    await cSleep(j.ok ? 800 : 1500);
+    return j;
+  }
+}
+async function cStairs() {
+  const tune = TUNES[cDayNo() % TUNES.length], old = cBest('mer'), was = cBest('mer', true);
+  let k = 1, miss = 0, mute = 0;
+  try {
+    while (k <= STAIRS) {
+      const r = await cTry(() => cStair(k, tune, old, miss));
+      if (r.mute) { if (++mute > 1) { mute = 0; await cPaused('Sesini duyamadım. Telefonu biraz yaklaştır, “la” diye söyle.'); } continue; }
+      mute = 0;
+      if (r.ok) { k++; miss = 0; } else if (++miss > 1) break;
+    }
+  } catch (e) { cEnough(e); }
+  stopMic();
+  const top = C.top;
+  if (!top) return;
+  $('#cAd').textContent = 'Merdiven';
+  cStepsUI(null);
+  C.sc = { k: 'son', top: top, old: was, at: performance.now() };
+  cNum(null);
+  cSay(top + '. basamak', top > was ? 'gold' : 'ok');
+  cNote(top === STAIRS ? 'Merdivenin tepesi!' : !was ? 'İlk günün. Yarın bir üstünü dene.' : top > was ? 'Yeni tepen. Öncekinden ' + (top - was) + ' basamak yukarıda.' : top === was ? 'En iyine eşit. Yarın bir üstü.' : 'En iyin ' + was + '. basamak. Yarın yine çık.');
+  await cChoice(cLast() ? 'Bitir' : 'Devam');
+}
+
+/* 3. long note: hold one note for eight seconds */
+function cPick() {     // four notes inside today's range; the two in the middle are the ones that usually miss
+  const top = STAIR0 + (C.top || cBest('mer') || 6) + 7, sum = {};
+  for (const d of C.days.slice(-14)) for (const m in d.nota || {}) { const o = sum[m] || (sum[m] = [0, 0]); o[0] += d.nota[m][0]; o[1] += d.nota[m][2]; }
+  const weak = Object.keys(sum).map(m => [+m, sum[m][1] / sum[m][0], sum[m][0]]).filter(x => x[2] >= 3 && x[1] >= 12 && x[0] > top - 12 && x[0] < top - 3).sort((a, b) => b[1] - a[1]).map(x => x[0]);
+  const out = [top - 12, top - 3];
+  for (const m of weak.concat([top - 8, top - 5, top - 10, top - 6])) if (out.length < 4 && out.every(x => Math.abs(x - m) > 1)) out.push(m);
+  return out.sort((a, b) => a - b).map(m => ({ m: m, weak: weak.includes(m) }));
+}
+function cTell(p) {     // p: [[sec, cents]], one long note -> what happened, in plain words
+  const part = (a, b) => { const v = p.filter(x => x[0] >= a && x[0] < b).map(x => x[1]); return v.length > 4 ? median(v) : null; };
+  const len = p.length ? p[p.length - 1][0] : 0, mid = part(1, Math.max(1.5, len - 1.6)), a = part(0.1, 0.7), z = part(len - 1.2, len + 1);
+  const core = p.filter(x => x[0] >= 1 && x[0] < Math.max(1.5, len - 1.6)).map(x => x[1]).sort((x, y) => x - y), q = f => core[Math.floor((core.length - 1) * f)];
+  const wob = mid == null ? 0 : q(0.8) - q(0.2);
+  if (len < HOLD_S * 0.55) return { t: 'Kısa kesildi', s: 'Nefesi baştan harcama, ' + HOLD_S + ' saniyeye yay.', k: 'len' };
+  if (mid == null) return { t: 'Tamam', s: '', k: '' };
+  if (Math.abs(mid) > NEAR) return mid < 0 ? { t: 'Sesin aşağıda kaldı', s: 'Duyduğun sesi önce içinden söyle, sonra başla.', k: 'lo' } : { t: 'Sesin yukarı kaçtı', s: 'Daha az bastır, duyduğun yere in.', k: 'hi' };
+  if (wob > 50) return { t: 'Dalgalandı', s: 'Nefesi aynı hızda ver.', k: 'wob' };
+  if (z != null && z - mid < -20) return { t: 'Sonunda düştü', s: 'Son iki saniyeye nefes sakla.', k: 'end' };
+  if (a != null && a - mid < -40) return { t: 'Alttan girip çıktın', s: 'Sesi içinden duy, doğrudan üstüne bas.', k: 'start' };
+  if (Math.abs(mid) > IN) return mid < 0 ? { t: 'Biraz alttan', s: 'Kıl payı aşağıda kaldın.', k: 'lo' } : { t: 'Biraz yüksekten', s: 'Kıl payı yukarıda kaldın.', k: 'hi' };
+  return { t: 'Baştan sona yerinde', s: '', k: 'ok' };
+}
+async function cLong(x, i, n) {
+  const sc = C.sc = { k: 'uzun', m: x.m, ph: 'play', p: [], t: 0, tell: null };
+  let again = false;
+  $('#cAd').textContent = 'Uzun ses ' + (i + 1) + '/' + n;
+  const end = ['Burada bitir', () => cBreak(ENOUGH)];
+  for (;;) {
+    again = false; sc.ph = 'play'; sc.p = [];
+    cNum(null);
+    cSay('Dinle');
+    cNote(x.weak ? 'Bu ses sende sık kaçıyor, üstüne gidiyoruz.' : i ? '' : 'Sonra aynı sesi “a” diye ' + HOLD_S + ' saniye tut.');
+    cBtns(end, null);
+    await cPlay(cTune([x.m], 1, 1.5));
+    let t0 = 0, on = 0, last = 0, quiet = 0, good = 0, oct = null, ready = 0;
+    const buf = [];
+    const heard = await cHear((raw, m, r, now) => {
+      if (!ready) { ready = now; sc.ph = 'sing'; cSay('Tut', 'ok'); cBtns(end, ['Tekrar çal', () => { again = true; }]); }
+      if (again) return true;
+      const dt = last ? Math.min(60, now - last) : 16;
+      last = now;
+      if (raw == null) {
+        quiet += dt;
+        if (!t0) { on = 0; buf.length = 0; return now - ready > 7000 ? false : undefined; }
+        return quiet > 600 ? true : undefined;
+      }
+      quiet = 0;
+      buf.push(raw);
+      if (buf.length > 12) buf.shift();
+      if (!t0) {
+        on += dt;
+        if (on < 140) return;
+        t0 = now - on;
+        const md = median(buf);
+        oct = [0, -12, 12, -24].reduce((b, o) => Math.abs(md + o - x.m) < Math.abs(md + b - x.m) ? o : b, 0);
+        cNote('');
+      }
+      const c = (buf.reduce((s, v) => s + v, 0) / buf.length + oct - x.m) * 100, sec = (now - t0) / 1000;
+      if (Math.abs(c) <= IN) good += dt;
+      sc.t = sec;
+      sc.p.push([sec, c]);
+      cNum(Math.min(HOLD_S, Math.round(good / 1000)), 'sn yerinde', 'ust');
+      if (sec >= HOLD_S) return true;
+    });
+    if (again) continue;
+    if (IOS) stopMic();
+    if (!heard || sc.p.length < 10) return { mute: true };
+    const r = cTell(sc.p), g = Math.min(HOLD_S, good / 1000);
+    sc.ph = 'end'; sc.tell = r.k;
+    cBtns(end, null);
+    cSay(r.t, r.k === 'ok' ? 'gold' : g >= HOLD_S * 0.6 ? 'ok' : 'hi');
+    cNote(r.s || HOLD_S + ' saniyenin ' + ek(Math.round(g)) + ' yerinde.');
+    const mid = sc.p.filter(q => q[0] > 0.8).map(q => q[1]);
+    if (mid.length > 20) cLearn([x.m, x.m, x.m], [median(mid), median(mid), median(mid)]);
+    await cSleep(r.s ? 2600 : 1700);
+    return { good: g };
+  }
+}
+async function cLongs() {
+  const list = cPick(), old = cBest('uzun', true), got = [];
+  cStepsUI(null);
+  let mute = 0;
+  try {
+    for (let i = 0; i < list.length; i++) {
+      const r = await cTry(() => cLong(list[i], i, list.length));
+      if (r.mute) { i--; if (++mute > 1) { mute = 0; await cPaused('Sesini duyamadım. Telefonu biraz yaklaştır, “a” diye söyle.'); } continue; }
+      mute = 0;
+      got.push(r.good);
+    }
+  } catch (e) { cEnough(e); }
+  stopMic();
+  if (!got.length) return;
+  const avg = got.reduce((a, b) => a + b, 0) / got.length;
+  cPut(d => { d.uzun = Math.max(d.uzun || 0, Math.round(avg * 10) / 10); });
+  C.sc = { k: 'tuttu', got: got };
+  $('#cAd').textContent = 'Uzun ses';
+  cNum(null);
+  cSay(HOLD_S + ' saniyenin ' + ek(Math.round(avg)) + ' yerinde', old && avg > old + 0.4 ? 'gold' : 'ok');
+  cNote(!old ? got.length + ' sesin ortalaması.' : avg > old + 0.4 ? 'Bugüne kadarki en iyin.' : 'En iyin ' + ek(Math.round(old)) + '.');
+  await cChoice(cLast() ? 'Bitir' : 'Devam');
+}
+
+/* the round */
+const CPARTS = { nefes: ['Nefes', cBreath], mer: ['Merdiven', cStairs], uzun: ['Uzun ses', cLongs] };
+async function cStart(list) {
+  if (C.on || S.rec) return;
+  Object.assign(C, { on: true, why: null, msg: '', list: list, i: 0, top: 0, opens: [] });
+  cUnlock();
+  $('#cOyun').hidden = false;
+  document.documentElement.classList.add('cdur');
+  $('#cSeg').innerHTML = list.length > 1 ? list.map(() => '<i></i>').join('') : '';
+  wake(true);
+  if (!C.raf) C.raf = requestAnimationFrame(cTick);
+  let sing = false;
+  try {
+    for (; C.i < list.length; C.i++) {
+      document.querySelectorAll('#cSeg i').forEach((e, i) => { e.className = i < C.i ? 'on' : i === C.i ? 'now' : ''; });
+      $('#cAd').textContent = CPARTS[list[C.i]][0];
+      cNum(null); cNote('');
+      await CPARTS[list[C.i]][1]();
+    }
+    if (list.length > 1) sing = await cFinish();
+  } catch (e) {
+    if (e !== QUIT) { console.error(e); toast('Çalışma yarıda kaldı. Bir daha başlat.'); }
+  }
+  cClose();
+  if (sing) { showView('sing'); startMic(); }
+}
+async function cFinish() {
+  const d = cToday();
+  document.querySelectorAll('#cSeg i').forEach(e => { e.className = 'on'; });
+  cStepsUI(null);
+  if (!d || !(d.nefes || d.mer || d.uzun)) throw QUIT;
+  if (C.opens.length) d.acilis = median(C.opens);     // how long the mic took to open, ms
+  cPut(x => { x.tam = 1; });
+  C.sc = { k: 'son', top: d.mer || 0, old: cBest('mer', true), at: performance.now() };
+  $('#cAd').textContent = 'Bugünkü çalışman';
+  cSay('Sesin açıldı', 'ok');
+  cNote('');
+  const box = (v, unit, name) => v ? '<div><b>' + v + '</b><span>' + unit + '</span><i>' + name + '</i></div>' : '';
+  $('#cSon').innerHTML = box(Math.floor(d.nefes || 0), 'saniye', 'Nefes') + box(d.mer, 'basamak', 'Merdiven') + box(Math.round(d.uzun || 0), 'sn yerinde', 'Uzun ses');
+  $('#cSon').hidden = false; $('#cHuk').hidden = true;
+  try { return await cChoice('Şimdi söyle', 'Kapat'); } finally { $('#cSon').hidden = true; $('#cHuk').hidden = false; }
+}
+function cClose() {
+  Object.assign(C, { on: false, idle: false, why: null, sc: null, hear: null });
+  cancelAnimationFrame(C.raf); C.raf = 0;
+  const a = $('#cAudio');
+  a.pause(); a.removeAttribute('src');
+  for (const t of C.tunes.values()) URL.revokeObjectURL(t.url);
+  C.tunes.clear();
+  stopMic();
+  audioMode(false);
+  $('#cOyun').hidden = true;
+  document.documentElement.classList.remove('cdur');
+  cHome();
+}
+document.addEventListener('visibilitychange', () => { if (C.on && !C.idle && document.visibilityState !== 'visible') cBreak(PAUSE); });
+
+/* pictures */
+function cTick(now) { if (!C.on) { C.raf = 0; return; } C.raf = requestAnimationFrame(cTick); cDraw(now); }
+function cDraw(now) {
+  const c = cvx($('#cRoll')), s = C.sc;
+  if (!c) return;
+  c.g.clearRect(0, 0, c.w, c.h);
+  if (!s) return;
+  if (s.k === 'nefes') cDrawBreath(c, s, now);
+  else if (s.k === 'mer') cDrawTune(c, s, now);
+  else if (s.k === 'uzun') cDrawLong(c, s, now);
+  else if (s.k === 'son') cDrawStairs(c, { done: Math.min(s.top, Math.floor((now - s.at) / 70)), goal: 0, old: s.old });
+  else if (s.k === 'tuttu') cDrawHeld(c, s);
+}
+function cGlow(g, col, r) { g.shadowColor = col; g.shadowBlur = r; }
+function cDrawBreath(c, s, now) {
+  const { g, w, h, dpr } = c, x = w / 2, y = h / 2, R = Math.min(w, h) / 2 - 12 * dpr, ease = v => v < 0.5 ? 2 * v * v : 1 - Math.pow(2 - 2 * v, 2) / 2;
+  const f = s.ph === 'in' || s.ph === 'go' ? 0.35 + 0.47 * ease(Math.min(1, (now - s.at) / 4000)) : s.ph === 'wait' ? 0.35 : 0.82 - 0.47 * Math.min(1, s.t / s.goal);
+  g.fillStyle = 'rgba(138,184,255,.2)';
+  g.beginPath(); g.arc(x, y, R * f, 0, 7); g.fill();
+  g.lineWidth = 12 * dpr; g.lineCap = 'round';
+  g.strokeStyle = 'rgba(255,255,255,.12)';
+  g.beginPath(); g.arc(x, y, R, 0, 7); g.stroke();
+  const arc = (v, col) => { if (v <= 0) return; g.strokeStyle = col; g.beginPath(); g.arc(x, y, R, -Math.PI / 2, -Math.PI / 2 + Math.min(1, v) * 2 * Math.PI); g.stroke(); };
+  arc(s.t / s.goal, s.t >= s.goal || (s.best && s.t > s.best) ? GOLD : COL.ok);
+  if (s.best && s.best < s.goal) {     // where the best try ended
+    const a = -Math.PI / 2 + s.best / s.goal * 2 * Math.PI;
+    g.strokeStyle = '#fff'; g.lineWidth = 3 * dpr;
+    g.beginPath(); g.moveTo(x + Math.cos(a) * (R - 11 * dpr), y + Math.sin(a) * (R - 11 * dpr)); g.lineTo(x + Math.cos(a) * (R + 11 * dpr), y + Math.sin(a) * (R + 11 * dpr)); g.stroke();
+  }
+}
+function cDrawTune(c, s, now) {
+  const { g, w, h, dpr } = c, N = s.notes, K = N.length, gap = (K > 6 ? 6 : 12) * dpr, mx = 6 * dpr, pw = (w - 2 * mx - gap * (K - 1)) / K;
+  const lo = Math.min(...N) - 1.5, hi = Math.max(...N) + 1.5, u = h / (hi - lo), Y = m => h - (m - lo) * u, ph = Math.min(26 * dpr, u * 0.9), X = i => mx + i * (pw + gap);
+  let cur = -1;
+  g.lineWidth = 3 * dpr; g.lineCap = g.lineJoin = 'round'; g.strokeStyle = 'rgba(255,255,255,.13)';
+  g.beginPath(); N.forEach((m, i) => g.lineTo(X(i) + pw / 2, Y(m))); g.stroke();
+  if (s.ph === 'play' && C.song) { const t = $('#cAudio').currentTime; C.song.at.forEach((a, i) => { if (t >= a - 0.02) cur = i; }); }
+  for (let i = 0; i < K; i++) {
+    const x = X(i), y = Y(N[i]), box = (yy, hh) => kRR(g, x, yy - hh / 2, pw, hh, hh / 2);
+    if (s.ph === 'play') {
+      if (i === cur) cGlow(g, 'rgba(255,255,255,.8)', 22 * dpr);
+      g.fillStyle = i === cur ? '#fff' : i < cur ? '#8b93a3' : '#2c3546';
+      box(y, i === cur ? ph * 1.25 : ph); g.fill();
+      cGlow(g, 'transparent', 0);
+    } else if (s.ph === 'end') {
+      const d = s.dev[i], ok = d != null && Math.abs(d) <= NEAR;
+      g.lineWidth = 2 * dpr; g.strokeStyle = 'rgba(255,255,255,.4)'; g.fillStyle = '#0c1526';
+      box(y, ph); g.fill(); g.stroke();
+      if (d == null) continue;
+      g.fillStyle = Math.abs(d) <= IN ? COL.ok : d < 0 ? COL.lo : COL.hi;
+      box(y - Math.max(-120, Math.min(120, d)) / 100 * u * (ok ? 1 : 0.8), ph); g.fill();
+    } else {
+      const now2 = s.ph === 'sing' && i === s.at, got = s.got ? Math.min(1, s.got[i] / 200) : 0;
+      g.fillStyle = '#182236';
+      box(y, ph); g.fill();
+      if (got > 0) { g.save(); box(y, ph); g.clip(); g.fillStyle = COL.ok; g.fillRect(x, y - ph, pw * got, ph * 2); g.restore(); }
+      g.lineWidth = (now2 ? 3 : 2) * dpr; g.strokeStyle = now2 ? 'rgba(255,255,255,' + (0.75 + 0.25 * Math.sin(now / 180)) + ')' : 'rgba(255,255,255,.4)';
+      box(y, ph); g.stroke();
+    }
+  }
+  if (s.ph !== 'sing' || !s.tr) return;
+  const px = q => { const i = Math.min(K - 1, Math.floor(q)), f = q - i; return X(i) + Math.min(1, f) * pw; };
+  g.lineWidth = 5 * dpr; g.lineCap = 'round'; g.lineJoin = 'round';
+  let pr = null;
+  for (const p of s.tr) {
+    if (!p) { pr = null; continue; }
+    const q = [px(p[0]), Math.max(8 * dpr, Math.min(h - 8 * dpr, Y(p[1])))];
+    if (pr) { g.strokeStyle = p[2]; g.beginPath(); g.moveTo(pr[0], pr[1]); g.lineTo(q[0], q[1]); g.stroke(); }
+    pr = q;
+  }
+  if (s.m != null && pr) { const col = colOf(s.m, N[s.at]); cGlow(g, col, 18 * dpr); g.fillStyle = col; g.beginPath(); g.arc(pr[0], pr[1], 10 * dpr, 0, 7); g.fill(); cGlow(g, 'transparent', 0); }
+}
+function cDrawLong(c, s, now) {
+  const { g, w, h, dpr } = c, y0 = h / 2, u = h / 3.4, bh = u * IN / 100, X = t => 8 * dpr + Math.min(1, t / HOLD_S) * (w - 16 * dpr), Y = cts => Math.max(10 * dpr, Math.min(h - 10 * dpr, y0 - cts / 100 * u));
+  const lit = s.ph === 'play' ? 0.3 + 0.12 * Math.sin(now / 160) : 0.16;
+  g.fillStyle = s.ph === 'play' ? 'rgba(255,255,255,' + lit + ')' : 'rgba(67,227,154,' + lit + ')';
+  kRR(g, 0, y0 - bh, w, bh * 2, 12 * dpr); g.fill();
+  if (s.tell === 'end' || s.tell === 'start') { g.fillStyle = 'rgba(138,184,255,.2)'; const a = s.tell === 'end' ? s.t - 1.4 : 0, b = s.tell === 'end' ? s.t : 0.8; g.fillRect(X(a), 0, X(b) - X(a), h); }
+  g.fillStyle = 'rgba(255,255,255,.35)';
+  for (let i = 0; i <= HOLD_S; i++) g.fillRect(X(i) - dpr, h - 10 * dpr, 2 * dpr, 10 * dpr);
+  g.lineWidth = 6 * dpr; g.lineCap = 'round'; g.lineJoin = 'round';
+  let pr = null;
+  const col = v => Math.abs(v) <= IN ? COL.ok : v < 0 ? COL.lo : COL.hi;
+  for (const p of s.p) {
+    const q = [X(p[0]), Y(p[1])];
+    if (pr) { g.strokeStyle = col(p[1]); g.beginPath(); g.moveTo(pr[0], pr[1]); g.lineTo(q[0], q[1]); g.stroke(); }
+    pr = q;
+  }
+  if (s.ph === 'sing' && pr) { const v = s.p[s.p.length - 1][1]; cGlow(g, col(v), 20 * dpr); g.fillStyle = col(v); g.beginPath(); g.arc(pr[0], pr[1], 11 * dpr, 0, 7); g.fill(); cGlow(g, 'transparent', 0); }
+}
+function cDrawHeld(c, s) {     // each long note: how much of it was on the note
+  const { g, w, h, dpr } = c, n = s.got.length, bh = 26 * dpr, gap = 22 * dpr, y0 = (h - n * bh - (n - 1) * gap) / 2;
+  s.got.forEach((v, i) => {
+    const y = y0 + i * (bh + gap);
+    g.fillStyle = 'rgba(255,255,255,.13)'; kRR(g, 0, y, w, bh, bh / 2); g.fill();
+    if (v > 0.3) { g.fillStyle = COL.ok; kRR(g, 0, y, Math.max(bh, w * v / HOLD_S), bh, bh / 2); g.fill(); }
+  });
+}
+function cDrawStairs(c, o) {     // {done, goal, old}
+  const { g, w, h, dpr } = c, gap = 5 * dpr, bw = (w - gap * (STAIRS - 1)) / STAIRS, top = 26 * dpr;
+  for (let i = 1; i <= STAIRS; i++) {
+    const x = (i - 1) * (bw + gap), bh = (h - top) * (0.12 + 0.88 * i / STAIRS), y = h - bh, r = Math.min(7 * dpr, bw / 3);
+    kRR(g, x, y, bw, bh, r);
+    if (i <= o.done) { g.fillStyle = COL.ok; g.fill(); }
+    else if (i <= (o.soft || 0)) { g.fillStyle = 'rgba(67,227,154,.42)'; g.fill(); }
+    else { g.fillStyle = 'rgba(255,255,255,.1)'; g.fill(); }
+    if (i === o.goal) {
+      g.lineWidth = 2.5 * dpr; g.strokeStyle = '#fff'; kRR(g, x + dpr, y + dpr, bw - 2 * dpr, bh - 2 * dpr, r); g.stroke();
+      g.fillStyle = '#fff'; g.beginPath(); g.moveTo(x + bw / 2 - 7 * dpr, y - 19 * dpr); g.lineTo(x + bw / 2 + 7 * dpr, y - 19 * dpr); g.lineTo(x + bw / 2, y - 8 * dpr); g.fill();
+    }
+  }
+}
+
+/* home */
+function cSpark(vals) {     // last ten practice days, today's dot in colour
+  const v = vals.slice(-10);
+  if (v.length < 3) return '';
+  const lo = Math.min(...v), hi = Math.max(...v), X = i => 5 + i * 54 / (v.length - 1), Y = q => hi === lo ? 14 : 23 - (q - lo) / (hi - lo) * 18;
+  return '<svg class="cspark" viewBox="0 0 64 28" aria-hidden="true"><polyline points="' + v.map((q, i) => X(i).toFixed(1) + ',' + Y(q).toFixed(1)).join(' ') + '"/><circle cx="' + X(v.length - 1).toFixed(1) + '" cy="' + Y(v[v.length - 1]).toFixed(1) + '" r="4.5"/></svg>';
+}
+function cHome() {
+  const t = cToday(), mer = cBest('mer'), old = cBest('mer', true), done = cDone(t);
+  const goal = Math.min(STAIRS, mer + 1), first = !mer;
+  $('#cBas').textContent = done && t.mer ? 'Bugün ' + t.mer + '. basamak' : done ? 'Bugün çalıştın' : first ? 'Sesini aç' : mer >= STAIRS ? 'Merdivenin tepesi' : 'Bugün ' + goal + '. basamak';
+  $('#cAlt').textContent = done ? (t.mer > old && old ? 'Yeni tepen. Sesin açık, şimdi söyle.' : 'Sesin açık, şimdi söyle.') : first ? '5 dakika sürer. Kulaklık gerekmez.' : mer >= STAIRS ? 'Bir daha çık, sesin açılsın.' : 'En iyin ' + mer + '. basamak. Bir üstüne çık.';
+  $('#cGo').textContent = done ? 'Şimdi söyle' : 'Başla';
+  $('#cGo').onclick = () => { if (done) { showView('sing'); startMic(); } else cStart(['nefes', 'mer', 'uzun']); };
+  $('#cGo2').hidden = !done;
+  C.hero = done ? { done: t.mer || 0, soft: mer, goal: 0 } : { done: 0, soft: mer, goal: goal };
+  const col = k => C.days.filter(d => d[k]).map(d => d[k]), n = cBest('nefes'), u = cBest('uzun');
+  const row = (k, name, sub, val, unit) => '<button class="crow" data-k="' + k + '"><span class="cplayi" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span><span class="cname"><b>' + name + '</b>' + (val ? '' : '<span>' + sub + '</span>') + '</span>' + cSpark(col(k)) + (val ? '<span class="cval"><b>' + val + '</b><span>' + unit + '</span></span>' : '') + '</button>';
+  $('#cRows').innerHTML = row('nefes', 'Nefes', 'Tek nefeste kaç saniye?', n ? Math.floor(n) : '', 'saniye') + row('mer', 'Merdiven', 'Çaldığımı aynen söyle', mer || '', 'basamak') + row('uzun', 'Uzun ses', 'Tek sesi kaydırmadan tut', u ? Math.round(u) : '', 'sn yerinde');
+  const wk = (d => { d.setDate(d.getDate() - (d.getDay() + 6) % 7); return dayKey(d.getTime()); })(new Date(Date.now() - 4 * 36e5)), nd = C.days.filter(d => d.id >= wk).length;
+  $('#cHafta').textContent = nd ? 'Bu hafta ' + nd + ' gün çalıştın.' : '';
+  cHero();
+}
+function cHero() { const c = cvx($('#cMer')); if (!c || !C.hero) return; c.g.clearRect(0, 0, c.w, c.h); cDrawStairs(c, C.hero); }
+
+
 /* ---------- events ---------- */
 $('#micBig').onclick = () => startMic();
 $('#micState').onclick = () => { if (S.rec) return; if (S.stream) stopMic(); else startMic(); };
@@ -2910,6 +3856,7 @@ $('#bkList').onclick = async e => {
   const b = e.target.closest('.pick');
   if (b) useBacking(b.dataset.id);
 };
+$('#tCalis').onclick = () => showView('calis');
 $('#tSing').onclick = () => showView('sing');
 $('#tKar').onclick = () => showView('kar');
 $('#tTakes').onclick = () => showView('takes');
@@ -2928,9 +3875,9 @@ $('#dTitle').addEventListener('change', async e => {
   renderTakes();
 });
 $('#dTitle').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.blur(); });
-$('#dPlay').onclick = () => { const a = $('#dAudio'); if (a.paused) dStart(false); else a.pause(); };
+$('#dPlay').onclick = () => { const a = $('#dAudio'); S.dStop = 0; momNow(-1); if (a.paused) dStart(false); else a.pause(); };
 $('#dAudio').addEventListener('play', () => { $('#dPlay').textContent = '❚❚'; if (!dRaf) dRaf = requestAnimationFrame(dLoop); });
-$('#dAudio').addEventListener('pause', () => { $('#dPlay').textContent = '▶'; audioMode(false); drawDetail(); });
+$('#dAudio').addEventListener('pause', () => { $('#dPlay').textContent = '▶'; momNow(-1); audioMode(false); drawDetail(); });
 $('#dAudio').addEventListener('loadedmetadata', drawDetail);
 $('#dAudio').addEventListener('seeked', drawDetail);
 function overSeek(e) {
@@ -2944,6 +3891,20 @@ $('#dRoll').addEventListener('pointerdown', e => {
   const t0 = Math.max(0, Math.min(cur - W * 0.3, Math.max(0, dur - W)));
   seekTo(t0 + ((e.clientX - r.left) / r.width) * W, false);
 });
+$('#dMom').onclick = e => {
+  const b = e.target.closest('.mom');
+  if (!b) return;
+  if (b.dataset.go) { const k = b.dataset.go; showView('calis'); cStart(k === 'hepsi' ? ['nefes', 'mer', 'uzun'] : [k]); return; }
+  const i = +b.dataset.i, q = S.dMom[i];
+  if (!q) return;
+  if (S.dNow === i) { $('#dAudio').pause(); return; }
+  seekTo(Math.max(0, q.t - 1), true, q.t1 + 0.8);
+  momNow(i);
+};
+function momNow(i) {      // the row that is being played shows it, a second tap stops it
+  S.dNow = i;
+  document.querySelectorAll('#dMom .mom[data-i]').forEach((b, k) => { b.classList.toggle('on', k === i); b.querySelector('path').setAttribute('d', k === i ? 'M7 5h4v14H7zM13 5h4v14h-4z' : 'M8 5v14l11-7z'); });
+}
 $('#dNotes').onclick = e => { const b = e.target.closest('.jump'); if (b) seekTo(Math.max(0, +b.dataset.t - 1), true); };
 $('#dShare').onclick = () => { if (S.cur) shareBlob(S.cur.blob, S.cur); };
 $('#dDel').onclick = async () => {
@@ -2958,8 +3919,13 @@ $('#dDel').onclick = async () => {
   toast('Silindi.');
 };
 
+$('#cGo2').onclick = () => cStart(['nefes', 'mer', 'uzun']);
+$('#cRows').onclick = e => { const b = e.target.closest('.crow'); if (b) cStart([b.dataset.k]); };
+$('#cX').onclick = () => cBreak(QUIT);
+
 /* ---------- start ---------- */
-for (const id of ['#roll', '#dRoll', '#dOver', '#kRoll']) RO.observe($(id));
+for (const id of ['#roll', '#dRoll', '#dOver', '#kRoll', '#cRoll', '#cMer']) RO.observe($(id));
+$('#cMer')._draw = cHero;
 renderSongs();
 $('#optSync').checked = LS.get('sync', true);
 $('#optMix').checked = LS.get('mix', false);
@@ -2975,11 +3941,18 @@ if (KAR_ON) {
   kLoadUsers().then(kCheckHash);
 } else {
   $('#tKar').style.display = 'none';
-  $('.tabs').style.gridTemplateColumns = '1fr 1fr';
+  $('.tabs').style.gridTemplateColumns = '1fr 1fr 1fr';
   const karLink = () => { if (!/[#&?]k=/.test(location.hash)) return; try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} showView('sing'); toast('Karaoke şimdilik kapalı. Kaydını Söyle sekmesinden alabilirsin.', 5000); };
   window.addEventListener('hashchange', karLink);
   karLink();
 }
+// Opens on today's practice until it is done, then on Söyle. A link can ask for a view: #calis, #soyle, #kayitlar.
+function hashView() { const h = location.hash; return /^#calis/.test(h) ? 'calis' : /^#kayit/.test(h) ? 'takes' : /^#soyle/.test(h) ? 'sing' : null; }
+window.addEventListener('hashchange', () => { const v = hashView(); if (v && !S.rec) showView(v); });
+showView(hashView() || (LS.get('calisGun', '') === cDay() ? 'sing' : 'calis'));
+const cShow = () => { $('#cEv').classList.remove('bekle'); if (!C.on) cHome(); };
+cLoad().then(cShow);
+setTimeout(cShow, 1500);     // the screen must not wait for a store that does not answer
 }
 
 </script>

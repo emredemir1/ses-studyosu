@@ -1,12 +1,15 @@
 # Ses Stüdyosu
 
-Telefonda söylerken hangi notada olduğunu canlı gösteren (Do, Re, Mi…), sesini kaydeden ve aynı anda karaoke altyapısı çalan küçük bir web uygulaması.
+Günde beş dakikalık ses çalışması yaptıran, söylerken hangi notada olduğunu canlı gösteren (Do, Re, Mi…) ve sesini kaydedip sonucu sade sözlerle anlatan küçük bir web uygulaması. Üç ekran: Çalış, Söyle, Kayıtlar.
 
+- **Çalış:** üç kısa çalışma. *Nefes:* tek nefeste kaç saniye “sss”. *Merdiven:* uygulama beş notalık kısa bir melodi çalar, sen aynısını söylersin; her basamak yarım ses yukarıda, iki kez kaçırınca biter. *Uzun ses:* duyduğun sesi 8 saniye kaydırmadan tutarsın. Günün bütün çalışması bitene kadar uygulama bu ekranla açılır, sonra Söyle ile.
 - **Canlı nota:** mikrofonla nota adı, sent sapması, hedef notaya göre alçak/yüksek göstergesi ve son 8 saniyenin nota izi.
 - **Kayıt:** kayıtlar tarihli olarak tarayıcının kendi deposunda (IndexedDB) saklanır; paylaş ile Dosyalar'a kaydedilebilir. Kayıt sürerken 15 saniyede bir ve uygulama arka plana geçince ara yedek alınır; telefon uygulamayı kapatırsa o ana kadarki ses "yarım kalmış" etiketiyle durur, notaları bir sonraki açılışta çıkarılır.
-- **Analiz:** her kayıt için tam nota oranı (±20 sent), ortalama sapma, ses aralığı, başı/ortası/sonu ve nota nota sapma. Telefondaki bir ses dosyası da analiz edilebilir.
-- **Kendi altyapın:** Söyle sekmesinde ses/video dosyası ya da herkese açık bir YouTube linki çalarken söyleyebilirsin.
+- **Kayıt sonucu:** “10 notanın 6'sı tam yerinde”, bir cümlelik yorum, dinlemeye değer en çok üç yer ve bir temiz yer (dokununca oradan çalar), son olarak işe yarayacak çalışma. Tam nota oranı (±20 sent), ortalama sapma, ses aralığı, başı/ortası/sonu ve nota nota sapma “Ayrıntı”nın altındadır. Telefondaki bir ses dosyası da analiz edilebilir.
+- **Müzikle söyle:** Söyle sekmesinde ses/video dosyası ya da herkese açık bir YouTube linki çalarken söyleyebilirsin.
 - **Karaoke sekmesi (şimdilik kapalı):** hazır şarkılar uygulamanın içinde çalınır (piyano, bas, istenirse melodi sesi; hepsi tarayıcıda üretilir, ses dosyası yok). Söylerken o an söylenmesi gereken nota büyük yazılır, kayan çubuklar sıradaki notaları, renkli çizgi senin sesini gösterir. Şarkı sonunda kaç notanın doğru olduğu, satır satır sonuç ve kısa bir öneri çıkar; istersen kaydın Kayıtlar'a eklenir. Ton düğmeleriyle şarkı sesine göre alçaltılıp yükseltilebilir.
+
+**Çalış nasıl dinliyor:** çalan ve dinleyen kısımlar hiç üst üste gelmez. iPhone'da mikrofon açıkken sayfanın sesi kısıldığı için melodi mikrofon kapalıyken çalınır, sonra mikrofon açılır; bu yüzden kulaklık gerekmez. Melodiler tarayıcıda üretilen kısa WAV'lardır. Puanlama zamana bakmaz: söylenen notalar sırayla eşleştirilir (`match`, `src/dsp.js`), bir oktav aşağıdan ya da yukarıdan söylemek sayılır, 50 sente kadar kayma basamağı geçirir. Sonuçlar ayrı bir depoda durur (IndexedDB `ses-studyosu-calis`, günde bir belge), ses kaydı alınmaz; kayıtların deposuna dokunulmaz. Doğrudan açmak için: `#calis`, `#soyle`, `#kayitlar`.
 
 **Kayıt dinlet:** telefondaki bir ses kaydı mikrofon kullanılmadan, dosyanın kendisi çözülerek dinletilir (Söyle'de çubukların üstündeki düğme ya da Kayıtlar'daki düğme). Kayıt analiz edilip Kayıtlar'a eklenir ve kendiliğinden çalar; çalarken o anki nota canlı görünür. Neden mikrofonla değil: iPhone'da Safari mikrofonu açınca sayfadaki bütün sesi telefon görüşmesi seviyesine indiriyor ([WebKit hata 236219](https://bugs.webkit.org/show_bug.cgi?id=236219)). Çalarken `navigator.audioSession.type = 'playback'`, mikrofondan önce `'auto'` yapılır. Aynı dosya ikinci kez seçilirse yeni kayıt eklenmez, listedeki açılır.
 
@@ -18,6 +21,6 @@ Telefonda söylerken hangi notada olduğunu canlı gösteren (Do, Re, Mi…), se
 
 Hazır şarkılar yalnızca telifsiz eserlerdir (geleneksel ya da süresi dolmuş). Şarkı verisi `src/kar.js` içindeki `SONGS` listesindedir: vuruş/nota listesi (`mel`), akorlar (`chords`), giriş, ara ve bitiş (`intro`, `inter`, `outro`) ve heceleri `·` ile ayrılmış sözler (`verses`).
 
-Uygulama tek dosyadır: `index.html`. Kaynak `src/` klasöründe; `python3 src/build.py` ile `index.html` yeniden üretilir.
+Uygulama tek dosyadır: `index.html`. Kaynak `src/` klasöründe (`app.js` ana kod, `calis.js` Çalış ekranı, `dsp.js` nota bulma ve puanlama, `template.html` ekranlar); `python3 src/build.py` ile `index.html` yeniden üretilir.
 
 Hiçbir ses kaydı sunucuya gönderilmez; her şey telefonda kalır.
