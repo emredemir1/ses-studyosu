@@ -58,8 +58,8 @@ let dv = nudged(), tried = '';
 const key = () => S.id + '|' + S.y;
 function place() {
   const sv = store.get('kar.kayma', {})[key()];
-  S.placed = true; S.r = S.r0; Nota.tone(S, S.k0);
-  if (sv && sv.o.length === S.secs.length && !(S.v > sv.v && S.o != null)) { S.r = sv.r || S.r0; Nota.tone(S, sv.k || 0); S.secs.forEach((q, i) => { q.o = sv.o[i]; }); }
+  S.placed = true; S.tempo = false; S.r = S.r0; Nota.tone(S, S.k0);
+  if (sv && sv.o.length === S.secs.length && !(S.v > sv.v && S.o != null)) { S.r = sv.r || S.r0; S.tempo = !!sv.t; Nota.tone(S, sv.k || 0); S.secs.forEach((q, i) => { q.o = sv.o[i]; }); }
   else if (S.o != null) for (const q of S.secs) q.o = S.o;
   else {
     // kulaklık denemesinde aynı videoyla söylenen dizeler varsa yer oradan bulunur
@@ -78,7 +78,7 @@ function frames(sg) {
 }
 function savePlace() {
   if (!S.placed) return;
-  const a = store.get('kar.kayma', {}); a[key()] = { v: S.v, at: Date.now(), o: S.secs.map(q => +q.o.toFixed(3)), r: +S.r.toFixed(5), k: S.k }; store.set('kar.kayma', a);
+  const a = store.get('kar.kayma', {}); a[key()] = { v: S.v, at: Date.now(), o: S.secs.map(q => +q.o.toFixed(3)), r: +S.r.toFixed(5), k: S.k, t: S.tempo }; store.set('kar.kayma', a);
 }
 // at, end: notanın ekrandaki yeri. sa, sz: o notayı söyleyen sesin geldiği an
 const at = n => S.secs[n.q].o + n.s * S.r + dv, end = n => S.secs[n.q].o + n.e * S.r + dv;
@@ -129,7 +129,7 @@ async function begin(part) {
   if (part) { run.from = from; run.to = end(S.notes[S.secs[part.b].b - 1]) + 1; }
   openVideo(from);
 }
-function track() { run.L = lag(); run.F = Nota.follower(S, run.L, S.placed); run.F.fixed = !!run.part; run.res = {}; run.j = -1; run.intro = []; run.known = S.placed; run.bleed = false; }
+function track() { run.L = lag(); run.F = Nota.follower(S, run.L, S.placed, S.tempo); run.F.fixed = !!run.part; run.res = {}; run.j = -1; run.intro = []; run.known = S.placed; run.bleed = false; }
 /* mikrofondan gelen her 20 ms */
 function hear(tc, m, sm, rms) {
   if (!run || !run.on || !clk.ok()) return;
@@ -138,7 +138,7 @@ function hear(tc, m, sm, rms) {
   // söz başlamadan mikrofona gelen ses: kulaklık yoksa burada müzik duyulur
   const quiet = run.known ? tv < at(S.notes[0]) - 1.2 : tv < F.t0 + 7;
   if (quiet && !run.part) {
-    run.intro.push([m != null, rms]);
+    run.intro.push([m != null && rms > 0.004, rms]);
     if (run.intro.length % 25 === 0 && run.intro.length >= 100) {
       const v = run.intro.filter(p => p[0]).length / run.intro.length, r = run.intro.map(p => p[1]).sort((a, b) => a - b);
       run.bleed = v > 0.4; if (run.bleed) warn('Mikrofon müziği duyuyor. Kulaklığın takılı ve bağlı mı?');
@@ -150,6 +150,7 @@ function hear(tc, m, sm, rms) {
 function again(tv) { run.j = -1; for (const n of S.notes) if (!(sz(n) + 0.35 <= tv)) delete run.res[n.i]; }
 const inPart = n => !run.part || (n.q >= run.part.a && n.q <= run.part.b);
 function follow(tv) {
+  if (isNaN(run.F.t0)) return; // mikrofondan henüz ses gelmedi
   // müzik mikrofona karışıyorsa ilk ses müziktir, notalar ona oturtulmaz
   if (run.bleed && !run.known && tv < run.F.t0 + 8) return;
   const F = run.F, e = F.step(tv);
@@ -258,10 +259,10 @@ function finish() {
   // az söylendiyse yer henüz doğrulanmamıştır, bütün şarkıda aranır
   if (!F.sure) { const f = Nota.fit(S, x.slice(-3000), -S.secs[S.secs.length - 1].e, 90); S.placed = sure(f); if (S.placed) for (const q of S.secs) q.o = f.o - run.L; }
   if (S.placed) {
-    if (!run.part) F.settle();
+    if (!run.part && F.settle() >= 4) S.tempo = true;
     savePlace();
-    run.res = {};
-    for (const n of S.notes) if (!n.g && sa(n) >= F.t0 - 0.1 && sz(n) < last && inPart(n)) run.res[n.i] = Nota.judge(n, x, S.secs[n.q].o + run.L, S.r);
+    run.res = {}; run.own = S.secs.map(F.own);
+    for (const n of S.notes) if (!n.g && sa(n) >= F.t0 - 0.1 && sz(n) < last && inPart(n)) run.res[n.i] = Nota.judge(n, x, S.secs[n.q].o + run.L + run.own[n.q], S.r);
   }
   try { lock && lock.release(); } catch (e) {}
   if (tap) { tap.stop(); tap = null; } Mic.close(); session('playback');
@@ -286,13 +287,14 @@ function report() {
   for (const g of groups()) {
     const ns = S.notes.filter(m => m.q >= g.a && m.q <= g.b && !m.g); if (!ns.length || !S.placed) continue;
     const dn = ns.filter(m => R[m.i]), li = document.createElement('li'), bt = document.createElement('button'), t = document.createElement('span'), s = document.createElement('small'), k = dn.filter(m => R[m.i].k === 'ok').length;
-    t.textContent = g.t; s.textContent = dn.length ? dn.length + ' notadan ' + (k ? ek(k) : 'hiçbiri') + ' yerinde' : 'Bu sefer söylenmedi'; bt.append(t, s);
+    const w = S.secs.slice(g.a, g.b + 1).map(q => run.own ? run.own[q.i] : 0).reduce((m, v) => Math.abs(v) > Math.abs(m) ? v : m, 0);
+    t.textContent = g.t; s.textContent = dn.length ? dn.length + ' notadan ' + (k ? ek(k) : 'hiçbiri') + ' yerinde' + (w <= -0.3 ? ', erken girdin' : w >= 0.3 ? ', geç girdin' : '') : 'Bu sefer söylenmedi'; bt.append(t, s);
     if (dn.length) { const sr = document.createElement('div'); sr.className = 'serit'; for (const m of ns) { const i = document.createElement('i'); if (R[m.i]) i.className = R[m.i].k; sr.append(i); } bt.append(sr); }
     bt.onclick = () => begin(g); li.append(bt); $('#rBol').append(li);
   }
   $('#rBolBas').hidden = !$('#rBol').children.length;
   $('#yine').textContent = run.part ? 'Bir daha' : 'Baştan söyle'; $('#tum').hidden = !run.part;
-  const sg = segs(run.F.sung), o = { v: 1, s: S.id, sv: S.v, y: S.y, d: yt && yt.getDuration ? Math.round(yt.getDuration() || 0) : 0, p: run.part ? [run.part.a, run.part.b] : 0, o: S.placed ? S.secs.map(q => +q.o.toFixed(2)) : 0, h: +S.r.toFixed(5), k: S.k, r: [ok, near, n], g: S.notes.map(m => R[m.i] ? ({ ok: 'o', near: 'y', miss: 'x', off: '-' })[R[m.i].k] : '.').join(''), l: +run.L.toFixed(3), dv: dv, m: mode, b: run.bleed ? 1 : 0, ga: +run.gate.toFixed(4), hp: HP, ua: navigator.userAgent.replace(/^Mozilla\/5\.0 /, '') };
+  const sg = segs(run.F.sung), o = { v: 1, s: S.id, sv: S.v, y: S.y, d: yt && yt.getDuration ? Math.round(yt.getDuration() || 0) : 0, p: run.part ? [run.part.a, run.part.b] : 0, o: S.placed ? S.secs.map(q => +q.o.toFixed(2)) : 0, h: +S.r.toFixed(5), k: S.k, w: run.own ? run.own.map(v => +v.toFixed(2)) : 0, r: [ok, near, n], g: S.notes.map(m => R[m.i] ? ({ ok: 'o', near: 'y', miss: 'x', off: '-' })[R[m.i].k] : '.').join(''), l: +run.L.toFixed(3), dv: dv, m: mode, b: run.bleed ? 1 : 0, ga: +run.gate.toFixed(4), hp: HP, ua: navigator.userAgent.replace(/^Mozilla\/5\.0 /, '') };
   $('#metin').hidden = true; $('#metin').value = 'Karaoke sonucu\n' + JSON.stringify(o) + '\n' + packSegs(sg); $('#kopya').textContent = 'Sonucu kopyala';
 }
 /* en iyi ve en çok kaçan bölüm, tek cümle */

@@ -446,7 +446,7 @@ async function tapMic(ctx, stream, on) {
 }
 
 /* Mikrofondan 20 ms'de bir perde: on(ctx zamanı, midi | null, yumuşatılmış midi | null, ses düzeyi) */
-const GATE = 0.004;
+const GATE = 0.0022; // kısık sesle söylerken de duysun; iPhone mikrofonunun kendi gürültüsü bunun beşte biri kadar
 async function pitchTap(ctx, stream, on) {
   const D = window.DSP, sr = ctx.sampleRate, dec = Math.max(1, Math.round(sr / 16000)), srd = sr / dec, W = Math.round(srd * 0.044), hop = Math.round(sr * 0.02);
   const det = D.makeDetector(srd, { minF: 65, maxF: 1100 }), trk = D.makeTracker(), need = W * dec;

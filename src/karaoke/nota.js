@@ -140,6 +140,7 @@ const Nota = (() => {
     }
     return { a: a, b: b };
   }
+  const AHEAD = 40; // hız farkı en çok bu kadar saniye ilerisi için kullanılır, daha ötesi ölçülünce düzelir
   const mid = q => (q.s + q.e) / 2, center = (S, q) => q.o + mid(q) * S.r;
   /* her bölümün ortasını c[i] video saniyesine koyar, hız oranını r yapar */
   function lay(S, c, r) { S.r = r; S.secs.forEach((q, i) => { q.o = c[i] - mid(q) * r; }); }
@@ -147,11 +148,12 @@ const Nota = (() => {
   /* ---- söyleyeni izleme ----
      Notaların videodaki yerini (sec.o) söylerken bulur ve düzeltir. lag: sesin mikrofondan ekrana gecikmesi.
      placed doğruysa yer önceden bilinir. Değilse ilk ses ilk notaya oturtulur, sonra ezgiyle doğrulanır.
+     tempo doğruysa videonun hızı da önceki bir söyleyişten bilinir, kolay kolay değiştirilmez.
      fixed: yer aranmaz, yalnız ince ayar yapılır (tek bölüm çalışırken).
      step(tv) bir şey değişince { t: 'ilk' | 'oturdu' | 'kaydi', since: s } döner. */
-  function follower(S, lag, placed) {
+  function follower(S, lag, placed, tempo) {
     const x = [], all = S.secs.length - 1, len = S.secs[all].e, F = { sung: x, placed: placed, sure: placed, t0: NaN, lag: lag };
-    let on = NaN, skip = -1e9, tryT = -1e9, doneQ = -1, lam = placed ? 900 : 36, base = null, pts = [];
+    let on = NaN, skip = -1e9, tryT = -1e9, doneQ = -1, lam = tempo ? 2500 : 400, base = null, pts = [];
     // yer yeniden bulununca ölçümler buradan başlar
     const rebase = (s, w) => { base = { c: S.secs.map(q => center(S, q)), r: S.r }; pts = [{ s: s, d: 0, w: w }]; };
     const lock = (o, tv) => { put(o - lag); F.sure = true; rebase((tv - o) / S.r, 0.5); };
@@ -165,13 +167,22 @@ const Nota = (() => {
       if (isNaN(F.t0)) F.t0 = tv;
       x.push([tv, m]); return false;
     };
-    /* söyleme bitince: ölçülen bölüm kendi yerine, ölçülemeyen ortak gidişe göre oturur */
+    /* söyleme bitince: ölçülen bölümlerin ortak gidişi bütün bölümlere uygulanır. Bir dizeye erken ya da geç girmek
+       notaların yerini değiştirmez, o own() ile puanda bağışlanır. Ölçülen bölüm sayısını döner. */
     F.settle = () => {
+      let k = 0;
       for (let n = 0; n < 2; n++) {
-        const p = S.secs.map(q => ({ s: mid(q), d: F.local(q, 1.5), w: 1 })), g = p.filter(z => !isNaN(z.d)); if (g.length < 2) return;
-        const t = trend(g, 36);
-        lay(S, S.secs.map((q, i) => { const l = t.a + t.b * mid(q), e = isNaN(p[i].d) ? 0 : p[i].d - l; return center(S, q) + l + (Math.abs(e) > 0.25 ? e : e / 2); }), S.r + t.b);
+        const p = S.secs.map(q => ({ s: mid(q), d: F.local(q), w: 1 })).filter(z => !isNaN(z.d)); k = p.length; if (k < 2) return k;
+        p.push({ s: p.reduce((v, z) => v + z.s, 0) / k, d: 0, w: 1 }); // eldeki yer de bir ölçüm sayılır
+        const t = trend(p, lam), far = Math.max(...p.map(z => z.s)) + AHEAD;
+        lay(S, S.secs.map(q => center(S, q) + t.a + t.b * Math.min(mid(q), far)), S.r + t.b);
       }
+      return k;
+    };
+    /* o bölüme ne kadar erken (-) ya da geç (+) girildi, sn. Belli değilse 0 */
+    F.own = q => {
+      const c = q.o + lag, w = cut(c + q.s * S.r - 1.2, c + q.e * S.r + 1.2), f = fit(S, w, c - 1, c + 1, q.i, q.i);
+      return f && f.n >= 1.5 && f.q >= 0.45 && f.q - scoreAt(raster(S, 0.06, q.i, q.i), thin(w, 0.06), c, S.r) >= 0.1 ? f.o - c : 0;
     };
     /* bir bölümün kendi söylenişine göre kayması */
     F.local = (q, w) => {
@@ -207,8 +218,10 @@ const Nota = (() => {
         const k = c < 0.3 && F.sure ? findTone(S, w, raw) : null;
         if (k && k.sure && k.q >= 0.6 && k.q - c >= 0.45) { tone(S, S.k + k.k); return { t: 'ton', since: tv - 20 }; }
         const f = c >= 0.3 ? null : fit(S, w, F.sure ? tv - 20 - len * S.r : Math.min(-10, tv - 20 - len * S.r), F.sure ? tv : 90, 0, all, raw);
-        if (f && Math.abs(f.o - raw) > 0.7 && ((f.q >= 0.5 && c <= 0) || (f.q >= 0.62 && f.q - c >= 0.3 && f.n >= 8))) {
-          const d = f.o - raw, s = F.sure; F.sure = true; lam = 36;
+        // yeri bir kez doğrulanmış şarkıda atlama ancak bütün cümle kadar olur (8 vuruşun katı)
+        const u8 = 8 * S.u * S.r, whole = f && (!F.sure || Math.abs((f.o - raw) / u8 - Math.round((f.o - raw) / u8)) * u8 < 0.45);
+        if (whole && Math.abs(f.o - raw) > 0.7 && ((f.q >= 0.5 && c <= 0) || (f.q >= 0.62 && f.q - c >= 0.3 && f.n >= 8))) {
+          const d = f.o - raw, s = F.sure; F.sure = true;
           for (const z of S.secs) if (!s || z.o + z.e * S.r > tv - 20) z.o += d;
           rebase((tv - f.o) / S.r, 0.5);
           return { t: 'kaydi', since: s ? tv - 20 : -1e9 };
@@ -218,7 +231,7 @@ const Nota = (() => {
       for (const z of S.secs) if (z.i > doneQ && z.o + z.e * S.r + lag + 0.6 < tv) {
         doneQ = z.i; const d = F.local(z); if (!base || isNaN(d)) continue;
         pts.push({ s: mid(z), d: center(S, z) + d - base.c[z.i], w: 1 });
-        const t = trend(pts, lam); lay(S, S.secs.map(y => y.i > z.i ? base.c[y.i] + t.a + t.b * mid(y) : center(S, y)), base.r + t.b);
+        const t = trend(pts, lam); lay(S, S.secs.map(y => y.i > z.i ? base.c[y.i] + t.a + t.b * Math.min(mid(y), mid(z) + AHEAD) : center(S, y)), base.r + t.b);
       }
       return null;
     };
