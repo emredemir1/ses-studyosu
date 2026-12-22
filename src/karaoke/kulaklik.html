@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Kulaklık denemesi</title>
+<meta name="description" content="Karaoke için kulaklığın ses kalitesini ve gecikmesini ölçer.">
+<meta name="theme-color" content="#3a0713">
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Figtree:wght@500;700;800&display=swap">
+<style>
+:root{--perde:#3a0713;--koyu:#1c0309;--krem:#fff2e0;--krem2:#f0cfc0;--isik:#ffc14d;--iyi:#5fe3a1;--al:#8fc0ff;--yk:#ff9d6c;--cizgi:rgba(255,242,224,.22);color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%;background:var(--perde)}
+body{margin:0;color:var(--krem);font:500 20px/1.45 Figtree,system-ui,-apple-system,sans-serif;background:var(--perde);min-height:100dvh}
+main{max-width:560px;margin:0 auto;padding:calc(22px + env(safe-area-inset-top)) 20px calc(28px + env(safe-area-inset-bottom));min-height:100dvh;display:flex;flex-direction:column}
+section{flex:1;display:flex;flex-direction:column}
+[hidden]{display:none!important}
+h1{font:800 clamp(38px,11vw,52px)/1.02 "Bricolage Grotesque",Figtree,system-ui,sans-serif;letter-spacing:-.02em;margin:0 0 14px;text-wrap:balance}
+p{margin:0 0 16px}
+.adim{font-weight:800;color:var(--isik);margin:0 0 10px}
+ol{list-style:none;margin:10px 0 24px;padding:0;display:grid;gap:14px}
+ol li{display:grid;grid-template-columns:46px 1fr;align-items:center;gap:14px;font-weight:700;font-size:21px;line-height:1.25}
+ol b{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:var(--isik);color:#2a0a02;font:800 23px "Bricolage Grotesque",sans-serif}
+.alt{margin-top:auto;display:grid;gap:12px;padding-top:18px}
+button{font:800 22px/1.2 Figtree,system-ui,sans-serif;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.ana{min-height:72px;border:0;border-radius:20px;background:var(--isik);color:#2a0a02;padding:12px 20px}
+.ana:active{transform:translateY(2px)}
+.ana:disabled{opacity:.5}
+.sec{min-height:66px;border-radius:18px;border:2px solid var(--krem);background:transparent;padding:10px 18px;text-align:left}
+.sec:active{background:rgba(255,242,224,.14)}
+.az{min-height:52px;border:0;background:transparent;font-size:19px;text-decoration:underline;text-underline-offset:4px;color:var(--krem2)}
+:focus-visible{outline:4px solid var(--al);outline-offset:3px}
+.sahne{position:relative;border-radius:24px;background:var(--koyu);overflow:hidden;margin:6px 0 18px}
+.sahne canvas{display:block;width:100%;height:100%}
+.dalga{height:210px}
+.buyuk{font:800 clamp(56px,19vw,92px)/1 "Bricolage Grotesque",sans-serif;letter-spacing:-.03em;text-align:center;margin:26px 0 8px;min-height:1em}
+.nok{display:flex;justify-content:center;flex-wrap:wrap;gap:10px;margin:14px 0 20px}
+.nok i{width:22px;height:22px;border-radius:50%;border:3px solid var(--krem)}
+.nok i.on{background:var(--iyi);border-color:var(--iyi)}
+.video{position:relative;width:100%;aspect-ratio:16/9;border-radius:18px;overflow:hidden;background:#000;margin-bottom:14px}
+.video iframe,#yt{position:absolute;inset:0;width:100%;height:100%;border:0}
+.nota{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:0 0 8px}
+.nota b{font:800 64px/1 "Bricolage Grotesque",sans-serif;letter-spacing:-.03em}
+.nota span{font-weight:700;text-align:right}
+.iz{height:150px}
+.kart{border-top:2px solid var(--cizgi);padding:16px 0;display:grid;grid-template-columns:1fr auto;gap:4px 14px;align-items:baseline}
+.kart b{font:800 27px/1.15 "Bricolage Grotesque",sans-serif;text-align:right}
+.kart small{grid-column:1/-1;font-size:18px;color:var(--krem2)}
+.kart b.iyi{color:var(--iyi)}.kart b.orta{color:var(--isik)}.kart b.kotu{color:var(--yk)}
+textarea{width:100%;min-height:120px;border-radius:14px;border:2px solid var(--cizgi);background:var(--koyu);color:var(--krem);font:500 16px/1.4 ui-monospace,Menlo,monospace;padding:12px}
+.hata{background:var(--krem);color:#2a0a02;border-radius:16px;padding:14px 16px;font-weight:700;margin:0 0 14px}
+.linkk{display:grid;gap:10px;margin-top:4px}
+input{width:100%;min-height:60px;border-radius:14px;border:2px solid var(--krem);background:var(--koyu);color:var(--krem);font:500 19px Figtree,sans-serif;padding:0 14px}
+</style>
+</head>
+<body>
+<main>
+ <p id="hata" class="hata" role="alert" hidden></p>
+
+ <section id="s0">
+  <h1>Kulaklığını deneyelim</h1>
+  <p>İki dakika sürer. Sonunda karaokenin Bluetooth kulaklığınla nasıl çalışacağını biliyor olacağız.</p>
+  <ol><li><b>1</b>Aynı müziği iki kez dinle</li><li><b>2</b>Vuruşlara el çırp</li><li><b>3</b>Videoyla ilk nakaratın sonuna kadar söyle</li></ol>
+  <div class="alt"><p style="margin:0">Kulaklığını bağla, tak ve sesini her zamanki kadar aç.</p><button id="basla" class="ana">Kulaklığım takılı, başla</button></div>
+ </section>
+
+ <section id="s1" hidden>
+  <p class="adim">1 / 3</p>
+  <h1 id="dBas">Dinle</h1>
+  <p id="dAlt">Önce mikrofon kapalıyken.</p>
+  <div class="sahne dalga"><canvas id="dalga"></canvas></div>
+  <div id="dSoru" class="alt" hidden>
+   <p style="margin:0;font-weight:800">İkincisi birinciye göre nasıldı?</p>
+   <button class="sec" data-k="ayni">Aynıydı</button>
+   <button class="sec" data-k="biraz">Biraz bozuktu</button>
+   <button class="sec" data-k="telefon">Boğuktu, telefon gibi</button>
+   <button class="sec" data-k="yok">Kulaklıktan gelmedi</button>
+   <button id="dTekrar" class="az">İkisini yeniden dinle</button>
+  </div>
+  <div id="dDevam" class="alt" hidden><button id="dSurdur" class="ana">Devam et</button></div>
+ </section>
+
+ <section id="s2" hidden>
+  <p class="adim">2 / 3</p>
+  <h1 id="cBas">Vuruşa el çırp</h1>
+  <p id="cAlt">Kulaklık kulağında, telefon önünde dursun. Önce 4 vuruş dinle, sonra duyduğun her vuruşta el çırp.</p>
+  <div id="cSay" class="buyuk" aria-live="polite"></div>
+  <div id="cNok" class="nok" hidden></div>
+  <div class="alt"><button id="cBasla" class="ana">Hazırım</button><button id="cGec" class="az" hidden>Bu adımı geç</button></div>
+ </section>
+
+ <section id="s3" hidden>
+  <p class="adim">3 / 3</p>
+  <h1>Şimdi söyle</h1>
+  <p id="vAlt">Videoda ▶ düğmesine bas ve ilk nakaratın sonuna kadar birlikte söyle.</p>
+  <div class="video"><div id="yt"></div></div>
+  <div id="vLink" class="linkk" hidden><input id="vIn" type="url" inputmode="url" placeholder="YouTube karaoke linki" autocomplete="off"><button id="vAc" class="sec">Bu videoyu aç</button></div>
+  <div class="nota"><b id="vNota">–</b><span id="vDurum">Video bekleniyor</span></div>
+  <div class="sahne iz"><canvas id="iz"></canvas></div>
+  <div id="vSoru" class="alt" hidden>
+   <p style="margin:0;font-weight:800">Videonun sesi nasıldı?</p>
+   <button class="sec" data-v="net">Net</button>
+   <button class="sec" data-v="kisik">Kısık</button>
+   <button class="sec" data-v="telefon">Boğuk, telefon gibi</button>
+   <button class="sec" data-v="yok">Kulaklıktan gelmedi</button>
+  </div>
+  <div id="vAltlar" class="alt"><button id="vBitir" class="ana" disabled>Bitir</button><button id="vBaska" class="az">Başka bir videoyla söylüyorum</button></div>
+ </section>
+
+ <section id="s4" hidden>
+  <h1 id="rBas"></h1>
+  <p id="rAlt"></p>
+  <div id="rKart"></div>
+  <div class="alt"><button id="rKopya" class="ana">Sonucu kopyala</button><p id="rNot" style="margin:0">Sonra Claude’a dönüp mesaja yapıştır.</p><textarea id="rMetin" readonly aria-label="Sonuç metni" hidden></textarea><button id="rYine" class="az">Baştan dene</button></div>
+ </section>
+</main>
+<script>
+/*DSP*/
+</script>
+<script>
+(function () {
+'use strict';
+/*SES*/
+/*KULAKLIK*/
+})();
+</script>
+</body>
+</html>
