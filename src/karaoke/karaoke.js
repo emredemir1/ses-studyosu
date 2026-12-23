@@ -11,11 +11,13 @@ function ek(n) {
   return n + '’' + (n % 10 ? b[n % 10] : n % 100 ? o[n % 100] : 'ü');
 }
 
-/* ---- şarkılar: linkle gelir, telefonda kalır ---- */
+/* ---- şarkılar: linkle gelir, telefonda kalır. Sıra linkteki sıradır ---- */
 function songs() { return store.get('kar.sarkilar', []); }
 function addSong(k) {
   const s = Nota.parse(k), l = songs(), old = l.find(x => x.i === s.id);
   if (old && old.v > s.v) return Nota.parse(old.k);
+  // yeni sürüm başka bir videoyla geldiyse eski video seçimi unutulur
+  if (old && old.v < s.v && Nota.parse(old.k).ys[0] !== s.ys[0]) { const a = store.get('kar.video', {}); delete a[s.id]; store.set('kar.video', a); }
   store.set('kar.sarkilar', [{ i: s.id, v: s.v, t: s.t, a: s.a, k: k }].concat(l.filter(x => x.i !== s.id)).slice(0, 60));
   return s;
 }
@@ -27,26 +29,38 @@ function groups() {
   for (const x of g) x.t = c[x.n] > 1 ? x.n + ' ' + (k[x.n] = (k[x.n] || 0) + 1) : x.n;
   return g;
 }
+/* linkte tek şarkı varsa o açılır, birkaç şarkı varsa liste */
 function open(k) {
-  try { S = addSong(k); } catch (e) { err('Bu linkteki şarkı okunamadı. Sohbetten linke yeniden dokun.'); S = null; }
-  home();
+  const l = Nota.split(k); let s = null, bad = !l.length;
+  for (const x of l.slice().reverse()) { try { s = addSong(x); } catch (e) { bad = true; } }
+  S = l.length === 1 ? s : null;
+  err(bad ? 'Bu linkteki şarkı okunamadı. Sohbetten linke yeniden dokun.' : ''); home();
 }
+const NASIL = $('#nasil').textContent;
 function home() {
   show('s0');
-  const l = songs().filter(x => !S || x.i !== S.id), ul = $('#liste');
-  $('#sSarki').hidden = !S; $('#sListe').hidden = !!S; $('#sAlt').hidden = !S; $('#bos').hidden = !!(S || l.length);
+  const l = songs(), ul = $('#liste'); ul.innerHTML = '';
+  $('#sSarki').hidden = $('#sAlt').hidden = !S; $('#sListe').hidden = ul.hidden = !!S; $('#bos').hidden = !!l.length; $('#sec').hidden = !l.length;
+  $('#sarkilar').hidden = l.length < 2;
   if (S) {
-    const kv = store.get('kar.video', {}); if (kv[S.id]) S.y = kv[S.id];
-    $('#ad').textContent = S.t; $('#kim').textContent = S.a; document.title = S.t + ' · Karaoke';
+    setVideo(store.get('kar.video', {})[S.id] || S.ys[0] || '');
+    $('#ad').textContent = S.t; $('#kim').textContent = S.a; $('#nasil').textContent = S.d || NASIL; document.title = S.t + ' · Karaoke';
     $('#kulNot').hidden = !!(HP || S.mic); if (!HP && S.mic) { mode = S.mic; dv = nudged(); } $('#kulLink').href = 'kulaklik.html' + (S.y ? '#v=' + S.y : '');
-    place(); $('#calis').hidden = !(S.placed && groups().some(g => g.n === 'Nakarat'));
+    place(); $('#calis').hidden = !groups().some(practice);
+    return;
   }
-  ul.innerHTML = '';
+  document.title = 'Karaoke';
   for (const x of l) {
     const li = document.createElement('li'), b = document.createElement('button'), t = document.createElement('span'), a = document.createElement('small');
-    t.textContent = x.t; a.textContent = x.a; b.append(t, a); b.onclick = () => open(x.k); li.append(b); ul.append(li);
+    t.textContent = x.t; a.textContent = x.a; b.append(t, a); li.append(b); ul.append(li);
+    b.onclick = () => { S = Nota.parse(x.k); err(''); history.pushState({ s: x.i }, ''); home(); };
   }
 }
+/* yeri bilinen bir nakarat tek başına çalışılabilir */
+const practice = g => g.n === 'Nakarat' && !isNaN(S.secs[g.a].o);
+/* listeye dönüş: telefonun geri hareketi de aynı yolu izler */
+function toList() { if (history.state && history.state.s) history.back(); else { S = null; home(); } }
+window.addEventListener('popstate', e => { stop(); const x = e.state && songs().find(z => z.i === e.state.s); S = x ? Nota.parse(x.k) : null; home(); });
 
 /* ---- notaların videodaki yeri ----
    sec.o: şarkının 0'ı videoda hangi saniyede duyuluyor (bölüm bölüm). S.r: videonun hızı, S.k: tonu (notalara göre).
@@ -58,15 +72,17 @@ let dv = nudged(), tried = '';
 const key = () => S.id + '|' + S.y;
 function place() {
   const sv = store.get('kar.kayma', {})[key()];
+  // ara müziğinin uzunluğu bilinmeyen parçalar (p > 0) ancak söylenince yerini bulur
+  const put = o => { for (const q of S.secs) q.o = q.p ? NaN : o; };
   S.placed = true; S.tempo = false; S.r = S.r0; Nota.tone(S, S.k0);
-  if (sv && sv.o.length === S.secs.length && !(S.v > sv.v && S.o != null)) { S.r = sv.r || S.r0; S.tempo = !!sv.t; Nota.tone(S, sv.k || 0); S.secs.forEach((q, i) => { q.o = sv.o[i]; }); }
-  else if (S.o != null) for (const q of S.secs) q.o = S.o;
+  if (sv && sv.o.length === S.secs.length && !(S.v > sv.v && S.o != null)) { S.r = sv.r || S.r0; S.tempo = !!sv.t; Nota.tone(S, sv.k || 0); S.secs.forEach((q, i) => { q.o = sv.o[i] == null ? NaN : sv.o[i]; }); }
+  else if (S.o != null) put(S.o);
   else {
     // kulaklık denemesinde aynı videoyla söylenen dizeler varsa yer oradan bulunur
-    const d = store.get('kar.deneme', null), f = d && d.y === S.y && tried !== key() ? Nota.fit(S, frames(d.sg), -30, 90) : null;
+    const d = store.get('kar.deneme', null), f = d && d.y === S.y && tried !== key() ? Nota.fit(S, frames(d.sg), -30, 90, 0, S.secs.filter(q => !q.p).length - 1) : null;
     tried = key();
-    if (sure(f)) { for (const q of S.secs) q.o = f.o - lag(); savePlace(); }
-    else { S.placed = false; for (const q of S.secs) q.o = NaN; }
+    if (sure(f)) { put(f.o - lag()); savePlace(); }
+    else { S.placed = false; put(NaN); }
   }
 }
 const sure = f => !!f && f.n >= 4.5 && ((f.q >= 0.5 && f.gap >= 0.12) || (f.q >= 0.2 && f.gap >= 0.25));
@@ -87,6 +103,13 @@ const sa = n => S.secs[n.q].o + n.s * S.r + run.L, sz = n => S.secs[n.q].o + n.e
 /* ---- video ---- */
 const clk = makeVideoClock();
 let yt = null, st = -1;
+// linkteki yer (o) yalnız ilk video içindir
+function setVideo(id) { S.y = id; S.o = id === S.ys[0] ? S.o0 : null; }
+function useVideo(id) { setVideo(id); place(); warn(''); track(); openVideo(0); }
+/* şarkının video listesinde sıradaki. loop: sondan başa döner. Elle verilen video açılmazsa listeye geçilmez */
+function nextVideo(loop) { const i = S.ys.indexOf(S.y) + 1, id = S.ys[loop ? i % S.ys.length : i || -1]; if (!id || id === S.y) return false; useVideo(id); return true; }
+/* oynayan video bir dahaki sefer için hatırlanır */
+function keepVideo() { const a = store.get('kar.video', {}); if ((a[S.id] || S.ys[0]) === S.y) return; if (S.y === S.ys[0]) delete a[S.id]; else a[S.id] = S.y; store.set('kar.video', a); }
 async function openVideo(from) {
   if (yt && yt._y === S.y) { clk.reset(); try { yt.seekTo(from || 0, true); yt.playVideo(); } catch (e) {} return; }
   st = -1; clk.reset();
@@ -96,8 +119,9 @@ async function openVideo(from) {
     videoId: S.y, host: 'https://www.youtube-nocookie.com', playerVars: { playsinline: 1, rel: 0, iv_load_policy: 3, fs: 0, origin: location.origin },
     events: {
       onReady: () => { try { if (from) yt.seekTo(from, true); yt.playVideo(); } catch (e) {} },
-      onStateChange: e => { st = e.data; if (!run) return; if (st === 1) { clk.reset(); run.on = true; } else if (st === 0) finish(); else run.on = false; },
-      onError: e => { warn('Bu video burada açılmıyor (' + e.data + ').'); $('#pencere').showModal(); $('#vIn').focus(); }
+      onStateChange: e => { st = e.data; if (!run) return; if (st === 1) { clk.reset(); run.on = true; keepVideo(); } else if (st === 0) finish(); else run.on = false; },
+      // 2, 5, 100, 101, 150: bu video açılmıyor, sıradaki denenir. Ötekiler videoyla ilgili değildir
+      onError: e => { if (!run || ([2, 5, 100, 101, 150].includes(e.data) && nextVideo())) return; warn('Bu video burada açılmıyor (' + e.data + ').'); settings(); $('#vIn').focus(); }
     }
   });
   yt._y = S.y;
@@ -129,7 +153,7 @@ async function begin(part) {
   if (part) { run.from = from; run.to = end(S.notes[S.secs[part.b].b - 1]) + 1; }
   openVideo(from);
 }
-function track() { run.L = lag(); run.F = Nota.follower(S, run.L, S.placed, S.tempo); run.F.fixed = !!run.part; run.res = {}; run.j = -1; run.intro = []; run.known = S.placed; run.bleed = false; }
+function track() { run.L = lag(); run.F = Nota.follower(S, run.L, S.placed, S.tempo); if (run.part) run.F.only(S.secs[run.part.a].p); run.res = {}; run.j = -1; run.intro = []; run.known = S.placed; run.bleed = false; }
 /* mikrofondan gelen her 20 ms */
 function hear(tc, m, sm, rms) {
   if (!run || !run.on || !clk.ok()) return;
@@ -175,7 +199,7 @@ function frame() {
   const p = perf();
   if (cc && ctx) cc.tick();
   if (yt && yt.getCurrentTime && st === 1) { try { clk.feed(yt.getCurrentTime(), p); } catch (e) {} }
-  if (run && run.on && clk.ok()) { run.tv = clk.at(p); follow(run.tv); if (run.to && run.tv > run.to) return finish(); if (S.placed && run.tv > end(S.notes[S.notes.length - 1]) + 4) return finish(); }
+  if (run && run.on && clk.ok()) { run.tv = clk.at(p); follow(run.tv); if (run.to && run.tv > run.to) return finish(); if (S.placed && !S.more && run.tv > end(S.notes[S.notes.length - 1]) + 4) return finish(); }
   draw(run ? run.tv : NaN, p);
 }
 function pill(g, x, y, w, h) { const r = Math.min(h / 2, w / 2); g.beginPath(); if (g.roundRect) g.roundRect(x, y, w, h, r); else { g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); } }
@@ -236,14 +260,18 @@ function draw(tv, p) {
   // üst yazı: giriş için geri sayım, durum
   if (st === 1) {
     const nx = S.placed ? S.notes.find(n => at(n) > tv && (!run.part || n.q >= run.part.a)) : null, pr = nx && nx.i ? end(S.notes[nx.i - 1]) : -1e9, wt = nx ? at(nx) - tv : 0;
+    const free = nx && nx.i && S.free.some(z => { const o = S.secs[S.notes[nx.i - 1].q].o; return tv > o + z[0] * S.r && tv < o + z[1] * S.r; }); // sözü olan ama notası bilinmeyen yer
     if (!S.placed) big('Sen söyle, notalar arkandan gelsin', 34, 23);
     else if (p - run.msgT < 2.2 && run.msg) big(run.msg, 32, 25, '#5fe3a1');
+    else if (run.F.wait) big('Ara müzik. Sen girince notalar gelir.', 34, 23);
+    else if (!nx && S.more && tv > end(S.notes[S.notes.length - 1]) + 1) big('Notalar buraya kadar. Sen söylemeye devam et.', 34, 23);
+    else if (free && wt > 3) big('Bu bölümün notası yok, içinden geldiği gibi söyle', 34, 23);
     else if (nx && at(nx) - pr > 3.4 && tv > pr + 0.4) { if (wt <= 3) big(String(Math.max(1, Math.ceil(wt))), top + (H - top) * 0.32, 88, '#ffc14d'); else big('Söze ' + Math.round(wt) + ' sn', 32, 27); }
   }
   // başlık satırı
   if (S.placed) {
     const cur = S.notes.find(n => end(n) > tv - 0.2) || S.notes[S.notes.length - 1], gr = groups().find(z => cur.q >= z.a && cur.q <= z.b);
-    set('#bolum', gr.t);
+    set('#bolum', run.F.wait ? 'Ara müzik' : gr.t);
     let ok = 0, al = 0; for (const n of S.notes) { const z = run.res[n.i]; if (z && !n.g) { al++; if (z.k === 'ok') ok++; } }
     const h2 = al ? '<b>' + ok + '</b> / ' + al + ' nota' : ''; if ($('#skor')._h !== h2) { $('#skor')._h = h2; $('#skor').innerHTML = h2; }
   } else set('#bolum', S.t);
@@ -256,18 +284,19 @@ function finish() {
   if (!run || run.done) return; run.done = true; run.on = false;
   try { yt && yt.pauseVideo && yt.pauseVideo(); } catch (e) {}
   const F = run.F, x = F.sung, last = x.length ? x[x.length - 1][0] : -1;
-  // az söylendiyse yer henüz doğrulanmamıştır, bütün şarkıda aranır
-  if (!F.sure) { const f = Nota.fit(S, x.slice(-3000), -S.secs[S.secs.length - 1].e, 90); S.placed = sure(f); if (S.placed) for (const q of S.secs) q.o = f.o - run.L; }
+  S.placed = F.close(sure);
   if (S.placed) {
     if (!run.part && F.settle() >= 4) S.tempo = true;
     savePlace();
     run.res = {}; run.own = S.secs.map(F.own);
     for (const n of S.notes) if (!n.g && sa(n) >= F.t0 - 0.1 && sz(n) < last && inPart(n)) run.res[n.i] = Nota.judge(n, x, S.secs[n.q].o + run.L + run.own[n.q], S.r);
   }
-  try { lock && lock.release(); } catch (e) {}
-  if (tap) { tap.stop(); tap = null; } Mic.close(); session('playback');
-  report();
+  release(); report();
 }
+/* mikrofon ve ekran kilidi bırakılır */
+function release() { try { lock && lock.release(); } catch (e) {} lock = null; if (tap) { tap.stop(); tap = null; } Mic.close(); session('playback'); }
+/* sonuçsuz bırakma */
+function stop() { if (!run) return; run = null; if ($('#pencere').open) $('#pencere').close(); try { yt && yt.pauseVideo && yt.pauseVideo(); } catch (e) {} release(); }
 function report() {
   show('s2');
   const R = run.res, id = Object.keys(R), n = id.length, cnt = k => id.filter(i => R[i].k === k).length, ok = cnt('ok'), near = cnt('near'), sang = n - cnt('off');
@@ -285,7 +314,7 @@ function report() {
     $('#rOgut').textContent = advice();
   }
   for (const g of groups()) {
-    const ns = S.notes.filter(m => m.q >= g.a && m.q <= g.b && !m.g); if (!ns.length || !S.placed) continue;
+    const ns = S.notes.filter(m => m.q >= g.a && m.q <= g.b && !m.g); if (!ns.length || isNaN(S.secs[g.a].o)) continue;
     const dn = ns.filter(m => R[m.i]), li = document.createElement('li'), bt = document.createElement('button'), t = document.createElement('span'), s = document.createElement('small'), k = dn.filter(m => R[m.i].k === 'ok').length;
     const w = S.secs.slice(g.a, g.b + 1).map(q => run.own ? run.own[q.i] : 0).reduce((m, v) => Math.abs(v) > Math.abs(m) ? v : m, 0);
     t.textContent = g.t; s.textContent = dn.length ? dn.length + ' notadan ' + (k ? ek(k) : 'hiçbiri') + ' yerinde' + (w <= -0.3 ? ', erken girdin' : w >= 0.3 ? ', geç girdin' : '') : 'Bu sefer söylenmedi'; bt.append(t, s);
@@ -293,7 +322,7 @@ function report() {
     bt.onclick = () => begin(g); li.append(bt); $('#rBol').append(li);
   }
   $('#rBolBas').hidden = !$('#rBol').children.length;
-  $('#yine').textContent = run.part ? 'Bir daha' : 'Baştan söyle'; $('#tum').hidden = !run.part;
+  $('#yine').textContent = run.part ? 'Bir daha' : 'Baştan söyle'; $('#tum').hidden = !run.part; $('#baska').hidden = songs().length < 2;
   const sg = segs(run.F.sung), o = { v: 1, s: S.id, sv: S.v, y: S.y, d: yt && yt.getDuration ? Math.round(yt.getDuration() || 0) : 0, p: run.part ? [run.part.a, run.part.b] : 0, o: S.placed ? S.secs.map(q => +q.o.toFixed(2)) : 0, h: +S.r.toFixed(5), k: S.k, w: run.own ? run.own.map(v => +v.toFixed(2)) : 0, r: [ok, near, n], g: S.notes.map(m => R[m.i] ? ({ ok: 'o', near: 'y', miss: 'x', off: '-' })[R[m.i].k] : '.').join(''), l: +run.L.toFixed(3), dv: dv, m: mode, b: run.bleed ? 1 : 0, ga: +run.gate.toFixed(4), hp: HP, ua: navigator.userAgent.replace(/^Mozilla\/5\.0 /, '') };
   $('#metin').hidden = true; $('#metin').value = 'Karaoke sonucu\n' + JSON.stringify(o) + '\n' + packSegs(sg); $('#kopya').textContent = 'Sonucu kopyala';
 }
@@ -309,19 +338,22 @@ function advice() {
 
 /* ---- düğmeler ---- */
 $('#basla').onclick = () => begin(null);
-$('#calis').onclick = () => begin(groups().find(g => g.n === 'Nakarat'));
-$('#bitir').onclick = () => { if (!run || !run.F || !run.F.sung.length) { try { yt && yt.pauseVideo(); } catch (e) {} if (tap) { tap.stop(); tap = null; } Mic.close(); run = null; home(); } else finish(); };
+$('#calis').onclick = () => begin(groups().find(practice));
+$('#sarkilar').onclick = $('#baska').onclick = toList;
+$('#bitir').onclick = () => { if (!run || !run.F || !run.F.sung.length) { stop(); home(); } else finish(); };
 $('#yine').onclick = () => begin(run.part);
 $('#tum').onclick = () => begin(null);
 $('#kopya').onclick = async () => { const ok = await copyText($('#metin')); $('#kopya').textContent = ok ? 'Kopyalandı ✓' : 'Metni seçip kopyala'; if (!ok) $('#metin').hidden = false; };
 const micBtns = () => document.querySelectorAll('[data-mik]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mik === mode)));
-$('#ayar').onclick = () => { micBtns(); $('#geri').disabled = $('#ileri').disabled = !S.placed; $('#pencere').showModal(); };
+function settings() { micBtns(); $('#geri').disabled = $('#ileri').disabled = !S.placed; $('#vSira').hidden = S.ys.length < 2; if (!$('#pencere').open) $('#pencere').showModal(); }
+$('#ayar').onclick = settings;
 $('#pKapat').onclick = () => $('#pencere').close();
 const nudge = d => { dv = +clamp(dv + d, -0.9, 0.9).toFixed(2); const a = store.get('kar.gecikme', {}); a[mode] = dv; store.set('kar.gecikme', a); note(d < 0 ? 'Notalar öne alındı' : 'Notalar geriye alındı'); $('#pencere').close(); };
 $('#geri').onclick = () => nudge(-0.15);
 $('#ileri').onclick = () => nudge(0.15);
 document.querySelectorAll('[data-mik]').forEach(b => b.onclick = async () => { mode = b.dataset.mik; dv = nudged(); micBtns(); try { await openMic(); } catch (e) { warn('Mikrofon değişmedi.'); } });
-$('#vAc').onclick = () => { const id = ytId($('#vIn').value); if (!id) { $('#vIn').value = ''; $('#vIn').placeholder = 'Bu bir YouTube linki değil'; return; } const a = store.get('kar.video', {}); a[S.id] = id; store.set('kar.video', a); S.y = id; S.o = null; place(); warn(''); $('#pencere').close(); track(); openVideo(0); };
+$('#vAc').onclick = () => { const id = ytId($('#vIn').value); if (!id) { $('#vIn').value = ''; $('#vIn').placeholder = 'Bu bir YouTube linki değil'; return; } $('#pencere').close(); useVideo(id); };
+$('#vSira').onclick = () => { $('#pencere').close(); nextVideo(true); };
 $('#sahne').addEventListener('pointerdown', () => { if (ctx && ctx.state !== 'running') wake(ctx); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && ctx && ctx.state !== 'running') wake(ctx); });
 

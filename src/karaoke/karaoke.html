@@ -32,6 +32,8 @@ button,.dugme{font:800 22px/1.2 Figtree,system-ui,sans-serif;color:inherit;curso
 :focus-visible{outline:4px solid var(--al);outline-offset:3px}
 .not{background:var(--krem);color:#2a0a02;border-radius:16px;padding:14px 16px;font-weight:700;margin:0 0 14px}
 .not a{color:inherit}
+.don{border:0;background:transparent;color:var(--isik);min-height:52px;padding:6px 12px 6px 0;margin:-10px 0 6px;display:flex;align-items:center;gap:10px}
+.don::before{content:"";width:13px;height:13px;border:solid currentColor;border-width:0 0 4px 4px;transform:rotate(45deg);margin-left:4px}
 .liste{list-style:none;margin:0 0 6px;padding:0}
 .liste li{border-top:2px solid var(--cizgi)}
 .liste button{width:100%;min-height:76px;background:transparent;border:0;text-align:left;padding:14px 0;display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 12px}
@@ -87,12 +89,13 @@ textarea{width:100%;min-height:120px;border-radius:14px;border:2px solid var(--c
 <section id="s0" class="sayfa">
  <p id="hata" class="not" role="alert" hidden></p>
  <div id="sSarki">
+  <button id="sarkilar" class="don" hidden>Şarkılar</button>
   <h1 id="ad"></h1>
   <p id="kim" class="kim"></p>
   <p id="nasil">Müzik kulağında çalar, sözler videoda akar. Altında geçen notaları sesinle boyarsın.</p>
   <p id="kulNot" class="not" hidden>Kulaklığını henüz denemedik. <a id="kulLink" href="kulaklik.html">2 dakikalık denemeyi yap</a>, notalar sesine göre otursun.</p>
  </div>
- <div id="sListe" hidden><h1>Karaoke</h1><p id="bos" hidden>Burada henüz şarkı yok. Şarkıyı sohbetteki linkle açınca telefonunda kalır.</p></div>
+ <div id="sListe" hidden><h1>Karaoke</h1><p id="sec">Kulaklığını tak, şarkını seç.</p><p id="bos" hidden>Burada henüz şarkı yok. Şarkıyı sohbetteki linkle açınca telefonunda kalır.</p></div>
  <ul id="liste" class="liste"></ul>
  <div class="alt" id="sAlt"><button id="basla" class="ana">Kulaklığım takılı, başla</button><button id="calis" class="sec" hidden>Yalnız nakaratı çalış</button></div>
 </section>
@@ -108,8 +111,8 @@ textarea{width:100%;min-height:120px;border-radius:14px;border:2px solid var(--c
   <h2>Müzik boğuk geliyorsa</h2>
   <p>Seni hangi mikrofon dinlesin?</p>
   <div class="iki"><button data-mik="phone">iPhone</button><button data-mik="headset">Kulaklık</button></div>
-  <h2>Video açılmıyorsa</h2>
-  <div class="tekli"><input id="vIn" type="url" inputmode="url" autocomplete="off" placeholder="Başka karaoke videosunun linki" aria-label="Başka karaoke videosunun linki"><button id="vAc">Bu videoyu aç</button></div>
+  <h2>Video açılmıyor ya da uymuyorsa</h2>
+  <div class="tekli"><button id="vSira" hidden>Sıradaki videoyu dene</button><input id="vIn" type="url" inputmode="url" autocomplete="off" placeholder="Başka karaoke videosunun linki" aria-label="Başka karaoke videosunun linki"><button id="vAc">Bu videoyu aç</button></div>
   <button id="pKapat" class="ana">Tamam</button>
  </dialog>
 </section>
@@ -122,7 +125,7 @@ textarea{width:100%;min-height:120px;border-radius:14px;border:2px solid var(--c
  <p id="rOgut"></p>
  <h2 id="rBolBas">Bir bölümü çalışmak için dokun</h2>
  <ul id="rBol" class="liste bol"></ul>
- <div class="alt"><button id="yine" class="ana">Baştan söyle</button><button id="tum" class="sec" hidden>Bütün şarkıyı söyle</button><button id="kopya" class="sec">Sonucu kopyala</button><textarea id="metin" readonly aria-label="Sonuç metni" hidden></textarea></div>
+ <div class="alt"><button id="yine" class="ana">Baştan söyle</button><button id="tum" class="sec" hidden>Bütün şarkıyı söyle</button><button id="baska" class="sec" hidden>Başka şarkı</button><button id="kopya" class="sec">Sonucu kopyala</button><textarea id="metin" readonly aria-label="Sonuç metni" hidden></textarea></div>
 </section>
 <script>
 /*DSP*/

@@ -363,10 +363,120 @@ input{width:100%;min-height:60px;border-radius:14px;border:2px solid var(--krem)
     });
   }
 
+  // How well did a sung answer follow a short pattern? Free timing, any octave.
+  // fr: [[ms, midi | null], ...] in time order, notes: [midi, ...] with no equal neighbours.
+  // Returns {n, oct, shift, notes: [{dev (cents) | null, dur (s)}]}: shift is set when the tune is right but the whole answer sits higher or lower.
+  function match(fr, notes) {
+    var N = notes.length, n = fr.length, i, j, k, tr = new Float32Array(n), dt = new Float32Array(n);
+    for (i = 0; i < n; i++) {
+      tr[i] = fr[i][1] == null ? NaN : fr[i][1];
+      dt[i] = i ? Math.min(0.05, (fr[i][0] - fr[i - 1][0]) / 1000) : 0.016;
+    }
+    cleanTrack(tr);
+    var v = [], w = [];
+    for (i = 0; i < n; i++) if (!isNaN(tr[i])) { v.push(tr[i]); w.push(dt[i]); }
+    var empty = { n: 0, oct: 0, shift: 0, notes: notes.map(function () { return { dev: null, dur: 0 }; }) };
+    if (v.length < 6) return empty;
+    var oct = 0, best = Infinity;
+    [0, -12, 12].forEach(function (o) {
+      var c = 0;
+      for (i = 0; i < v.length; i++) {
+        var m = 3;
+        for (j = 0; j < N; j++) m = Math.min(m, Math.abs(v[i] + o - notes[j]));
+        c += m;
+      }
+      if (c < best - 1e-6) { best = c; oct = o; }
+    });
+    var SKIP = 4, F = v.length;   // leaving a note out costs as much as four frames a semitone off
+    function path(sh) {           // best monotone frame -> note assignment
+      var cost = new Float64Array(N), from = [], a, b, c;
+      for (a = 0; a < N; a++) { c = v[0] + oct + sh - notes[a]; cost[a] = a * SKIP + Math.min(2.25, c * c); }
+      for (k = 1; k < F; k++) {
+        var nx = new Float64Array(N), fb = new Uint8Array(N);
+        for (a = 0; a < N; a++) {
+          var lo = Infinity, at = a;
+          for (b = Math.max(0, a - 3); b <= a; b++) { c = cost[b] + (a - b > 1 ? (a - b - 1) * SKIP : 0); if (c < lo) { lo = c; at = b; } }
+          c = v[k] + oct + sh - notes[a];
+          nx[a] = lo + Math.min(2.25, c * c); fb[a] = at;
+        }
+        cost = nx; from.push(fb);
+      }
+      var e = N - 1, tot = Infinity;
+      for (a = 0; a < N; a++) { c = cost[a] + (N - 1 - a) * SKIP; if (c < tot) { tot = c; e = a; } }
+      var who = new Array(F);
+      who[F - 1] = e;
+      for (k = F - 1; k > 0; k--) who[k - 1] = from[k - 1][who[k]];
+      return { cost: tot, who: who };
+    }
+    function judge(sh, who) {
+      return notes.map(function (nt, a) {
+        var x = [], d = 0;
+        for (k = 0; k < F; k++) if (who[k] === a) { x.push((v[k] + oct + sh - nt) * 100); d += w[k]; }
+        if (d < 0.07 || x.length < 3) return { dev: null, dur: d };
+        var cut = Math.floor(x.length * 0.2);
+        return { dev: median(x.slice(cut, x.length - cut)), dur: d };
+      });
+    }
+    function good(q) { return q.filter(function (o) { return o.dev != null && Math.abs(o.dev) <= 50; }).length; }
+    var p0 = path(0), q0 = judge(0, p0.who), g0 = good(q0), shift = 0;
+    if (g0 < N * 0.7) {
+      var bc = p0.cost;
+      for (var s = -10; s <= 10; s++) {     // half semitones, +-5 semitones
+        if (!s) continue;
+        var p1 = path(-s / 2);
+        if (p1.cost < bc) { var g1 = good(judge(-s / 2, p1.who)); if (g1 >= N * 0.7 && g1 > g0) { bc = p1.cost; shift = s / 2; } }
+      }
+    }
+    return { n: F, oct: oct, shift: shift, notes: q0 };
+  }
+
+  // Held sounds: stretches where the voice stays around one pitch (vibrato is fine). Returns [{t0, t1, m, end}], m and end in midi.
+  function holdsOf(t, hop, minDur) {
+    var out = [], n = t.length, i = 0, gap = Math.round(0.06 / hop), slip = Math.round(0.05 / hop), k;
+    while (i < n) {
+      if (isNaN(t[i])) { i++; continue; }
+      var c = t[i], j = i, last = i, far = 0, x = [t[i]];
+      for (j = i + 1; j < n; j++) {
+        if (isNaN(t[j])) { if (j - last > gap) break; continue; }
+        if (Math.abs(t[j] - c) > 0.7) { if (++far > slip) break; continue; }
+        far = 0; last = j; x.push(t[j]);
+        c += (t[j] - c) * Math.min(1, hop / 0.15);
+      }
+      if ((last - i + 1) * hop >= minDur) {
+        var q = Math.floor(x.length / 4), m = median(x.slice(q, x.length - q));
+        var tail = x.slice(-Math.max(3, Math.round(Math.min(0.25, minDur / 3) / hop))), a = [];
+        for (k = q; k < x.length - q; k++) a.push(Math.abs(x[k] - m));
+        out.push({ t0: i * hop, t1: (last + 1) * hop, m: m, end: median(tail), wob: median(a) });
+      }
+      i = last + 1;
+    }
+    return out;
+  }
+
+  // Places worth hearing again. kind: 'lo' | 'hi' (held off pitch), 'mid' (between two notes), 'drop' (a long sound that sags at the end), 'ok' (the cleanest one)
+  function moments(t, hop, max) {
+    var h = holdsOf(t, hop, 0.3), bad = [], good = null, longs = 0, drops = 0, quiet = Math.round(0.15 / hop);
+    h.forEach(function (s) {
+      var dev = (s.m - Math.round(s.m)) * 100, a = Math.abs(dev), d = s.t1 - s.t0, w = Math.min(1.5, d), sag = (s.end - s.m) * 100, i = Math.round(s.t1 / hop), rest = 0;
+      for (var k = i; k < Math.min(t.length, i + quiet); k++) if (isNaN(t[k])) rest++;
+      if (d >= 0.8) {
+        longs++;
+        if (sag <= -25 && rest >= quiet * 0.7) { drops++; bad.push({ t: s.t0, t1: s.t1, kind: 'drop', w: -sag * w * 0.9 }); return; }
+      }
+      if (a >= 28) bad.push({ t: s.t0, t1: s.t1, kind: a >= 43 ? 'mid' : dev < 0 ? 'lo' : 'hi', w: (a - 12) * w });
+      else if (a <= 12 && d >= 0.6 && s.wob <= 0.2) { var g = Math.min(3, d) * (1 - a / 24); if (!good || g > good.w) good = { t: s.t0, t1: s.t1, kind: 'ok', w: g }; }
+    });
+    bad.sort(function (x, y) { return y.w - x.w; });
+    var pick = [];
+    bad.forEach(function (b) { if (pick.length < (max || 3) && pick.every(function (p) { return Math.abs(p.t - b.t) > 5; })) pick.push(b); });
+    pick.sort(function (x, y) { return x.t - y.t; });
+    return { bad: pick, good: good, longs: longs, drops: drops };
+  }
+
   var API = {
     NAMES: NAMES, midiOf: midiOf, freqOf: freqOf, nameOf: nameOf, parts: parts, isSharp: isSharp,
     decimate: decimate, makeDetector: makeDetector, makeTracker: makeTracker,
-    cleanTrack: cleanTrack, segmentsOf: segmentsOf, statsOf: statsOf, analyze: analyze
+    cleanTrack: cleanTrack, segmentsOf: segmentsOf, statsOf: statsOf, analyze: analyze, match: match, holdsOf: holdsOf, moments: moments
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   else G.DSP = API;
