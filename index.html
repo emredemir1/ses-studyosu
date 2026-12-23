@@ -250,6 +250,9 @@ input[type=range]{height:44px;accent-color:var(--btn);margin:0}
 .calt{margin:0;font-size:18px;font-weight:600;color:var(--sSub)}
 .cmer{display:block;width:100%;height:clamp(112px,17vh,150px);margin:10px 0 18px}
 .cgo{display:block;width:100%;min-height:66px;border:0;border-radius:99px;background:var(--sOk);color:#05261a;font-weight:800;font-size:22px}
+.cyaz{display:flex;align-items:center;justify-content:center;min-height:56px;margin-top:10px;border:2px solid rgba(255,255,255,.34);border-radius:99px;color:var(--sInk);font-weight:700;font-size:18px;text-decoration:none}.cyaz[hidden]{display:none}
+.coyun .cyaz{margin-top:20px}
+@media (max-height:600px){.coyun .cyaz{margin-top:10px;min-height:48px}}
 .cgo2{display:block;margin:6px auto -8px;min-height:48px;padding:0 18px;border:0;background:none;color:var(--sInk);font-weight:700;font-size:17px}
 .bekle{visibility:hidden}
 .crows{padding:6px 16px 0}
@@ -326,6 +329,7 @@ input[type=range]{height:44px;accent-color:var(--btn);margin:0}
    <p id="cAlt" class="calt"></p>
    <canvas id="cMer" class="cmer" aria-hidden="true"></canvas>
    <button id="cGo" class="cgo">Başla</button>
+   <a class="cyaz" target="_blank" rel="noopener" hidden>Frankie’ye yaz</a>
    <button id="cGo2" class="cgo2" hidden>Bir daha çalış</button>
   </div>
   <div id="cRows" class="crows"></div>
@@ -338,6 +342,7 @@ input[type=range]{height:44px;accent-color:var(--btn);margin:0}
   <div class="csahne"><canvas id="cRoll" aria-hidden="true"></canvas><div id="cSayi" class="csayi" hidden></div></div>
   <p id="cHuk" class="chuk" aria-live="polite"></p>
   <div id="cSon" class="cson" hidden></div>
+  <a id="cYaz" class="cyaz" target="_blank" rel="noopener" hidden>Frankie’ye yaz</a>
   <div class="cbtns"><button id="cB1" class="cbtn" hidden></button><button id="cB2" class="cbtn" hidden></button></div>
  </div>
  <audio id="cAudio" playsinline preload="auto"></audio>
@@ -3174,9 +3179,32 @@ async function cPut(fn) {
   if (!d) { d = { id: cDay() }; C.days.push(d); }
   fn(d);
   d.at = Date.now();
-  if (cDone(d)) LS.set('calisGun', d.id);
+  if (cDone(d)) {
+    LS.set('calisGun', d.id);
+    if (!d.bas) { d.bas = C.t0; d.sn = Math.round((d.at - C.t0) / 1000); }     // when today's practice began, how long it took
+  }
   try { await CDB.put('gun', d); persist(); } catch (e) { toast('Sonuç telefona yazılamadı.'); }
 }
+/* A link that opens this page may end with a return address (#f-<id> or #calis-f-<id>): the page that keeps the day's plan.
+   A finished practice is then written there with one tap. The address is only ever kept on the phone, never in this code. */
+function cBack() { const m = /(?:^#|-)f-([1-9A-HJ-NP-Za-km-z]{22})$/.exec(location.hash); if (m) LS.set('donus', m[1]); }
+const cMsg = d => 'ses-' + d.bas.toString(36) + '-' + Math.min(21600, d.sn).toString(36) + [['f', d.nefes], ['m', d.mer], ['u', d.uzun]].map(([k, v]) => v >= 1 ? '-' + k + Math.floor(v) : '').join('');
+function cLink() {
+  const to = LS.get('donus', ''), told = LS.get('yazilan', {}), t = cToday();
+  if (!to || !cDone(t) || !t.bas || told[t.id] === cMsg(t)) return '';
+  let s = cMsg(t);     // days that were not sent yet go along, as many as fit
+  for (const d of C.days.slice().reverse()) if (d !== t && cDone(d) && d.bas > Date.now() - 8 * 864e5 && told[d.id] !== cMsg(d) && s.length < 90) s = cMsg(d) + '--' + s;
+  return 'https://claude.ai/artifact/' + to + '#haber-' + s;
+}
+function cLinkUI() { const u = cLink(); for (const a of document.querySelectorAll('.cyaz')) { a.hidden = !u; if (u) a.href = u; } }
+document.addEventListener('click', e => {
+  const a = e.target.closest('.cyaz');
+  if (!a) return;
+  const told = {};
+  for (const d of C.days) if (d.bas > Date.now() - 9 * 864e5) { const m = cMsg(d); if (a.href.includes(m) || LS.get('yazilan', {})[d.id] === m) told[d.id] = m; }
+  LS.set('yazilan', told);
+  setTimeout(cLinkUI, 600);
+});
 function cLearn(notes, devs) {     // how far off each note was, to pick the long notes from the weak ones
   cPut(d => {
     const all = d.nota || (d.nota = {});
@@ -3611,7 +3639,8 @@ async function cLongs() {
 const CPARTS = { nefes: ['Nefes', cBreath], mer: ['Merdiven', cStairs], uzun: ['Uzun ses', cLongs] };
 async function cStart(list) {
   if (C.on || S.rec) return;
-  Object.assign(C, { on: true, why: null, msg: '', list: list, i: 0, top: 0, opens: [] });
+  Object.assign(C, { on: true, why: null, msg: '', list: list, i: 0, top: 0, opens: [], t0: Date.now() });
+  $('#cYaz').hidden = true;
   cUnlock();
   $('#cOyun').hidden = false;
   document.documentElement.classList.add('cdur');
@@ -3647,7 +3676,8 @@ async function cFinish() {
   const box = (v, unit, name) => v ? '<div><b>' + v + '</b><span>' + unit + '</span><i>' + name + '</i></div>' : '';
   $('#cSon').innerHTML = box(Math.floor(d.nefes || 0), 'saniye', 'Nefes') + box(d.mer, 'basamak', 'Merdiven') + box(Math.round(d.uzun || 0), 'sn yerinde', 'Uzun ses');
   $('#cSon').hidden = false; $('#cHuk').hidden = true;
-  try { return await cChoice('Şimdi söyle', 'Kapat'); } finally { $('#cSon').hidden = true; $('#cHuk').hidden = false; }
+  cLinkUI();
+  try { return await cChoice('Şimdi söyle', 'Kapat'); } finally { $('#cSon').hidden = $('#cYaz').hidden = true; $('#cHuk').hidden = false; }
 }
 function cClose() {
   Object.assign(C, { on: false, idle: false, why: null, sc: null, hear: null });
@@ -3792,6 +3822,7 @@ function cHome() {
   $('#cGo').textContent = done ? 'Şimdi söyle' : 'Başla';
   $('#cGo').onclick = () => { if (done) { showView('sing'); startMic(); } else cStart(['nefes', 'mer', 'uzun']); };
   $('#cGo2').hidden = !done;
+  cLinkUI();
   C.hero = done ? { done: t.mer || 0, soft: mer, goal: 0 } : { done: 0, soft: mer, goal: goal };
   const col = k => C.days.filter(d => d[k]).map(d => d[k]), n = cBest('nefes'), u = cBest('uzun');
   const row = (k, name, sub, val, unit) => '<button class="crow" data-k="' + k + '"><span class="cplayi" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span><span class="cname"><b>' + name + '</b>' + (val ? '' : '<span>' + sub + '</span>') + '</span>' + cSpark(col(k)) + (val ? '<span class="cval"><b>' + val + '</b><span>' + unit + '</span></span>' : '') + '</button>';
@@ -3948,7 +3979,8 @@ if (KAR_ON) {
 }
 // Opens on today's practice until it is done, then on Söyle. A link can ask for a view: #calis, #soyle, #kayitlar.
 function hashView() { const h = location.hash; return /^#calis/.test(h) ? 'calis' : /^#kayit/.test(h) ? 'takes' : /^#soyle/.test(h) ? 'sing' : null; }
-window.addEventListener('hashchange', () => { const v = hashView(); if (v && !S.rec) showView(v); });
+window.addEventListener('hashchange', () => { cBack(); const v = hashView(); if (v && !S.rec) showView(v); });
+cBack();
 showView(hashView() || (LS.get('calisGun', '') === cDay() ? 'sing' : 'calis'));
 const cShow = () => { $('#cEv').classList.remove('bekle'); if (!C.on) cHome(); };
 cLoad().then(cShow);

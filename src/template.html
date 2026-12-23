@@ -250,6 +250,9 @@ input[type=range]{height:44px;accent-color:var(--btn);margin:0}
 .calt{margin:0;font-size:18px;font-weight:600;color:var(--sSub)}
 .cmer{display:block;width:100%;height:clamp(112px,17vh,150px);margin:10px 0 18px}
 .cgo{display:block;width:100%;min-height:66px;border:0;border-radius:99px;background:var(--sOk);color:#05261a;font-weight:800;font-size:22px}
+.cyaz{display:flex;align-items:center;justify-content:center;min-height:56px;margin-top:10px;border:2px solid rgba(255,255,255,.34);border-radius:99px;color:var(--sInk);font-weight:700;font-size:18px;text-decoration:none}.cyaz[hidden]{display:none}
+.coyun .cyaz{margin-top:20px}
+@media (max-height:600px){.coyun .cyaz{margin-top:10px;min-height:48px}}
 .cgo2{display:block;margin:6px auto -8px;min-height:48px;padding:0 18px;border:0;background:none;color:var(--sInk);font-weight:700;font-size:17px}
 .bekle{visibility:hidden}
 .crows{padding:6px 16px 0}
@@ -326,6 +329,7 @@ input[type=range]{height:44px;accent-color:var(--btn);margin:0}
    <p id="cAlt" class="calt"></p>
    <canvas id="cMer" class="cmer" aria-hidden="true"></canvas>
    <button id="cGo" class="cgo">Başla</button>
+   <a class="cyaz" target="_blank" rel="noopener" hidden>Frankie’ye yaz</a>
    <button id="cGo2" class="cgo2" hidden>Bir daha çalış</button>
   </div>
   <div id="cRows" class="crows"></div>
@@ -338,6 +342,7 @@ input[type=range]{height:44px;accent-color:var(--btn);margin:0}
   <div class="csahne"><canvas id="cRoll" aria-hidden="true"></canvas><div id="cSayi" class="csayi" hidden></div></div>
   <p id="cHuk" class="chuk" aria-live="polite"></p>
   <div id="cSon" class="cson" hidden></div>
+  <a id="cYaz" class="cyaz" target="_blank" rel="noopener" hidden>Frankie’ye yaz</a>
   <div class="cbtns"><button id="cB1" class="cbtn" hidden></button><button id="cB2" class="cbtn" hidden></button></div>
  </div>
  <audio id="cAudio" playsinline preload="auto"></audio>

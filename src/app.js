@@ -1239,7 +1239,8 @@ if (KAR_ON) {
 }
 // Opens on today's practice until it is done, then on Söyle. A link can ask for a view: #calis, #soyle, #kayitlar.
 function hashView() { const h = location.hash; return /^#calis/.test(h) ? 'calis' : /^#kayit/.test(h) ? 'takes' : /^#soyle/.test(h) ? 'sing' : null; }
-window.addEventListener('hashchange', () => { const v = hashView(); if (v && !S.rec) showView(v); });
+window.addEventListener('hashchange', () => { cBack(); const v = hashView(); if (v && !S.rec) showView(v); });
+cBack();
 showView(hashView() || (LS.get('calisGun', '') === cDay() ? 'sing' : 'calis'));
 const cShow = () => { $('#cEv').classList.remove('bekle'); if (!C.on) cHome(); };
 cLoad().then(cShow);
