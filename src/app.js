@@ -263,7 +263,7 @@ async function openMic() {
     const n = e && e.name;
     noMic(n === 'NotAllowedError' || n === 'SecurityError'
       ? 'Mikrofon izni yok. Safari’de adres çubuğundaki sayfa menüsü (aA) › Web Sitesi Ayarları › Mikrofon › İzin Ver, sonra tekrar dokun.'
-      : n === 'NotFoundError' ? 'Mikrofon bulunamadı.' : 'Mikrofon açılamadı (' + (n || 'hata') + ').');
+      : n === 'NotFoundError' ? 'Mikrofon bulunamadı.' : 'Mikrofon açılamadı. Başka bir uygulama kullanıyor olabilir: onu kapat, sonra tekrar dokun.');
     return false;
   }
   if (S.view !== 'sing' && S.view !== 'kar' && !C.on) { stream.getTracks().forEach(t => t.stop()); setMic('off'); return false; }   // left the page meanwhile
@@ -752,17 +752,24 @@ function cleanName(s) { return String(s || 'Kayıt').replace(/\.[a-z0-9]{2,4}$/i
 function encTrack(tr) { const o = new Int16Array(tr.length); for (let i = 0; i < tr.length; i++) o[i] = isNaN(tr[i]) ? 0 : Math.round(tr[i] * 100); return o; }
 function decTrack(a) { const o = new Float32Array(a ? a.length : 0); for (let i = 0; i < o.length; i++) o[i] = a[i] ? a[i] / 100 : NaN; return o; }
 function meta(t) { return { id: t.id, created: t.created, title: t.title, dur: t.dur, stats: t.stats, src: t.src, mix: t.mix, backing: t.backing, part: !!t.part, wait: !(t.track && t.track.length), kar: t.kar ? { n: t.kar.n, ok: t.kar.ok, tam: t.kar.tam } : null }; }
-async function decodeMono(blob) {
+async function decodeMono(blob, rate) {
   const ab = await blob.arrayBuffer();
   const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
   let ctx;
-  try { ctx = new OAC(1, 16000, 16000); } catch (e) { ctx = new OAC(1, 44100, 44100); }
+  try { ctx = new OAC(1, rate || 16000, rate || 16000); } catch (e) { ctx = new OAC(1, 44100, 44100); }
   const buf = await new Promise((res, rej) => {
     try { const p = ctx.decodeAudioData(ab, res, rej); if (p && p.then) p.then(res, rej); } catch (e) { rej(e); }
   });
   const n = buf.length, ch = buf.numberOfChannels, x = new Float32Array(n);
   for (let c = 0; c < ch; c++) { const d = buf.getChannelData(c); for (let i = 0; i < n; i++) x[i] += d[i] / ch; }
   return { x: x, sr: buf.sampleRate, dur: buf.duration };
+}
+function wavBlob(x, sr) {   // mono, 16 bit
+  const b = new DataView(new ArrayBuffer(44 + x.length * 2)), str = (o, s) => { for (let i = 0; i < s.length; i++) b.setUint8(o + i, s.charCodeAt(i)); };
+  str(0, 'RIFF'); b.setUint32(4, 36 + x.length * 2, true); str(8, 'WAVEfmt '); b.setUint32(16, 16, true); b.setUint16(20, 1, true); b.setUint16(22, 1, true);
+  b.setUint32(24, sr, true); b.setUint32(28, sr * 2, true); b.setUint16(32, 2, true); b.setUint16(34, 16, true); str(36, 'data'); b.setUint32(40, x.length * 2, true);
+  for (let i = 0; i < x.length; i++) b.setInt16(44 + i * 2, Math.max(-1, Math.min(1, x[i])) * 32767, true);
+  return new Blob([b.buffer], { type: 'audio/wav' });
 }
 async function analyzeBlob(blob, onP) {
   const m = await decodeMono(blob);
@@ -921,8 +928,9 @@ async function openTake(id, t) {
   $('#kAvg').textContent = s ? Math.round(s.avg) : '—';
   $('#kRange').innerHTML = s ? esc(D.nameOf(s.lo)) + '–<wbr>' + esc(D.nameOf(s.hi)) : '—';
   const a = $('#dAudio');
-  if (S.dUrl) URL.revokeObjectURL(S.dUrl);
+  for (const u of [S.dUrl, S.dWav]) if (u && u !== 'wait') URL.revokeObjectURL(u);
   S.dUrl = URL.createObjectURL(t.blob);
+  S.dWav = S.dJump = null;
   a.src = S.dUrl;
   a.load();
   renderSum(t);
@@ -956,7 +964,27 @@ function unlockD() {   // a play() inside the tap lets the recording start by it
     if (p && p.then) p.then(done, () => { a.muted = false; }); else done();
   } catch (e) { a.muted = false; }
 }
-function dDur() { const a = $('#dAudio'); return isFinite(a.duration) && a.duration > 0 ? a.duration : S.dTrack ? S.dTrack.length * S.dHop : 0; }
+function dLen() { return S.dTrack ? S.dTrack.length * S.dHop : 0; }
+function dDur() { const a = $('#dAudio'), n = dLen(); return isFinite(a.duration) && a.duration > 0 && a.duration > n - 1 ? a.duration : n; }
+// A recording is written in one-second pieces, and WebKit can take the first piece for the whole: the clock then says 0:01
+// and a jump to a later place lands in the wrong spot. When the length does not fit, jumps use the decoded sound instead.
+async function dWhole() {
+  const a = $('#dAudio'), t = S.cur, n = dLen();
+  if (!t || S.view !== 'detail' || S.dWav || n > 600 || (isFinite(a.duration) && a.duration > n - 1)) return;
+  S.dWav = 'wait';
+  let url = '';
+  try { const m = await decodeMono(t.blob, 32000); url = URL.createObjectURL(wavBlob(m.x, m.sr)); } catch (e) {}
+  if (S.cur !== t || S.dWav !== 'wait') { if (url) URL.revokeObjectURL(url); return; }
+  S.dWav = url;
+  if (url && S.dJump) dGo(S.dJump[0], S.dJump[1]);   // the tap came before the sound was ready
+}
+function dGo(t, play) {
+  const a = $('#dAudio');
+  if (!S.dWav || S.dWav === 'wait') S.dJump = [t, play];
+  else if (a.src !== S.dWav) { a.src = S.dWav; a.load(); }
+  try { a.currentTime = t; } catch (e) {}
+  if (play) { audioMode(true); a.play().catch(() => {}); if (!dRaf) dRaf = requestAnimationFrame(dLoop); }
+}
 function trackAt(t) {
   const tr = S.dTrack, i = Math.round(t / S.dHop);
   for (let k = 0; k <= 4; k++) {
@@ -1065,11 +1093,9 @@ function renderNotes(s) {
   }).join('');
 }
 function seekTo(t, play, stop) {
-  const a = $('#dAudio');
   S.dStop = stop || 0;
   momNow(-1);
-  try { a.currentTime = Math.max(0, Math.min(dDur(), t)); } catch (e) {}
-  if (play) { audioMode(true); a.play().catch(() => {}); if (!dRaf) dRaf = requestAnimationFrame(dLoop); }
+  dGo(Math.max(0, Math.min(dDur(), t)), play);
   drawDetail();
 }
 async function shareBlob(blob, t) {
@@ -1166,10 +1192,10 @@ $('#dTitle').addEventListener('change', async e => {
   renderTakes();
 });
 $('#dTitle').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.blur(); });
-$('#dPlay').onclick = () => { const a = $('#dAudio'); S.dStop = 0; momNow(-1); if (a.paused) dStart(false); else a.pause(); };
+$('#dPlay').onclick = () => { const a = $('#dAudio'); S.dStop = 0; S.dJump = null; momNow(-1); if (a.paused) dStart(false); else a.pause(); };
 $('#dAudio').addEventListener('play', () => { $('#dPlay').textContent = '❚❚'; if (!dRaf) dRaf = requestAnimationFrame(dLoop); });
 $('#dAudio').addEventListener('pause', () => { $('#dPlay').textContent = '▶'; momNow(-1); audioMode(false); drawDetail(); });
-$('#dAudio').addEventListener('loadedmetadata', drawDetail);
+$('#dAudio').addEventListener('loadedmetadata', () => { drawDetail(); dWhole(); });
 $('#dAudio').addEventListener('seeked', drawDetail);
 function overSeek(e) {
   const r = e.currentTarget.getBoundingClientRect();
