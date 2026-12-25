@@ -54,9 +54,9 @@ async function cPut(fn) {
   }
   try { await CDB.put('gun', d); persist(); } catch (e) { toast('Sonuç telefona yazılamadı.'); }
 }
-/* A link that opens this page may end with a return address (#f-<id> or #calis-f-<id>): the page that keeps the day's plan.
+/* A link that opens this page may end with a return address (#f-<id>, #calis-f-<id> or #k=…&f-<id>): the page that keeps the day's plan.
    A finished practice is then written there with one tap. The address is only ever kept on the phone, never in this code. */
-function cBack() { const m = /(?:^#|-)f-([1-9A-HJ-NP-Za-km-z]{22})$/.exec(location.hash); if (m) LS.set('donus', m[1]); }
+function cBack() { const m = /(?:^#|[-&])f-([1-9A-HJ-NP-Za-km-z]{22})$/.exec(location.hash); if (m) LS.set('donus', m[1]); }
 const cMsg = d => 'ses-' + d.bas.toString(36) + '-' + Math.min(21600, d.sn).toString(36) + [['f', d.nefes], ['m', d.mer], ['u', d.uzun]].map(([k, v]) => v >= 1 ? '-' + k + Math.floor(v) : '').join('');
 function cLink() {
   const to = LS.get('donus', ''), told = LS.get('yazilan', {}), t = cToday();
@@ -612,7 +612,7 @@ function cDrawTune(c, s, now) {
   g.beginPath(); N.forEach((m, i) => g.lineTo(X(i) + pw / 2, Y(m))); g.stroke();
   if (s.ph === 'play' && C.song) { const t = $('#cAudio').currentTime; C.song.at.forEach((a, i) => { if (t >= a - 0.02) cur = i; }); }
   for (let i = 0; i < K; i++) {
-    const x = X(i), y = Y(N[i]), box = (yy, hh) => kRR(g, x, yy - hh / 2, pw, hh, hh / 2);
+    const x = X(i), y = Y(N[i]), box = (yy, hh) => rrect(g, x, yy - hh / 2, pw, hh, hh / 2);
     if (s.ph === 'play') {
       if (i === cur) cGlow(g, i === s.mark ? GOLD : 'rgba(255,255,255,.8)', 22 * dpr);
       g.fillStyle = i === s.mark ? (i === cur ? GOLD : '#b08d3e') : i === cur ? '#fff' : i < cur ? '#8b93a3' : '#2c3546';
@@ -650,7 +650,7 @@ function cDrawLong(c, s, now) {
   const { g, w, h, dpr } = c, y0 = h / 2, u = h / 3.4, bh = u * IN / 100, X = t => 8 * dpr + Math.min(1, t / HOLD_S) * (w - 16 * dpr), Y = cts => Math.max(10 * dpr, Math.min(h - 10 * dpr, y0 - cts / 100 * u));
   const lit = s.ph === 'play' ? 0.3 + 0.12 * Math.sin(now / 160) : 0.16;
   g.fillStyle = s.ph === 'play' ? 'rgba(255,255,255,' + lit + ')' : 'rgba(67,227,154,' + lit + ')';
-  kRR(g, 0, y0 - bh, w, bh * 2, 12 * dpr); g.fill();
+  rrect(g, 0, y0 - bh, w, bh * 2, 12 * dpr); g.fill();
   if (s.tell === 'end' || s.tell === 'start') { g.fillStyle = 'rgba(138,184,255,.2)'; const a = s.tell === 'end' ? s.t - 1.4 : 0, b = s.tell === 'end' ? s.t : 0.8; g.fillRect(X(a), 0, X(b) - X(a), h); }
   g.fillStyle = 'rgba(255,255,255,.35)';
   for (let i = 0; i <= HOLD_S; i++) g.fillRect(X(i) - dpr, h - 10 * dpr, 2 * dpr, 10 * dpr);
@@ -668,20 +668,20 @@ function cDrawHeld(c, s) {     // each long note: how much of it was on the note
   const { g, w, h, dpr } = c, n = s.got.length, bh = 26 * dpr, gap = 22 * dpr, y0 = (h - n * bh - (n - 1) * gap) / 2;
   s.got.forEach((v, i) => {
     const y = y0 + i * (bh + gap);
-    g.fillStyle = 'rgba(255,255,255,.13)'; kRR(g, 0, y, w, bh, bh / 2); g.fill();
-    if (v > 0.3) { g.fillStyle = COL.ok; kRR(g, 0, y, Math.max(bh, w * v / HOLD_S), bh, bh / 2); g.fill(); }
+    g.fillStyle = 'rgba(255,255,255,.13)'; rrect(g, 0, y, w, bh, bh / 2); g.fill();
+    if (v > 0.3) { g.fillStyle = COL.ok; rrect(g, 0, y, Math.max(bh, w * v / HOLD_S), bh, bh / 2); g.fill(); }
   });
 }
 function cDrawStairs(c, o) {     // {done, goal, old}
   const { g, w, h, dpr } = c, gap = 5 * dpr, bw = (w - gap * (STAIRS - 1)) / STAIRS, top = 26 * dpr;
   for (let i = 1; i <= STAIRS; i++) {
     const x = (i - 1) * (bw + gap), bh = (h - top) * (0.12 + 0.88 * i / STAIRS), y = h - bh, r = Math.min(7 * dpr, bw / 3);
-    kRR(g, x, y, bw, bh, r);
+    rrect(g, x, y, bw, bh, r);
     if (i <= o.done) { g.fillStyle = COL.ok; g.fill(); }
     else if (i <= (o.soft || 0)) { g.fillStyle = 'rgba(67,227,154,.42)'; g.fill(); }
     else { g.fillStyle = 'rgba(255,255,255,.1)'; g.fill(); }
     if (i === o.goal) {
-      g.lineWidth = 2.5 * dpr; g.strokeStyle = '#fff'; kRR(g, x + dpr, y + dpr, bw - 2 * dpr, bh - 2 * dpr, r); g.stroke();
+      g.lineWidth = 2.5 * dpr; g.strokeStyle = '#fff'; rrect(g, x + dpr, y + dpr, bw - 2 * dpr, bh - 2 * dpr, r); g.stroke();
       g.fillStyle = '#fff'; g.beginPath(); g.moveTo(x + bw / 2 - 7 * dpr, y - 19 * dpr); g.lineTo(x + bw / 2 + 7 * dpr, y - 19 * dpr); g.lineTo(x + bw / 2, y - 8 * dpr); g.fill();
     }
   }

@@ -66,10 +66,7 @@ main{max-width:1180px;margin:0 auto}
 .recinfo span{font-size:16px;color:var(--sub);font-weight:600}
 .lvl{height:10px;border-radius:9px;background:var(--soft);overflow:hidden;border:1px solid var(--line)}
 .lvl i{display:block;height:100%;width:0;background:var(--ok);transition:width .06s linear}
-.panel{padding:22px 16px;border-bottom:1px solid var(--line)}
 .ph{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
-.panel h2{font-size:25px;font-weight:800}
-.panel h3{font-size:20px;font-weight:800;margin:20px 0 6px}
 .help{margin:-4px 0 12px;color:var(--sub);font-size:16px}
 .fold{padding:0 16px;border-bottom:1px solid var(--line)}
 .fold[open]{padding-bottom:22px}
@@ -102,15 +99,7 @@ main{max-width:1180px;margin:0 auto}
 .ptitle b{font-size:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 video{display:block;width:100%;max-height:46vh;border-radius:10px;margin-top:10px;background:#000}
 .ytwrap{position:relative;width:100%;aspect-ratio:16/9;border-radius:10px;overflow:hidden;margin-top:10px;background:#000}
-.ytwrap iframe,#ytHolder,#kYtHolder{position:absolute;inset:0;width:100%;height:100%;border:0}
-#kPlay.ytmode .lyrics{display:none}
-#kPlay.ytmode .kroll{height:clamp(200px,30vh,300px)}
-#kPlay.ytmode .stage{display:flex;flex-direction:column}
-#kPlay.ytmode .kbar{order:-3}
-#kPlay.ytmode #kYtWrap{order:-2;margin:4px 0 6px}
-#kPlay.ytmode #kYtErr{order:-1;margin:0 0 8px}
-#kPlay.ytmode .knote{font-size:clamp(46px,12vw,68px)}
-.ktap{background:#fff;color:#0c1526}
+.ytwrap iframe,#ytHolder{position:absolute;inset:0;width:100%;height:100%;border:0}
 .err{margin:10px 0 0;padding:10px 12px;border-radius:10px;border:2px solid var(--rec);font-weight:600}
 .err a{color:var(--lo);font-weight:800}
 .pctl{display:flex;align-items:center;gap:12px;margin-top:10px}
@@ -183,7 +172,6 @@ input[type=range]{height:44px;accent-color:var(--btn);margin:0}
 .trow b{text-align:right;font-variant-numeric:tabular-nums}
 .tbar{height:24px;border-radius:7px;background:var(--soft);border:1px solid var(--line);overflow:hidden}
 .tbar i{display:block;height:100%;background:var(--ok)}
-.insight{margin:14px 0 0;font-size:18px;font-weight:700}
 .dnotes{display:grid;gap:4px}
 .nrow{display:grid;grid-template-columns:3.6em minmax(0,1fr) 6.3em 3em;gap:8px;align-items:center;font-weight:700;min-height:44px}
 .nrow .v{white-space:nowrap}
@@ -195,61 +183,13 @@ input[type=range]{height:44px;accent-color:var(--btn);margin:0}
 .jump{min-height:44px;border:0;background:none;color:var(--lo);font-weight:800;font-variant-numeric:tabular-nums;padding:0}
 .dact{display:flex;flex-wrap:wrap;gap:10px;padding:20px 16px}
 .dact .btn{flex:1}.dact .danger{flex:none}
-.tabs{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:1fr 1fr;background:var(--bg);border-top:2px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:5}
-.tabs button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:66px;border:0;background:none;font-weight:800;font-size:15px;color:var(--sub)}
-.tabs button.on{color:var(--ink)}
-.tabs button.on svg{stroke:var(--ink)}
+.tabs{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(4,1fr);background:var(--bg);border-top:2px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:5}
+.tabs>*{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:66px;border:0;background:none;font-weight:800;font-size:15px;color:var(--sub);text-decoration:none}
+.tabs>.on{color:var(--ink)}
+.tabs>.on svg{stroke:var(--ink)}
 .tabs svg{width:28px;height:28px;fill:none;stroke:var(--sub);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-.tabs{grid-template-columns:repeat(4,1fr)}
-.lead{margin:0 16px 8px;font-size:18px;color:var(--sub);font-weight:600}
-.songs{display:grid;gap:12px;padding:8px 16px 4px}
-.song{display:grid;gap:6px;text-align:left;width:100%;padding:16px;border-radius:16px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
-.song:active{border-color:var(--btn)}
-.s1{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
-.s1 b{font-family:"Inter Tight",Inter,sans-serif;font-size:26px;font-weight:800;line-height:1.1}
-.best{flex:none;font-size:15px;font-weight:800;color:var(--ok)}
-.s2{font-size:16px;color:var(--sub);font-weight:600}
-.s4{font-size:17px;font-weight:600}
-.kfoot{margin:14px 16px;color:var(--sub);font-size:15px;font-weight:600}
-.ksec{margin:18px 16px 2px;font-size:20px}
-.kimp{display:grid;gap:10px;padding:14px 16px 0}
-.kimprow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}
-.kimprow input{min-height:48px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:16px;padding:0 12px;min-width:0}
-.kuser{display:grid;gap:12px;padding-top:4px}
-.kbk{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px}
-.kbkl{font-weight:800}
-.kbk b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.s5{font-size:16px;font-weight:800;color:var(--hi)}
-.khelp{margin:-4px 0 0;font-size:15px;font-weight:600;color:var(--sub)}
-.kbar{justify-content:flex-start}
-.kbar h1{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .kback{width:48px;padding:0;font-size:26px;line-height:1;flex:none}
-.kscore{font-family:"Inter Tight",Inter,sans-serif;font-size:24px;font-weight:800;color:var(--sOk);font-variant-numeric:tabular-nums}
-.kcur{display:grid}
-.klab{font-size:16px;font-weight:800;color:var(--sSub);min-height:1.25em}
-.knote{font-size:clamp(60px,17vw,104px)}
-.kroll{height:clamp(240px,38vh,380px)}
-.kcount{position:absolute;inset:0;display:grid;place-items:center;font-family:"Inter Tight",Inter,sans-serif;font-weight:800;font-size:120px;color:#fff;text-shadow:0 4px 24px rgba(0,0,0,.55);pointer-events:none}
-.lyrics{min-height:96px;padding:12px 2px 0}
-.kline{margin:0;font-family:"Inter Tight",Inter,sans-serif;font-size:clamp(22px,6.4vw,30px);font-weight:800;line-height:1.25;color:var(--sInk)}
-.kline .sy.on{color:var(--sOk)}
-.kline .sy.cur{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:5px}
-.knext{margin:6px 0 0;font-size:19px;font-weight:600;color:var(--sSub);min-height:1.3em}
-.kctl{display:grid;gap:12px;padding:16px;border-bottom:1px solid var(--line)}
 .micbig:disabled{opacity:.6}
-.kton{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px}
-.kr{display:grid;text-align:center;line-height:1.25}
-.kr b{font-size:20px}
-.kr small{font-size:15px;color:var(--sub);font-weight:600}
-.kguide.on{border-color:var(--ok);color:var(--ok)}
-.kbig{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin:4px 0 14px}
-.kbig b{font-family:"Inter Tight",Inter,sans-serif;font-size:64px;font-weight:800;line-height:1}
-.kbig span{font-size:19px;font-weight:700}
-.klines{display:grid;gap:10px}
-.krow2{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) 3.2em;gap:10px;align-items:center;font-weight:700}
-.krow2 .kt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.krow2 b{text-align:right;font-variant-numeric:tabular-nums}
-.kmeta{color:var(--ok)}
 .chero{padding-bottom:20px}
 .cbas{font-size:clamp(29px,9.3vw,44px);font-weight:800;margin:14px 0 6px}
 .calt{margin:0;font-size:18px;font-weight:600;color:var(--sSub)}
@@ -315,7 +255,7 @@ input[type=range]{height:44px;accent-color:var(--btn);margin:0}
 .modal .box{background:var(--bg);color:var(--ink);border-radius:16px;padding:22px;max-width:420px;width:100%;font-size:18px;font-weight:600}
 .modal p{margin:0 0 16px}
 @media (min-width:900px){
- #vKar,#vCalis{max-width:760px;margin:0 auto}
+ #vCalis{max-width:760px;margin:0 auto}
  #vSing{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:0 8px;align-items:start}
  .colL{position:sticky;top:0}
  .stage{border-radius:0 0 18px 18px}
@@ -398,72 +338,6 @@ input[type=range]{height:44px;accent-color:var(--btn);margin:0}
  </div>
 </section>
 
-<section id="vKar" class="view" hidden>
- <div id="kList">
-  <div class="vhead"><h1>Karaoke</h1></div>
-  <p class="lead">Şarkıyı seç, müzik uygulamanın içinden çalsın. Söylerken hangi notada olman gerektiğini çizgilerde görürsün.</p>
-  <div id="userBox" hidden>
-   <h2 class="ksec">Senin şarkıların</h2>
-   <div id="userList" class="songs"></div>
-  </div>
-  <h2 id="pdHead" class="ksec" hidden>Hazır şarkılar</h2>
-  <div id="songList" class="songs"></div>
-  <div class="kimp">
-   <button id="kAdd" class="btn ghost wide">Şarkı linkini yapıştır</button>
-   <div id="kImpRow" class="kimprow" hidden><input id="kImp" type="url" inputmode="url" placeholder="Linki buraya yapıştır" autocomplete="off" autocapitalize="off" spellcheck="false"><button id="kImpGo" class="btn">Ekle</button></div>
-  </div>
-  <p class="kfoot">Hazır şarkılar telifsiz. Kendi şarkıların linkle eklenir, yalnız bu telefonda durur.</p>
- </div>
- <div id="kPlay" hidden>
-  <div class="stage">
-   <div class="bar kbar"><button id="kBack" class="pill kback" aria-label="Şarkı listesine dön">‹</button><h1 id="kTitle"></h1><button id="kStop" class="pill rec" hidden>■ Durdur</button></div>
-   <div class="readout">
-    <div class="kcur"><span id="kLab" class="klab">İlk nota</span><div id="kNote" class="note knote off"><span id="kName">—</span><small id="kOct"></small></div></div>
-    <div class="side"><span id="kScore" class="kscore" hidden></span><span id="kTime" class="hz">0:00</span></div>
-   </div>
-   <div class="meter" aria-hidden="true">
-    <div class="track"><span class="zone"></span><span id="kNeedle" class="needle off"></span></div>
-    <div class="ends"><span>◀ alçak</span><span>tam</span><span>yüksek ▶</span></div>
-   </div>
-   <p id="kVerdict" class="verdict" aria-live="polite"></p>
-   <div class="rollwrap kroll"><canvas id="kRoll"></canvas><div id="kCount" class="kcount" hidden>3</div><button id="kGo" class="micbig">▶ Başla</button><button id="kTap" class="micbig ktap" hidden>İlk söz başlayınca dokun</button></div>
-   <div class="lyrics"><p id="kLine" class="kline"></p><p id="kNext" class="knext"></p></div>
-   <div id="kYtWrap" class="ytwrap" hidden><div id="kYtHolder"></div></div>
-   <p id="kYtErr" class="err" hidden></p>
-  </div>
-  <div class="kctl">
-   <div class="kton"><button id="kDown" class="btn ghost" aria-label="Tonu bir yarım ses indir">Ton −</button><span class="kr"><b id="kRng"></b><small id="kTonNote"></small></span><button id="kUp" class="btn ghost" aria-label="Tonu bir yarım ses yükselt">Ton +</button></div>
-   <button id="kGuide" class="btn ghost wide kguide" aria-pressed="true">Melodi sesi: açık</button>
-   <label class="check"><input id="kRec" type="checkbox" checked><span>Kayıtlar’a kaydet <small>(yalnız senin sesin)</small></span></label>
-   <div id="kUser" class="kuser" hidden>
-    <div class="kbk"><span class="kbkl">Altyapı</span><b id="kBkName">Seçilmedi</b><button id="kBkPick" class="btn ghost">Dosya seç</button></div>
-    <div class="kton"><button id="kEarly" class="btn ghost" aria-label="Çubukları 0,2 saniye erkene al">◀ Erken</button><span class="kr"><b>Zamanlama</b><small id="kSyncTxt">olduğu gibi</small></span><button id="kLate" class="btn ghost" aria-label="Çubukları 0,2 saniye geçe al">Geç ▶</button></div>
-    <p class="khelp">Çubuklar müzikten önce geliyorsa Geç’e, sonra geliyorsa Erken’e bas. Şarkı çalarken de basabilirsin.</p>
-    <button id="kReAnch" class="btn ghost wide" hidden>İlk söze yeniden ayarla</button>
-    <button id="kDel" class="btn ghost wide">Şarkıyı bu telefondan sil</button>
-    <input id="kFile" type="file" accept="audio/*,video/*,.mp3,.m4a,.wav,.aac,.mp4" hidden>
-   </div>
-  </div>
-  <section id="kRes" class="panel" hidden>
-   <h2>Sonuç</h2>
-   <div class="kbig"><b id="kPct">%0</b><span id="kSum"></span></div>
-   <div id="kLines" class="klines"></div>
-   <p id="kIns" class="insight"></p>
-   <div class="row"><button id="kAgain" class="btn">Tekrar söyle</button><button id="kOpen" class="btn ghost" hidden>Kaydı aç</button></div>
-  </section>
-  <section class="panel tips">
-   <h2>Nasıl çalışır</h2>
-   <ul>
-    <li><b>Çubuklar söylemen gereken notalar.</b> Çubuk beyaz çizgiye gelince o notayı söyle. Senin sesin renkli çizgi: yeşil tam, mavi alçak, turuncu yüksek.</li>
-    <li><b>Melodi sesi</b> şarkıyı öğrenirken yol gösterir. Öğrenince kapat, notayı kendin bul.</li>
-    <li><b>Ton</b> zor geliyorsa aşağı, kolay geliyorsa yukarı al. Değiştirince ilk notayı duyarsın.</li>
-    <li><b>Kendi şarkında</b> ilk seferde, videoda ilk söz başlayınca çubukların üstündeki düğmeye dokun. Çubuklar oraya oturur, sonra sesine göre kendini ince ayarlar.</li>
-    <li><b>Kulaklık tak.</b> Müzik mikrofona karışmaz, puan doğru çıkar.</li>
-   </ul>
-  </section>
- </div>
-</section>
-
 <section id="vTakes" class="view" hidden>
  <div class="vhead"><h1>Kayıtlar</h1><label id="anaBtn" class="btn ghost">🎧 Kayıt dinlet<input id="anaIn" type="file" accept="audio/*,video/*" hidden></label></div>
  <p id="safNote" class="saf" hidden>Bu kayıtlar Safari sekmesinde duruyor. Siteye 7 gün girmezsen Safari silebilir: önemli olanı <b>Paylaş</b> ile yedekle, uygulamayı Ana Ekran’a ekleyip oradan aç.</p>
@@ -474,7 +348,6 @@ input[type=range]{height:44px;accent-color:var(--btn);margin:0}
  <div class="vhead"><button id="dBack" class="link">‹ Kayıtlar</button></div>
  <input id="dTitle" class="titlein" aria-label="Kayıt adı" maxlength="80" enterkeyhint="done">
  <p id="dMeta" class="meta"></p>
- <p id="dKar" class="meta kmeta" hidden></p>
  <div id="dSum" class="dsum"></div>
  <div class="stage dstage">
   <div class="readout"><div id="dNote" class="note off"><span id="dName">—</span><small id="dOct"></small></div><div class="side"><span id="dCents" class="hz"></span></div></div>
@@ -506,7 +379,7 @@ input[type=range]{height:44px;accent-color:var(--btn);margin:0}
 <nav class="tabs">
  <button id="tCalis"><svg viewBox="0 0 24 24"><path d="M4 20v-4M9.3 20v-8M14.7 20v-11M20 20V5"/></svg><span>Çalış</span></button>
  <button id="tSing" class="on"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>Söyle</span></button>
- <button id="tKar"><svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg><span>Karaoke</span></button>
+ <a id="tKar" href="karaoke.html"><svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg><span>Karaoke</span></a>
  <button id="tTakes"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span id="tTakesLbl">Kayıtlar</span></button>
 </nav>
 <div id="cOyun" class="coyun" hidden>
@@ -522,7 +395,6 @@ input[type=range]{height:44px;accent-color:var(--btn);margin:0}
 <audio id="cAudio" playsinline preload="auto"></audio>
 <div id="toast" class="toast" role="status" hidden><span id="toastMsg"></span><button id="toastBtn" class="link" hidden></button></div>
 <div id="modal" class="modal" hidden><div class="box" role="dialog" aria-modal="true"><p id="modalMsg"></p><div class="row end"><button id="modalNo" class="btn ghost">Vazgeç</button><button id="modalYes" class="btn danger">Sil</button></div></div></div>
-<script type="text/x-worker" id="pvSrc">/*PV*/</script>
 <script>
 /*DSP*/
 </script>

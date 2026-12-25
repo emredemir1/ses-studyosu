@@ -26,7 +26,7 @@ ol{list-style:none;margin:10px 0 24px;padding:0;display:grid;gap:14px}
 ol li{display:grid;grid-template-columns:46px 1fr;align-items:center;gap:14px;font-weight:700;font-size:21px;line-height:1.25}
 ol b{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:var(--isik);color:#2a0a02;font:800 23px "Bricolage Grotesque",sans-serif}
 .alt{margin-top:auto;display:grid;gap:12px;padding-top:18px}
-button{font:800 22px/1.2 Figtree,system-ui,sans-serif;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+button,a.sec{font:800 22px/1.2 Figtree,system-ui,sans-serif;color:inherit;text-decoration:none;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 .ana{min-height:72px;border:0;border-radius:20px;background:var(--isik);color:#2a0a02;padding:12px 20px}
 .ana:active{transform:translateY(2px)}
 .ana:disabled{opacity:.5}
@@ -115,7 +115,7 @@ input{width:100%;min-height:60px;border-radius:14px;border:2px solid var(--krem)
   <h1 id="rBas"></h1>
   <p id="rAlt"></p>
   <div id="rKart"></div>
-  <div class="alt"><button id="rKopya" class="ana">Sonucu kopyala</button><p id="rNot" style="margin:0">Sonra Claude’a dönüp mesaja yapıştır.</p><textarea id="rMetin" readonly aria-label="Sonuç metni" hidden></textarea><button id="rYine" class="az">Baştan dene</button></div>
+  <div class="alt"><button id="rKopya" class="ana">Sonucu kopyala</button><p id="rNot" style="margin:0">Sonra Claude’a dönüp mesaja yapıştır.</p><textarea id="rMetin" readonly aria-label="Sonuç metni" hidden></textarea><a class="sec" style="text-align:center;display:grid;place-items:center" href="karaoke.html">Karaokeye geç</a><button id="rYine" class="az">Baştan dene</button></div>
  </section>
 </main>
 <script>

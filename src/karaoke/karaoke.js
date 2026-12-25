@@ -1,6 +1,6 @@
 const $ = s => document.querySelector(s);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), perf = () => performance.now() / 1000;
-const show = id => { for (const s of document.querySelectorAll('body>section')) s.hidden = s.id !== id; window.scrollTo(0, 0); };
+const show = id => { for (const s of document.querySelectorAll('body>section')) s.hidden = s.id !== id; $('.tabs').hidden = id === 's1'; window.scrollTo(0, 0); };
 const err = t => { const e = $('#hata'); e.hidden = !t; e.textContent = t || ''; if (t) { show('s0'); } };
 const awake = async () => { try { lock = await navigator.wakeLock.request('screen'); } catch (e) {} };
 let lock = null, ctx = null, tap = null, cc = null, S = null, run = null, raf = 0;
@@ -44,12 +44,12 @@ function home() {
   $('#sarkilar').hidden = l.length < 2;
   if (S) {
     setVideo(store.get('kar.video', {})[S.id] || S.ys[0] || '');
-    $('#ad').textContent = S.t; $('#kim').textContent = S.a; $('#nasil').textContent = S.d || NASIL; document.title = S.t + ' · Karaoke';
+    $('#ad').textContent = S.t; $('#kim').textContent = S.a; $('#nasil').textContent = S.d || NASIL; document.title = S.t + ' · Ses Stüdyosu';
     $('#kulNot').hidden = !!(HP || S.mic); if (!HP && S.mic) { mode = S.mic; dv = nudged(); } $('#kulLink').href = 'kulaklik.html' + (S.y ? '#v=' + S.y : '');
     place(); $('#calis').hidden = !groups().some(practice);
     return;
   }
-  document.title = 'Karaoke';
+  document.title = 'Karaoke · Ses Stüdyosu';
   for (const x of l) {
     const li = document.createElement('li'), b = document.createElement('button'), t = document.createElement('span'), a = document.createElement('small');
     t.textContent = x.t; a.textContent = x.a; b.append(t, a); li.append(b); ul.append(li);
@@ -354,7 +354,7 @@ function record() {
     const blob = Kayit.wav(b.x, b.sr);
     take = { blob: blob, url: URL.createObjectURL(blob), dur: b.dur, t: S.t, bars: bars(b, r) };
     $('#kSes').src = take.url; $('#kayit').hidden = false;
-    $('#kEkle').hidden = false; $('#kEkle').disabled = false; $('#kEkle').textContent = 'Stüdyoya ekle'; $('#kAc').hidden = true;
+    $('#kEkle').hidden = false; $('#kEkle').disabled = false; $('#kEkle').textContent = 'Kayıtlar’a ekle'; $('#kAc').hidden = true;
     $('#kNot').textContent = 'Yalnız senin sesin, sözsüz uzun aralar çıkarıldı. Saklamazsan silinir.';
     strip();
   }, 60);
@@ -406,12 +406,17 @@ $('#kSerit').onclick = e => { const b = e.currentTarget.getBoundingClientRect();
 for (const k of ['play', 'pause', 'ended', 'seeked']) $('#kSes').addEventListener(k, strip);
 window.addEventListener('resize', strip);
 $('#kIndir').onclick = () => { if (take) save(); };
-$('#kEkle').onclick = async () => {
-  if (!take) return;
+/* kaydı stüdyonun Kayıtlar'ına koyar */
+async function add() {
+  if (!take || take.in) return true;
   const k = take, b = $('#kEkle'); b.disabled = true; b.textContent = 'Ekleniyor…';
-  try { await Kayit.toStudio(k.blob, k.t, k.dur); if (take !== k) return; b.hidden = true; $('#kAc').hidden = false; $('#kNot').textContent = 'Kaydın Ses Stüdyosu’nda, Kayıtlar’da duruyor.'; }
-  catch (e) { b.disabled = false; b.textContent = 'Stüdyoya ekle'; $('#kNot').textContent = 'Eklenemedi, telefonda yer az olabilir. İndirip saklayabilirsin.'; }
-};
+  try {
+    k.in = await Kayit.toStudio(k.blob, k.t, k.dur); store.set('ss.kayitSayisi', store.get('ss.kayitSayisi', 0) + 1); tabs();
+    if (take === k) { b.hidden = true; $('#kAc').href = './#kayit-' + k.in; $('#kAc').hidden = false; $('#kNot').textContent = 'Kaydın Kayıtlar’da duruyor.'; }
+    return true;
+  } catch (e) { b.disabled = false; b.textContent = 'Kayıtlar’a ekle'; $('#kNot').textContent = 'Eklenemedi, telefonda yer az olabilir. İndirip saklayabilirsin.'; return false; }
+}
+$('#kEkle').onclick = add;
 
 /* ---- düğmeler ---- */
 $('#basla').onclick = () => begin(null);
@@ -434,7 +439,16 @@ $('#vSira').onclick = () => { $('#pencere').close(); nextVideo(true); };
 $('#sahne').addEventListener('pointerdown', () => { if (ctx && ctx.state !== 'running') wake(ctx); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && ctx && ctx.state !== 'running') wake(ctx); });
 
+/* ---- sekmeler: Ses Stüdyosu'nun öbür ekranları başka sayfada (index.html) ---- */
+function tabs() { const n = store.get('ss.kayitSayisi', 0); $('#tKayitAd').textContent = n ? 'Kayıtlar (' + n + ')' : 'Kayıtlar'; }
+$('#tKar').onclick = e => { e.preventDefault(); if (S && songs().length > 1) toList(); else home(); };
+// saklanmamış kayıt varken Kayıtlar'a giden, kaydı orada bulur
+$('#tKayit').onclick = async e => { if (!take || take.in) return; e.preventDefault(); const to = e.currentTarget.href; if (await add()) location.href = to; };
+tabs();
+
 /* ---- açılış ---- */
-const K0 = /[#&]k=([^&]+)/.exec(location.hash);
-if (K0) open(K0[1]); else { const l = songs(); if (l.length === 1) open(l[0].k); else home(); }
+// stüdyonun linkiyle gelen şarkılar burada bekler, listeye girer
+const GELEN = store.get('kar.gelen', ''); if (GELEN) { store.set('kar.gelen', ''); for (const x of Nota.split(GELEN).reverse()) { try { addSong(x); } catch (e) {} } }
+const K0 = /[#&]k=([^&]+)/.exec(location.hash), W0 = history.state && songs().find(z => z.i === history.state.s);
+if (K0) open(K0[1]); else if (W0) { S = Nota.parse(W0.k); home(); } else { const l = songs(); if (l.length === 1) open(l[0].k); else home(); }
 window.addEventListener('hashchange', () => { const k = /[#&]k=([^&]+)/.exec(location.hash); if (k && $('#s1').hidden) open(k[1]); });

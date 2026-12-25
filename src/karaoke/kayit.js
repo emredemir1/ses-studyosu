@@ -93,7 +93,7 @@ const Kayit = (() => {
     return new Blob([b], { type: 'audio/wav' });
   }
 
-  /* Ses Stüdyosu'nun Kayıtlar ekranına ekler (aynı sitenin deposu). Notalarını stüdyo açılınca kendisi çıkarır */
+  /* Ses Stüdyosu'nun Kayıtlar ekranına ekler (aynı sitenin deposu). Notalarını stüdyo açılınca kendisi çıkarır. Döndürdüğü: kaydın kimliği */
   function toStudio(blob, title, dur) {
     return new Promise((res, rej) => {
       const r = indexedDB.open('ses-studyosu');
@@ -101,8 +101,8 @@ const Kayit = (() => {
       r.onerror = () => rej(r.error);
       r.onsuccess = () => {
         const db = r.result, now = Date.now(), t = db.transaction('takes', 'readwrite'), no = () => { db.close(); rej(t.error); };
-        t.oncomplete = () => { db.close(); res(); }; t.onerror = t.onabort = no;
-        t.objectStore('takes').put({ id: 't' + now, created: now, title: title, dur: dur, mime: 'audio/wav', size: blob.size, src: 'rec', mix: false, backing: null, target: null, blob: blob, stats: null, hop: 0.01, track: new Int16Array(0) });
+        t.oncomplete = () => { db.close(); res('t' + now); }; t.onerror = t.onabort = no;
+        t.objectStore('takes').put({ id: 't' + now, created: now, title: title, dur: dur, mime: 'audio/wav', size: blob.size, src: 'kar', mix: false, backing: null, target: null, blob: blob, stats: null, hop: 0.01, track: new Int16Array(0) });
       };
     });
   }

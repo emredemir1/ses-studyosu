@@ -1,8 +1,6 @@
 {
 'use strict';
 const $ = s => document.querySelector(s);
-// Karaoke is switched off for now (14 Dec 2026: syncing with YouTube videos was not reliable). Code stays in kar.js.
-const KAR_ON = false;
 const D = window.DSP, EZ = window.EZGI;
 const LS = {
   get(k, d) { try { const v = localStorage.getItem('ss.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
@@ -25,6 +23,8 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&a
 const MINUS = '−';
 const sgn = v => { v = Math.round(v); return (v > 0 ? '+' : v < 0 ? MINUS : '') + Math.abs(v); };
 const pct = v => '%' + Math.round(v * 100);
+const EK1 = ['ı', 'i', 'si', 'ü', 'ü', 'i', 'sı', 'si', 'i', 'u'], EK10 = ['', 'u', 'si', 'u', 'ı', 'si', 'ı', 'i', 'i', 'ı'];
+function ek(n) { n = Math.round(n); const s = n % 10 ? EK1[n % 10] : n % 100 ? EK10[(n / 10) % 10] : n % 1000 ? 'ü' : n ? 'i' : 'ı'; return n + '’' + s; }
 const ten = v => Math.round(v * 10);     // "7 of 10 notes": easier to picture than a percentage
 const tenTxt = v => ten(v) ? '10 notanın ' + ek(ten(v)) + ' tam yerinde' : 'Notalar henüz oturmadı';
 const median = a => { const s = a.slice().sort((x, y) => x - y); return s[s.length >> 1]; };
@@ -120,6 +120,7 @@ function colOf(m, target) {
   const d = target != null ? (m - target) * 100 : (m - Math.round(m)) * 100;
   return Math.abs(d) <= 20 ? COL.ok : d < 0 ? COL.lo : COL.hi;
 }
+function rrect(g, x, y, w, h, r) { r = Math.max(0, Math.min(r, w / 2, h / 2)); g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
 function paintGrid(c, lo, hi, target) {
   const { g, w, h } = c;
   g.fillStyle = '#0c1526';
@@ -266,7 +267,7 @@ async function openMic() {
       : n === 'NotFoundError' ? 'Mikrofon bulunamadı.' : 'Mikrofon açılamadı. Başka bir uygulama kullanıyor olabilir: onu kapat, sonra tekrar dokun.');
     return false;
   }
-  if (S.view !== 'sing' && S.view !== 'kar' && !C.on) { stream.getTracks().forEach(t => t.stop()); setMic('off'); return false; }   // left the page meanwhile
+  if (S.view !== 'sing' && !C.on) { stream.getTracks().forEach(t => t.stop()); setMic('off'); return false; }   // left the page meanwhile
   S.stream = stream;
   try { if (ctx.state !== 'running') await Promise.race([ctx.resume(), new Promise(r => setTimeout(r, 1500))]); } catch (e) {}
   if (!S.stream) return false;
@@ -337,7 +338,6 @@ function loop(now) {
   const alive = engineOk(now);
   const raw = alive && r.f > 0 && r.c >= 0.8 && r.rms >= 0.0025 ? D.midiOf(r.f) : null;   // low enough for quiet evening singing
   const m = S.trk(raw, now);
-  if (S.view === 'kar') { kPitch(m); return; }
   if (C.on) { if (C.hear) C.hear(raw, m, r, now, alive); return; }
   S.live.push([now, m]);
   while (S.live.length && now - S.live[0][0] > 9000) S.live.shift();
@@ -751,7 +751,7 @@ async function onRecStop() {
 function cleanName(s) { return String(s || 'Kayıt').replace(/\.[a-z0-9]{2,4}$/i, '').replace(/^\d{4}-\d{2}-\d{2}[ _.-]*(\d{1,2}[.:]\d{2}[ _-]*)?/, '').replace(/[_]+/g, ' ').replace(/\s*[\[(](official|karaoke|lyrics?|altyapı|sözleri)[^\])]*[\])]/ig, '').trim().slice(0, 80) || 'Kayıt'; }
 function encTrack(tr) { const o = new Int16Array(tr.length); for (let i = 0; i < tr.length; i++) o[i] = isNaN(tr[i]) ? 0 : Math.round(tr[i] * 100); return o; }
 function decTrack(a) { const o = new Float32Array(a ? a.length : 0); for (let i = 0; i < o.length; i++) o[i] = a[i] ? a[i] / 100 : NaN; return o; }
-function meta(t) { return { id: t.id, created: t.created, title: t.title, dur: t.dur, stats: t.stats, src: t.src, mix: t.mix, backing: t.backing, part: !!t.part, wait: !(t.track && t.track.length), kar: t.kar ? { n: t.kar.n, ok: t.kar.ok, tam: t.kar.tam } : null }; }
+function meta(t) { return { id: t.id, created: t.created, title: t.title, dur: t.dur, stats: t.stats, src: t.src, mix: t.mix, backing: t.backing, part: !!t.part, wait: !(t.track && t.track.length) }; }
 async function decodeMono(blob, rate) {
   const ab = await blob.arrayBuffer();
   const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
@@ -804,7 +804,7 @@ async function loadTakes() {
   }
 }
 // Until 25 Dec 2026 a take was scored against the nearest piano note, not the note that was meant. Count those once more, one by one.
-function old(t) { return !!(t.track && t.track.length && t.stats && t.stats.v !== EZ.V && !t.kar); }
+function old(t) { return !!(t.track && t.track.length && t.stats && t.stats.v !== EZ.V); }
 async function freshTakes(ids) {
   let n = 0;
   for (const id of ids) {
@@ -839,16 +839,17 @@ async function finishTakes(ids) {
     }
     Object.assign(m, meta(t), { wait: false });
     renderTakes();
-    if (ana && S.view === 'detail' && S.cur && S.cur.id === id && $('#dAudio').paused) openTake(id);
+    if (S.view === 'detail' && S.cur && S.cur.id === id) { dData(t); dPage(t); dWhole(); }     // he may be listening already
   }
 }
 function renderTakes() {
   const el = $('#takeList');
   $('#tTakesLbl').textContent = S.takes.length ? 'Kayıtlar (' + S.takes.length + ')' : 'Kayıtlar';
+  if (!S.takesErr) LS.set('kayitSayisi', S.takes.length);      // the karaoke page shows the same number on its tab
   $('#safNote').hidden = !(IOS && !HOME && S.takes.length);
   if (S.takesErr && !S.takes.length) { el.innerHTML = '<p class="empty">Kayıtlar şu an okunamadı. Uygulamayı kapatıp yeniden aç.</p>'; return; }
   if (!S.takes.length) {
-    el.innerHTML = '<p class="empty">Henüz kayıt yok. <b>Söyle</b> sekmesinde Kaydet’e bas ya da telefonundaki bir ses kaydını <b>Kayıt dinlet</b> ile aç.</p>';
+    el.innerHTML = '<p class="empty">Henüz kayıt yok. <b>Söyle</b> sekmesinde Kaydet’e bas, <b>Karaoke</b>’de söylediğini ekle ya da telefonundaki bir ses kaydını <b>Kayıt dinlet</b> ile aç.</p>';
     return;
   }
   const sorted = S.takes.slice().sort((a, b) => b.created - a.created);
@@ -857,9 +858,8 @@ function renderTakes() {
     const k = dayKey(t.created), s = t.stats;
     if (k !== last) { html += '<h2 class="day">' + esc(dayLabel(t.created)) + '</h2>'; last = k; }
     html += '<button class="take" data-id="' + esc(t.id) + '"><span class="t1"><b>' + esc(t.title) + '</b><span>' + fmtClock(t.created) + ' · ' + fmtDur(t.dur) + '</span></span><span class="t2">' +
-      (KAR_ON && t.kar && t.kar.n ? '<span class="tag big">' + t.kar.ok + '/' + t.kar.n + ' doğru nota</span>' : '') +
-      (s ? '<span class="tag' + (KAR_ON && t.kar ? '' : ' big') + '">' + ten(s.acc) + '/10 tam yerinde</span>' : '<span class="tag">' + (t.wait ? 'notalar çıkarılıyor…' : 'nota bulunamadı') + '</span>') +
-      (t.part ? '<span class="tag">yarım kalmış</span>' : '') + (t.src === 'file' ? '<span class="tag">dosyadan</span>' : '') + (KAR_ON && t.src === 'kar' ? '<span class="tag">karaoke</span>' : '') + (t.mix ? '<span class="tag">altyapılı</span>' : '') + '</span></button>';
+      (s ? '<span class="tag big">' + ten(s.acc) + '/10 tam yerinde</span>' : '<span class="tag">' + (t.wait ? 'notalar çıkarılıyor…' : 'nota bulunamadı') + '</span>') +
+      (t.part ? '<span class="tag">yarım kalmış</span>' : '') + (t.src === 'file' ? '<span class="tag">dosyadan</span>' : '') + (t.src === 'kar' ? '<span class="tag">karaoke</span>' : '') + (t.mix ? '<span class="tag">altyapılı</span>' : '') + '</span></button>';
   }
   el.innerHTML = html;
 }
@@ -910,30 +910,36 @@ async function sameTake(file) {   // the same file picked again: open the take t
 
 /* ---------- take detail ---------- */
 function showView(v) {
-  if (v === 'kar' && !KAR_ON) v = 'sing';
   if (S.rec && v !== 'sing') { toast('Önce kaydı durdur.'); return; }
   if (C.on) cBreak(QUIT);
-  if (K.playing && v !== 'kar') kFinish(true);
   S.view = v;
   $('#vCalis').hidden = v !== 'calis';
   $('#vSing').hidden = v !== 'sing';
-  $('#vKar').hidden = v !== 'kar';
   $('#vTakes').hidden = v !== 'takes';
   $('#vDetail').hidden = v !== 'detail';
   $('#tCalis').classList.toggle('on', v === 'calis');
   $('#tSing').classList.toggle('on', v === 'sing');
-  $('#tKar').classList.toggle('on', v === 'kar');
   $('#tTakes').classList.toggle('on', v === 'takes' || v === 'detail');
-  if (v !== 'sing') { if (S.stream && !K.playing) stopMic(); bkPause(); }
+  if (v !== 'sing') { if (S.stream) stopMic(); bkPause(); }
   if (v !== 'detail') { $('#dAudio').pause(); vReset(); }
-  if (v === 'sing' || v === 'kar') LS.set('view', v);
   if (v === 'calis') cHome();
-  if (v === 'kar' && K.arr && !$('#kPlay').hidden) kDraw(K.idleT);
   window.scrollTo(0, 0);
 }
 async function openTake(id, t) {
   if (!t) try { t = await DB.get('takes', id); } catch (e) {}
   if (!t) { toast('Kayıt bulunamadı.'); return; }
+  dData(t);
+  showView('detail');
+  const a = $('#dAudio');
+  for (const u of [S.dUrl, S.dWav]) if (u && u !== 'wait') URL.revokeObjectURL(u);
+  S.dUrl = URL.createObjectURL(t.blob);
+  S.dWav = S.dJump = S.dAt = null;
+  vReset();
+  a.src = S.dUrl;
+  a.load();
+  dPage(t);
+}
+function dData(t) {
   S.cur = t;
   S.dHop = t.hop || 0.01;
   S.dTrack = EZ.settle(decTrack(t.track), S.dHop);
@@ -946,24 +952,15 @@ async function openTake(id, t) {
     const cc = Math.abs(g.dev) <= EZ.TOL ? COL.ok : g.dev < 0 ? COL.lo : COL.hi;
     for (let i = Math.round(g.t0 / S.dHop); i < Math.min(S.dCol.length, Math.round(g.t1 / S.dHop)); i++) S.dCol[i] = cc;
   }
-  S.dGuide = KAR_ON && t.kar && t.kar.notes ? t.kar.notes.map(n => ({ t0: n.t0 + t.kar.off, t1: n.t1 + t.kar.off, m: n.m, r: n.r })) : S.dEz.notes.filter(n => n.t1 - n.t0 >= 0.12);
-  showView('detail');
-  $('#dTitle').value = t.title;
-  const dk = $('#dKar');
-  if (KAR_ON && t.kar && t.kar.n) { dk.hidden = false; dk.textContent = 'Karaoke: ' + t.kar.n + ' notanın ' + ek(t.kar.ok) + ' doğru, ' + ek(t.kar.tam) + ' tam yerinde' + (t.kar.range ? ' · ' + t.kar.range : ''); }
-  else dk.hidden = true;
-  $('#dMeta').textContent = (t.part ? 'Yarım kalmış kayıt · ' : '') + dayLabel(t.created) + ' · ' + fmtClock(t.created) + ' · ' + fmtDur(t.dur) + (t.backing && t.backing.name ? ' · ' + t.backing.name : '') + (t.src === 'file' ? ' · dosyadan' : '') + (KAR_ON && t.src === 'kar' ? ' · karaoke' : '');
+  S.dGuide = S.dEz.notes.filter(n => n.t1 - n.t0 >= 0.12);
+}
+function dPage(t) {      // everything on the page but the sound itself: filled again when the notes of a new take are ready
+  if (document.activeElement !== $('#dTitle')) $('#dTitle').value = t.title;
+  $('#dMeta').textContent = (t.part ? 'Yarım kalmış kayıt · ' : '') + dayLabel(t.created) + ' · ' + fmtClock(t.created) + ' · ' + fmtDur(t.dur) + (t.backing && t.backing.name ? ' · ' + t.backing.name : '') + (t.src === 'file' ? ' · dosyadan' : '') + (t.src === 'kar' ? ' · karaoke' : '');
   const s = t.stats;
   $('#kAcc').textContent = s ? pct(s.acc) : '—';
   $('#kAvg').textContent = s ? Math.round(s.avg) : '—';
   $('#kRange').innerHTML = s ? esc(D.nameOf(s.lo)) + '–<wbr>' + esc(D.nameOf(s.hi)) : '—';
-  const a = $('#dAudio');
-  for (const u of [S.dUrl, S.dWav]) if (u && u !== 'wait') URL.revokeObjectURL(u);
-  S.dUrl = URL.createObjectURL(t.blob);
-  S.dWav = S.dJump = S.dAt = null;
-  vReset();
-  a.src = S.dUrl;
-  a.load();
   renderSum(t);
   renderThirds(s);
   renderNotes(s);
@@ -974,7 +971,6 @@ async function openTake(id, t) {
 function dRange() {
   const s = S.cur && S.cur.stats;
   let lo = s ? s.lo - 2 : 48, hi = s ? s.hi + 2 : 62;
-  if (KAR_ON && S.cur.kar && S.dGuide && S.dGuide.length) { for (const n of S.dGuide) { lo = Math.min(lo, n.m - 1.5); hi = Math.max(hi, n.m + 1.5); } }
   if (hi - lo < 12) { const c = (hi + lo) / 2; lo = c - 6; hi = c + 6; }
   S.dLo = lo - 0.5; S.dHi = hi + 0.5;
 }
@@ -1059,7 +1055,7 @@ function drawDetail() {
       for (const n of S.dGuide) {
         if (n.t1 < t0 || n.t0 > t0 + W) continue;
         const xa = ((n.t0 - t0) / W) * c.w + c.dpr, xb = Math.max(xa + 3 * c.dpr, ((n.t1 - t0) / W) * c.w - c.dpr);
-        kRR(c.g, xa, Y(n.m) - hh / 2, xb - xa, hh, Math.min(hh / 2, 6 * c.dpr));
+        rrect(c.g, xa, Y(n.m) - hh / 2, xb - xa, hh, Math.min(hh / 2, 6 * c.dpr));
         c.g.fillStyle = 'rgba(255,255,255,.16)'; c.g.fill();
         c.g.lineWidth = 1.5 * c.dpr; c.g.strokeStyle = 'rgba(255,255,255,.55)'; c.g.stroke();
       }
@@ -1129,7 +1125,10 @@ function tellTake(s, m) {
 function renderSum(t) {
   const s = t.stats, el = $('#dSum'), mo = $('#dMom');
   S.dMom = []; S.dStop = 0; S.dNow = -1;
-  if (!s) { el.innerHTML = '<p class="dsay">Bu kayıtta nota bulunamadı.</p>'; mo.innerHTML = ''; return; }
+  if (!s) {
+    const k = S.takes.find(x => x.id === t.id), wait = !(t.track && t.track.length) && !(k && !k.wait);
+    el.innerHTML = '<p class="dsay">' + (wait ? 'Notalar çıkarılıyor…' : 'Bu kayıtta nota bulunamadı.') + '</p>'; mo.innerHTML = ''; return;
+  }
   const m = EZ.moments(S.dEz, 3), w = tellTake(s, m), n = ten(s.acc), key = x => String(x.title || '').trim().toLocaleLowerCase('tr');
   const old = key(t) === 'kayıt' ? null : S.takes.filter(x => x.id !== t.id && x.stats && x.created < t.created && key(x) === key(t)).sort((x, y) => y.created - x.created)[0];
   let dots = '';
@@ -1172,8 +1171,7 @@ async function shareBlob(blob, t) {
   const type = (t.mime || blob.type || 'audio/mp4').split(';')[0];
   const ext = /mp4|m4a|aac/.test(type) ? 'm4a' : /webm/.test(type) ? 'webm' : /ogg/.test(type) ? 'ogg' : /mpeg|mp3/.test(type) ? 'mp3' : /wav/.test(type) ? 'wav' : 'm4a';
   const base = (t.title === 'Kayıt' ? fmtClock(t.created).replace(':', '.') + ' Kayıt' : t.title).replace(/[\\/:*?"<>|]+/g, ' ').trim();
-  const ko = KAR_ON && t.kar && typeof t.kar.off === 'number' ? ' karaoke ' + (t.kar.off >= 0 ? '+' : '-') + Math.abs(t.kar.off).toFixed(2) : '';   // video time = recording time - off
-  const name = dayKey(t.created) + ' ' + base + ko + '.' + ext;
+  const name = dayKey(t.created) + ' ' + base + '.' + ext;
   const file = new File([blob], name, { type: type });
   if (navigator.canShare && navigator.share) {
     try { if (navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: base }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
@@ -1188,7 +1186,7 @@ async function shareBlob(blob, t) {
 
 /*DINLE*/
 
-/*KAR*/
+
 
 /*CALIS*/
 
@@ -1249,7 +1247,9 @@ $('#bkList').onclick = async e => {
 };
 $('#tCalis').onclick = () => showView('calis');
 $('#tSing').onclick = () => showView('sing');
-$('#tKar').onclick = () => showView('kar');
+// Karaoke is a page of its own (karaoke.html) with the same row of tabs; whatever sounds here is closed on the way out
+$('#tKar').onclick = e => { if (S.rec) { e.preventDefault(); toast('Önce kaydı durdur.'); return; } if (S.stream) stopMic(); bkPause(); $('#dAudio').pause(); };
+window.addEventListener('pageshow', e => { if (e.persisted) loadTakes(); });     // back from there: a song may have been added
 $('#tTakes').onclick = () => showView('takes');
 $('#takeList').onclick = e => { const b = e.target.closest('.take'); if (b) openTake(b.dataset.id); };
 $('#anaIn').onchange = e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; analyzeFile(f); };
@@ -1324,9 +1324,8 @@ $('#cRows').onclick = e => { const b = e.target.closest('.crow'); if (b) cStart(
 $('#cX').onclick = () => cBreak(QUIT);
 
 /* ---------- start ---------- */
-for (const id of ['#roll', '#dRoll', '#dOver', '#kRoll', '#cRoll', '#cMer']) RO.observe($(id));
+for (const id of ['#roll', '#dRoll', '#dOver', '#cRoll', '#cMer']) RO.observe($(id));
 $('#cMer')._draw = cHero;
-renderSongs();
 $('#optSync').checked = LS.get('sync', true);
 $('#optMix').checked = LS.get('mix', false);
 $('#bkVol').value = LS.get('vol', 0.8);
@@ -1336,21 +1335,20 @@ setMic('off');
 loadTakes();
 renderBk().then(() => { const id = LS.get('lastBk', null); if (id) useBacking(id, true); });
 if (!window.isSecureContext || !(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) noMic('Bu görünüm mikrofonu açamıyor. Uygulamayı iPhone’da Safari ile aç.');
-if (KAR_ON) {
-  if (LS.get('view', 'sing') === 'kar') showView('kar');
-  kLoadUsers().then(kCheckHash);
-} else {
-  $('#tKar').style.display = 'none';
-  $('.tabs').style.gridTemplateColumns = '1fr 1fr 1fr';
-  const karLink = () => { if (!/[#&?]k=/.test(location.hash)) return; try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} showView('sing'); toast('Karaoke şimdilik kapalı. Kaydını Söyle sekmesinden alabilirsin.', 5000); };
-  window.addEventListener('hashchange', karLink);
-  karLink();
-}
-// Opens on today's practice until it is done, then on Söyle. A link can ask for a view: #calis, #soyle, #kayitlar.
+// Opens on today's practice until it is done, then on Söyle. A link can ask for a view: #calis, #soyle, #kayitlar, or for one take: #kayit-<id>.
 function hashView() { const h = location.hash; return /^#calis/.test(h) ? 'calis' : /^#kayit/.test(h) ? 'takes' : /^#soyle/.test(h) ? 'sing' : null; }
-window.addEventListener('hashchange', () => { cBack(); const v = hashView(); if (v && !S.rec) showView(v); });
+// A link can bring karaoke songs too (#k=…): they wait here until the karaoke page takes them (src/karaoke/karaoke.js).
+function kSongs() {
+  const m = /[#&]k=([\w.-]+)/.exec(location.hash);
+  if (m) try { localStorage.setItem('kar.gelen', JSON.stringify(m[1])); history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+}
+window.addEventListener('hashchange', () => { cBack(); const v = hashView(); kSongs(); if (v && !S.rec) showView(v); });
 cBack();
-showView(hashView() || (LS.get('calisGun', '') === cDay() ? 'sing' : 'calis'));
+const v0 = hashView();
+kSongs();
+showView(v0 || (LS.get('calisGun', '') === cDay() ? 'sing' : 'calis'));
+const t0 = /^#kayit-(t\d+)$/.exec(location.hash);
+if (t0) openTake(t0[1]);
 const cShow = () => { $('#cEv').classList.remove('bekle'); if (!C.on) cHome(); };
 cLoad().then(cShow);
 setTimeout(cShow, 1500);     // the screen must not wait for a store that does not answer
