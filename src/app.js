@@ -3,7 +3,7 @@
 const $ = s => document.querySelector(s);
 // Karaoke is switched off for now (14 Dec 2026: syncing with YouTube videos was not reliable). Code stays in kar.js.
 const KAR_ON = false;
-const D = window.DSP;
+const D = window.DSP, EZ = window.EZGI;
 const LS = {
   get(k, d) { try { const v = localStorage.getItem('ss.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem('ss.' + k, JSON.stringify(v)); } catch (e) {} }
@@ -737,8 +737,8 @@ async function onRecStop() {
     return;
   }
   let ana = null;
-  try { ana = await analyzeBlob(blob, p => note('Notalar çıkarılıyor ' + pct(p))); } catch (e) { ana = null; }
-  if (!ana) ana = fromLive(live);
+  try { ana = await analyzeBlob(blob, p => note('Notalar çıkarılıyor ' + pct(p)), take.target != null); } catch (e) { ana = null; }
+  if (!ana) ana = fromLive(live, take.target != null);
   else if (ana.dur) take.dur = ana.dur;
   take.hop = ana.hop; take.track = encTrack(ana.track); take.stats = ana.stats;
   try { await DB.put('takes', take); } catch (e) {}
@@ -764,20 +764,22 @@ async function decodeMono(blob, rate) {
   for (let c = 0; c < ch; c++) { const d = buf.getChannelData(c); for (let i = 0; i < n; i++) x[i] += d[i] / ch; }
   return { x: x, sr: buf.sampleRate, dur: buf.duration };
 }
-function wavBlob(x, sr) {   // mono, 16 bit
-  const b = new DataView(new ArrayBuffer(44 + x.length * 2)), str = (o, s) => { for (let i = 0; i < s.length; i++) b.setUint8(o + i, s.charCodeAt(i)); };
-  str(0, 'RIFF'); b.setUint32(4, 36 + x.length * 2, true); str(8, 'WAVEfmt '); b.setUint32(16, 16, true); b.setUint16(20, 1, true); b.setUint16(22, 1, true);
-  b.setUint32(24, sr, true); b.setUint32(28, sr * 2, true); b.setUint16(32, 2, true); b.setUint16(34, 16, true); str(36, 'data'); b.setUint32(40, x.length * 2, true);
-  for (let i = 0; i < x.length; i++) b.setInt16(44 + i * 2, Math.max(-1, Math.min(1, x[i])) * 32767, true);
+function wavBlob(x, sr) {   // 16 bit, one channel or a list of them
+  const C = Array.isArray(x) ? x : [x], k = C.length, n = C[0].length, b = new DataView(new ArrayBuffer(44 + n * k * 2)), str = (o, s) => { for (let i = 0; i < s.length; i++) b.setUint8(o + i, s.charCodeAt(i)); };
+  str(0, 'RIFF'); b.setUint32(4, 36 + n * k * 2, true); str(8, 'WAVEfmt '); b.setUint32(16, 16, true); b.setUint16(20, 1, true); b.setUint16(22, k, true);
+  b.setUint32(24, sr, true); b.setUint32(28, sr * k * 2, true); b.setUint16(32, k * 2, true); b.setUint16(34, 16, true); str(36, 'data'); b.setUint32(40, n * k * 2, true);
+  for (let c = 0; c < k; c++) { const y = C[c]; for (let i = 0, o = 44 + c * 2; i < n; i++, o += k * 2) b.setInt16(o, Math.max(-1, Math.min(1, y[i])) * 32767, true); }
   return new Blob([b.buffer], { type: 'audio/wav' });
 }
-async function analyzeBlob(blob, onP) {
+const score = (tr, hop, fixed) => EZ.statsOf(EZ.find(tr, hop, fixed), tr, hop);     // fixed: he had a target note to aim at
+async function analyzeBlob(blob, onP, fixed) {
   const m = await decodeMono(blob);
   const a = await D.analyze(m.x, m.sr, { async: true, onProgress: onP });
+  a.stats = score(decTrack(encTrack(a.track)), a.hop, fixed);       // counted on the track as it is kept
   a.dur = m.dur;
   return a;
 }
-function fromLive(pts) {
+function fromLive(pts, fixed) {
   const hop = 0.01, n = pts.length ? Math.ceil(pts[pts.length - 1][0] / hop) + 1 : 0, tr = new Float32Array(n).fill(NaN);
   let j = 0;
   for (let i = 0; i < n; i++) {
@@ -786,7 +788,7 @@ function fromLive(pts) {
     if (pts[j] && Math.abs(pts[j][0] - t) < 0.04) tr[i] = pts[j][1];
   }
   D.cleanTrack(tr);
-  return { hop: hop, track: tr, stats: D.statsOf(tr, hop) };
+  return { hop: hop, track: tr, stats: score(tr, hop, fixed) };
 }
 
 /* ---------- takes list ---------- */
@@ -796,13 +798,37 @@ async function loadTakes() {
   S.takes = (all || []).map(meta);
   S.takesErr = !all;
   renderTakes();
-  if (all) finishTakes(all.filter(t => t.blob && !(t.track && t.track.length)).map(t => t.id));
+  if (all) {
+    await finishTakes(all.filter(t => t.blob && !(t.track && t.track.length)).map(t => t.id));
+    await freshTakes(all.filter(old).map(t => t.id));
+  }
+}
+// Until 25 Dec 2026 a take was scored against the nearest piano note, not the note that was meant. Count those once more, one by one.
+function old(t) { return !!(t.track && t.track.length && t.stats && t.stats.v !== 2 && !t.kar); }
+async function freshTakes(ids) {
+  let n = 0;
+  for (const id of ids) {
+    await new Promise(r => setTimeout(r, 60));
+    if (S.rec) return;                          // the rest next time
+    try {
+      let t = await DB.get('takes', id);
+      if (!t || !old(t)) continue;
+      const s = score(decTrack(t.track), t.hop || 0.01, t.target != null);
+      t = await DB.get('takes', id);            // renamed or deleted meanwhile?
+      const m = S.takes.find(x => x.id === id);
+      if (!t || !m) continue;
+      t.stats = s;
+      await DB.put('takes', t);
+      m.stats = s; n++;
+    } catch (e) {}
+  }
+  if (n) renderTakes();
 }
 // The app was closed while recording or before the notes were worked out: do it now.
 async function finishTakes(ids) {
   for (const id of ids) {
     let ana = null, t = null;
-    try { t = await DB.get('takes', id); if (t) ana = await analyzeBlob(t.blob); } catch (e) {}
+    try { t = await DB.get('takes', id); if (t) ana = await analyzeBlob(t.blob, null, t.target != null); } catch (e) {}
     try { t = await DB.get('takes', id); } catch (e) { t = null; }   // renamed or deleted meanwhile?
     const m = S.takes.find(x => x.id === id);
     if (!t || !m) continue;
@@ -899,7 +925,7 @@ function showView(v) {
   $('#tKar').classList.toggle('on', v === 'kar');
   $('#tTakes').classList.toggle('on', v === 'takes' || v === 'detail');
   if (v !== 'sing') { if (S.stream && !K.playing) stopMic(); bkPause(); }
-  if (v !== 'detail') $('#dAudio').pause();
+  if (v !== 'detail') { $('#dAudio').pause(); vReset(); }
   if (v === 'sing' || v === 'kar') LS.set('view', v);
   if (v === 'calis') cHome();
   if (v === 'kar' && K.arr && !$('#kPlay').hidden) kDraw(K.idleT);
@@ -911,12 +937,15 @@ async function openTake(id, t) {
   S.cur = t;
   S.dTrack = decTrack(t.track);
   S.dHop = t.hop || 0.01;
+  S.dEz = EZ.find(S.dTrack, S.dHop, t.target != null);
+  if (old(t)) t.stats = EZ.statsOf(S.dEz, S.dTrack, S.dHop);
+  S.dShow = S.dTrack.map(v => v - S.dEz.o);     // drawn on his own tuning, so that the lines of the grid are his notes
   S.dCol = new Array(S.dTrack.length).fill(null);
-  for (const g of D.segmentsOf(S.dTrack, S.dHop, 0.15)) {
-    const cc = Math.abs(g.dev) <= 20 ? COL.ok : g.dev < 0 ? COL.lo : COL.hi;
+  for (const g of S.dEz.notes) {
+    const cc = Math.abs(g.dev) <= EZ.TOL ? COL.ok : g.dev < 0 ? COL.lo : COL.hi;
     for (let i = Math.round(g.t0 / S.dHop); i < Math.min(S.dCol.length, Math.round(g.t1 / S.dHop)); i++) S.dCol[i] = cc;
   }
-  S.dGuide = KAR_ON && t.kar && t.kar.notes ? t.kar.notes.map(n => ({ t0: n.t0 + t.kar.off, t1: n.t1 + t.kar.off, m: n.m, r: n.r })) : null;
+  S.dGuide = KAR_ON && t.kar && t.kar.notes ? t.kar.notes.map(n => ({ t0: n.t0 + t.kar.off, t1: n.t1 + t.kar.off, m: n.m, r: n.r })) : S.dEz.notes.filter(n => n.t1 - n.t0 >= 0.12);
   showView('detail');
   $('#dTitle').value = t.title;
   const dk = $('#dKar');
@@ -930,7 +959,8 @@ async function openTake(id, t) {
   const a = $('#dAudio');
   for (const u of [S.dUrl, S.dWav]) if (u && u !== 'wait') URL.revokeObjectURL(u);
   S.dUrl = URL.createObjectURL(t.blob);
-  S.dWav = S.dJump = null;
+  S.dWav = S.dJump = S.dAt = null;
+  vReset();
   a.src = S.dUrl;
   a.load();
   renderSum(t);
@@ -938,39 +968,62 @@ async function openTake(id, t) {
   renderNotes(s);
   dRange();
   drawDetail();
+  vOpen();
 }
 function dRange() {
   const s = S.cur && S.cur.stats;
   let lo = s ? s.lo - 2 : 48, hi = s ? s.hi + 2 : 62;
-  if (S.dGuide && S.dGuide.length) { for (const n of S.dGuide) { lo = Math.min(lo, n.m - 1.5); hi = Math.max(hi, n.m + 1.5); } }
+  if (KAR_ON && S.cur.kar && S.dGuide && S.dGuide.length) { for (const n of S.dGuide) { lo = Math.min(lo, n.m - 1.5); hi = Math.max(hi, n.m + 1.5); } }
   if (hi - lo < 12) { const c = (hi + lo) / 2; lo = c - 6; hi = c + 6; }
   S.dLo = lo - 0.5; S.dHi = hi + 0.5;
 }
-function dCur() { return $('#dAudio').currentTime || 0; }
+function dCur() { const t = S.dAt != null ? S.dAt : $('#dAudio').currentTime || 0; return S.dClip ? clipAt(t) : t; }
 function dStart(auto) {
   const a = $('#dAudio');
   audioMode(true);
+  dLoud();
+  if (a.error) dAgain();
   const p = a.play();
-  if (p && p.catch) p.catch(() => toast(auto ? 'Hazır. Dinlemek için ▶’e bas.' : 'Oynatılamadı.', 4000));
+  if (p && p.catch) p.catch(e => { if (!e || !/NotSupported|Abort/.test(e.name)) toast(auto ? 'Hazır. Dinlemek için ▶’e bas.' : 'Oynatılamadı.', 4000); });     // a sound that did not open is handled below
+}
+// Puts a sound into the player and goes to second t. A file that is still opening is not asked to jump: WebKit can then stay silent
+// at that second for good. The jump waits in S.dAt until the file is open.
+function dLoad(url, t) {
+  const a = $('#dAudio'), open = a.src === url && a.readyState > 0;
+  if (a.src !== url) { a.src = url; a.load(); }
+  S.dAt = open ? null : t;
+  if (open) a.currentTime = t;
+}
+function dOpen() { const t = S.dAt; S.dAt = null; if (t > 0) $('#dAudio').currentTime = t; }
+let dTried = '';
+function dAgain() { const a = $('#dAudio'); S.dAt = S.dAt != null ? S.dAt : a.currentTime || 0; a.load(); }
+function dFail() {     // WebKit now and then fails to open a sound that is there: the same one is tried once more
+  const a = $('#dAudio'), src = a.src, go = !a.paused;
+  if (S.view !== 'detail' || !src.startsWith('blob:')) return;
+  if (dTried === src) { if (go) { a.pause(); toast('Oynatılamadı.', 4000); } return; }
+  dTried = src;
+  setTimeout(() => { if (a.src !== src || S.view !== 'detail') return; dAgain(); if (go) a.play().catch(() => {}); }, 250);
 }
 const SILENT = 'data:audio/wav;base64,UklGRrQBAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YZABAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA';
+let dTurn = 0;
+function dLoud() { dTurn++; $('#dAudio').muted = false; }     // real playing begins: a silent start that is still on its way must not stop it
 function unlockD() {   // a play() inside the tap lets the recording start by itself after the analysis (iOS)
-  const a = $('#dAudio');
+  const a = $('#dAudio'), my = ++dTurn;
   if (!a.paused) return;
   try {
     if (!a.getAttribute('src')) a.src = SILENT;
     a.muted = true;
-    const p = a.play(), done = () => { a.pause(); a.muted = false; };
-    if (p && p.then) p.then(done, () => { a.muted = false; }); else done();
+    const p = a.play(), done = () => { if (my !== dTurn) return; a.pause(); a.muted = false; };
+    if (p && p.then) p.then(done, () => { if (my === dTurn) a.muted = false; }); else done();
   } catch (e) { a.muted = false; }
 }
 function dLen() { return S.dTrack ? S.dTrack.length * S.dHop : 0; }
-function dDur() { const a = $('#dAudio'), n = dLen(); return isFinite(a.duration) && a.duration > 0 && a.duration > n - 1 ? a.duration : n; }
+function dDur() { const a = $('#dAudio'), n = dLen(); return S.dClip || S.dV !== 'sen' ? n : isFinite(a.duration) && a.duration > 0 && a.duration > n - 1 ? a.duration : n; }
 // A recording is written in one-second pieces, and WebKit can take the first piece for the whole: the clock then says 0:01
 // and a jump to a later place lands in the wrong spot. When the length does not fit, jumps use the decoded sound instead.
 async function dWhole() {
   const a = $('#dAudio'), t = S.cur, n = dLen();
-  if (!t || S.view !== 'detail' || S.dWav || n > 600 || (isFinite(a.duration) && a.duration > n - 1)) return;
+  if (!t || S.view !== 'detail' || S.dWav || S.dClip || S.dV !== 'sen' || n > 600 || (isFinite(a.duration) && a.duration > n - 1)) return;
   S.dWav = 'wait';
   let url = '';
   try { const m = await decodeMono(t.blob, 32000); url = URL.createObjectURL(wavBlob(m.x, m.sr)); } catch (e) {}
@@ -980,13 +1033,13 @@ async function dWhole() {
 }
 function dGo(t, play) {
   const a = $('#dAudio');
+  if (S.dClip || S.dV !== 'sen') { vPlay(S.dV, t, play); return; }
   if (!S.dWav || S.dWav === 'wait') S.dJump = [t, play];
-  else if (a.src !== S.dWav) { a.src = S.dWav; a.load(); }
-  try { a.currentTime = t; } catch (e) {}
+  dLoad(S.dWav && S.dWav !== 'wait' ? S.dWav : S.dUrl, t);
   if (play) { audioMode(true); a.play().catch(() => {}); if (!dRaf) dRaf = requestAnimationFrame(dLoop); }
 }
 function trackAt(t) {
-  const tr = S.dTrack, i = Math.round(t / S.dHop);
+  const tr = vNow() ? S.dFix : S.dShow, i = Math.round(t / S.dHop);
   for (let k = 0; k <= 4; k++) {
     if (i - k >= 0 && i - k < tr.length && !isNaN(tr[i - k])) return tr[i - k];
     if (i + k < tr.length && !isNaN(tr[i + k])) return tr[i + k];
@@ -995,7 +1048,7 @@ function trackAt(t) {
 }
 function drawDetail() {
   if (!S.cur || S.view !== 'detail') return;
-  const tr = S.dTrack, hop = S.dHop, cur = dCur(), dur = dDur(), lo = S.dLo, hi = S.dHi, tg = S.cur.target != null ? S.cur.target : null;
+  const fix = vNow(), tr = fix ? S.dFix : S.dShow, hop = S.dHop, cur = dCur(), dur = dDur(), lo = S.dLo, hi = S.dHi, tg = S.cur.target != null ? S.cur.target : null;
   const c = cvx($('#dRoll'));
   if (c) {
     const W = 10, t0 = Math.max(0, Math.min(cur - W * 0.3, Math.max(0, dur - W)));
@@ -1011,9 +1064,12 @@ function drawDetail() {
       }
     }
     const i0 = Math.max(0, Math.floor(t0 / hop)), i1 = Math.min(tr.length, Math.ceil((t0 + W) / hop));
-    const pts = [], cols = [];
-    for (let i = i0; i < i1; i++) { pts.push([((i * hop - t0) / W) * c.w, isNaN(tr[i]) ? null : Y(tr[i]), tr[i]]); cols.push(S.dCol[i]); }
-    paintTrail(c, pts, tg, 15, cols);
+    const line = (v, col) => {
+      const pts = [], cols = [];
+      for (let i = i0; i < i1; i++) { pts.push([((i * hop - t0) / W) * c.w, isNaN(v[i]) ? null : Y(v[i]), v[i]]); cols.push(typeof col === 'string' ? col : col[i]); }
+      paintTrail(c, pts, tg, 15, cols);
+    };
+    if (fix) { line(S.dShow, 'rgba(233,238,247,.38)'); line(tr, COL.ok); } else line(tr, S.dCol);
     const x = ((cur - t0) / W) * c.w;
     c.g.fillStyle = '#fff';
     c.g.fillRect(x - c.dpr, 0, 2 * c.dpr, c.h);
@@ -1028,7 +1084,7 @@ function drawDetail() {
       const a = Math.floor(x * per), b = Math.min(n, Math.floor((x + 1) * per) + 1), v = [];
       for (let i = a; i < b; i++) if (!isNaN(tr[i])) v.push(tr[i]);
       if (!v.length) continue;
-      const m = median(v), cc = S.dCol[Math.min(n - 1, Math.round((a + b) / 2))];
+      const m = median(v), cc = fix ? COL.ok : S.dCol[Math.min(n - 1, Math.round((a + b) / 2))];
       o.g.fillStyle = cc || 'rgba(233,238,247,.5)';
       o.g.fillRect(x, Yo(m) - o.dpr, Math.max(1, Math.round(o.dpr)), 3 * o.dpr);
     }
@@ -1042,25 +1098,30 @@ function drawDetail() {
   }
   const m = trackAt(cur), el = $('#dNote');
   if (m != null) {
-    const p = D.parts(m), cc = Math.round((m - p.n) * 100);
+    const aim = S.dEz.n[Math.round(cur / S.dHop)] || Math.round(m), p = D.parts(aim), cc = (m - aim) * 100, ok = fix || Math.abs(cc) <= EZ.TOL;
     el.classList.remove('off');
     $('#dName').textContent = p.name; $('#dOct').textContent = p.oct;
-    $('#dCents').textContent = Math.abs(cc) <= 20 ? 'Tam ✓' : cc < 0 ? 'Biraz alçak' : 'Biraz yüksek';
-    $('#dCents').style.color = colOf(m, null);
+    $('#dCents').textContent = ok ? 'Tam ✓' : cc < 0 ? 'Biraz alçak' : 'Biraz yüksek';
+    $('#dCents').style.color = ok ? COL.ok : cc < 0 ? COL.lo : COL.hi;
   } else { el.classList.add('off'); $('#dCents').textContent = ''; }
   $('#dTime').textContent = fmtDur(cur) + ' / ' + fmtDur(dur);
 }
 $('#dRoll')._draw = drawDetail;
 $('#dOver')._draw = drawDetail;
 let dRaf = 0;
-function dLoop() { if (S.dStop && dCur() >= S.dStop) { S.dStop = 0; $('#dAudio').pause(); } drawDetail(); dRaf = $('#dAudio').paused ? 0 : requestAnimationFrame(dLoop); }
+function dLoop() { if (S.dStop && dCur() >= S.dStop) { S.dStop = 0; $('#dAudio').pause(); } vTold(); drawDetail(); dRaf = $('#dAudio').paused ? 0 : requestAnimationFrame(dLoop); }
 // The result in plain words: how many notes were right, what stood out, which places to hear again and what to practise.
-const MOM = { lo: ['Burada sesin düşük kaldı', 'lo'], hi: ['Burada biraz yükseğe kaçtın', 'hi'], mid: ['Burada ses notaya oturmadı', 'hi'], drop: ['Uzun sesin sonu düştü', 'lo'], ok: ['Burası tertemiz', 'ok'] };
+const MOM = { lo: ['Burada sesin düşük kaldı', 'lo'], hi: ['Burada biraz yükseğe kaçtın', 'hi'], mid: ['Burada ses iki nota arasında kaldı', 'hi'], drop: ['Uzun sesin sonu düştü', 'lo'], ok: ['Burası tertemiz', 'ok'] };
+const HABIT = {
+  up: 'Yukarı çıkarken notaya tam yetişemiyorsun.', down: 'Aşağı inerken notanın biraz üstünde kalıyorsun.',
+  hiLow: 'Tiz notalarda biraz alttan kalıyorsun.', hiHigh: 'Tiz notalarda biraz yukarı kaçıyorsun.',
+  loHigh: 'Kalın notalarda biraz yukarıda kalıyorsun.', loLow: 'Kalın notalarda biraz alta düşüyorsun.'
+};
 function tellTake(s, m) {
-  const a = s.thirds[0], b = s.thirds[2], mean = s.notes.reduce((x, n) => x + n.dev * n.n, 0) / s.n, gain = a && b ? b.acc - a.acc : 0;
+  const a = s.thirds[0], b = s.thirds[2], mean = s.root == null ? s.notes.reduce((x, n) => x + n.dev * n.n, 0) / s.n : 0, hab = EZ.habits(S.dEz)[0], gain = a && b ? b.acc - a.acc : 0;
   const first = gain >= 0.15 ? 'Başta dağınıktı, söyledikçe açıldın.' : gain <= -0.15 ? 'İyi başladın, sona doğru yoruldun.' : s.acc >= 0.5 ? 'Baştan sona dengeli söyledin.' : 'Başı da sonu da aynı düzeyde.';
   const sag = m.drops >= 3 || (m.drops > 1 && m.drops >= m.longs * 0.2);
-  const more = sag ? 'Uzun seslerin sonu düşüyor.' : mean <= -10 ? 'Genelde biraz alttan söylüyorsun.' : mean >= 10 ? 'Genelde biraz yüksekten söylüyorsun.' : '';
+  const more = sag ? 'Uzun seslerin sonu düşüyor.' : mean <= -10 ? 'Genelde biraz alttan söylüyorsun.' : mean >= 10 ? 'Genelde biraz yüksekten söylüyorsun.' : hab ? HABIT[hab.k] : '';
   const go = sag ? ['uzun', 'Sonları toparla', 'Uzun ses · 1 dakika'] : gain >= 0.15 ? ['hepsi', 'Önce ısın, sonra söyle', 'Bütün çalışma · 5 dakika'] : gain <= -0.15 ? ['nefes', 'Nefesini uzat', 'Nefes · 1 dakika'] : ['mer', 'Notalara daha temiz bas', 'Merdiven · 3 dakika'];
   return { t: first + (more ? ' ' + more : ''), go: go };
 }
@@ -1068,13 +1129,13 @@ function renderSum(t) {
   const s = t.stats, el = $('#dSum'), mo = $('#dMom');
   S.dMom = []; S.dStop = 0; S.dNow = -1;
   if (!s) { el.innerHTML = '<p class="dsay">Bu kayıtta nota bulunamadı.</p>'; mo.innerHTML = ''; return; }
-  const m = D.moments(S.dTrack, S.dHop, 3), w = tellTake(s, m), n = ten(s.acc), key = x => String(x.title || '').trim().toLocaleLowerCase('tr');
+  const m = EZ.moments(S.dEz, 3), w = tellTake(s, m), n = ten(s.acc), key = x => String(x.title || '').trim().toLocaleLowerCase('tr');
   const old = key(t) === 'kayıt' ? null : S.takes.filter(x => x.id !== t.id && x.stats && x.created < t.created && key(x) === key(t)).sort((x, y) => y.created - x.created)[0];
   let dots = '';
   for (let i = 0; i < 10; i++) dots += '<i class="' + (i < n ? 'on' : '') + '"></i>';
   el.innerHTML = '<h2>' + tenTxt(s.acc) + '</h2><div class="ddots" aria-hidden="true">' + dots + '</div><p class="dsay">' + esc(w.t) + (old ? ' Bu şarkıda geçen sefer ' + (ten(old.stats.acc) === n ? 'de ' + n + ' idi.' : ten(old.stats.acc) + ' idi.') : '') + '</p>';
   S.dMom = m.bad.concat(m.good ? [m.good] : []).sort((x, y) => x.t - y.t);
-  mo.innerHTML = (S.dMom.length ? '<h2>Buraları dinle</h2>' + S.dMom.map((q, i) => '<button class="mom" data-i="' + i + '"><span class="cplayi ' + MOM[q.kind][1] + '" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span><b>' + fmtDur(q.t) + '</b><span>' + MOM[q.kind][0] + '</span></button>').join('') : '') +
+  mo.innerHTML = (S.dMom.length ? '<h2>Buraları dinle</h2>' + S.dMom.map((q, i) => '<button class="mom" data-i="' + i + '"><span class="cplayi ' + MOM[q.kind][1] + '" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span><b>' + fmtDur(q.t) + '</b><span class="momt">' + MOM[q.kind][0] + '</span></button>').join('') : '') +
     '<button class="mom go" data-go="' + w.go[0] + '"><span class="cname"><b>' + w.go[1] + '</b><span>' + w.go[2] + '</span></span><span class="gox">Çalış</span></button>';
 }
 function renderThirds(s) {
@@ -1087,13 +1148,14 @@ function renderNotes(s) {
   if (!s) { el.innerHTML = ''; return; }
   const rows = s.notes.filter(n => n.dur >= 0.25).sort((a, b) => b.m - a.m);
   el.innerHTML = rows.map(n => {
-    const d = Math.max(-50, Math.min(50, n.dev)), col = Math.abs(n.dev) <= 20 ? 'var(--ok)' : n.dev < 0 ? 'var(--lo)' : 'var(--hi)';
+    const d = Math.max(-50, Math.min(50, n.dev)), col = Math.abs(n.dev) <= EZ.TOL ? 'var(--ok)' : n.dev < 0 ? 'var(--lo)' : 'var(--hi)';
     const left = d < 0 ? 50 + d : 50, width = Math.abs(d);
     return '<div class="nrow"><span>' + esc(D.nameOf(n.m)) + '</span><span class="nbar"><span class="band"></span><i style="left:' + left + '%;width:' + Math.max(1, width) + '%;background:' + col + '"></i><span class="mid"></span></span><span class="v">' + sgn(n.dev) + ' · ' + Math.max(1, Math.round(n.dur)) + ' sn</span><button class="jump" data-t="' + n.worstT.toFixed(2) + '" aria-label="' + esc(D.nameOf(n.m)) + ' en çok kaçan yeri dinle">' + fmtDur(n.worstT) + '</button></div>';
   }).join('');
 }
 function seekTo(t, play, stop) {
   S.dStop = stop || 0;
+  S.dRow = null;
   momNow(-1);
   dGo(Math.max(0, Math.min(dDur(), t)), play);
   drawDetail();
@@ -1115,6 +1177,8 @@ async function shareBlob(blob, t) {
   a.click();
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 5000);
 }
+
+/*DINLE*/
 
 /*KAR*/
 
@@ -1192,11 +1256,16 @@ $('#dTitle').addEventListener('change', async e => {
   renderTakes();
 });
 $('#dTitle').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.blur(); });
-$('#dPlay').onclick = () => { const a = $('#dAudio'); S.dStop = 0; S.dJump = null; momNow(-1); if (a.paused) dStart(false); else a.pause(); };
+$('#dPlay').onclick = () => { const a = $('#dAudio'), c = S.dClip; S.dStop = 0; S.dJump = S.dRow = null; momNow(-1); if (!a.paused) a.pause(); else if (c) vPlay(S.dV, c.t0, true); else dStart(false); };
+$('#dVer').onclick = e => { const b = e.target.closest('button'); if (b) vPick(b.dataset.v); };
 $('#dAudio').addEventListener('play', () => { $('#dPlay').textContent = '❚❚'; if (!dRaf) dRaf = requestAnimationFrame(dLoop); });
-$('#dAudio').addEventListener('pause', () => { $('#dPlay').textContent = '▶'; momNow(-1); audioMode(false); drawDetail(); });
-$('#dAudio').addEventListener('loadedmetadata', () => { drawDetail(); dWhole(); });
+$('#dAudio').addEventListener('pause', () => {
+  if (!$('#dAudio').paused) return;             // the word came late: something else is playing by now
+  $('#dPlay').textContent = '▶'; if (S.dRow == null) momNow(-1); audioMode(false); drawDetail();
+});
+$('#dAudio').addEventListener('loadedmetadata', () => { dOpen(); drawDetail(); dWhole(); });
 $('#dAudio').addEventListener('seeked', drawDetail);
+$('#dAudio').addEventListener('error', dFail);
 function overSeek(e) {
   const r = e.currentTarget.getBoundingClientRect();
   seekTo(((e.clientX - r.left) / r.width) * dDur(), false);
@@ -1214,16 +1283,18 @@ $('#dMom').onclick = e => {
   if (b.dataset.go) { const k = b.dataset.go; showView('calis'); cStart(k === 'hepsi' ? ['nefes', 'mer', 'uzun'] : [k]); return; }
   const i = +b.dataset.i, q = S.dMom[i];
   if (!q) return;
-  if (S.dNow === i) { $('#dAudio').pause(); return; }
-  seekTo(Math.max(0, q.t - 1), true, q.t1 + 0.8);
-  momNow(i);
+  if (S.dNow === i) { S.dRow = null; $('#dAudio').pause(); momNow(-1); return; }
+  vPair(i);
 };
-function momNow(i) {      // the row that is being played shows it, a second tap stops it
+function momNow(i, say, right) {      // the row that is being played shows it, a second tap stops it
   S.dNow = i;
-  document.querySelectorAll('#dMom .mom[data-i]').forEach((b, k) => { b.classList.toggle('on', k === i); b.querySelector('path').setAttribute('d', k === i ? 'M7 5h4v14H7zM13 5h4v14h-4z' : 'M8 5v14l11-7z'); });
+  document.querySelectorAll('#dMom .mom[data-i]').forEach((b, k) => { const w = b.querySelector('.momt'), x = k === i && say || MOM[S.dMom[k].kind][0]; if (w.textContent !== x) w.textContent = x; b.classList.toggle('on', k === i); b.classList.toggle('right', k === i && !!right); b.querySelector('path').setAttribute('d', k === i ? 'M7 5h4v14H7zM13 5h4v14h-4z' : 'M8 5v14l11-7z'); });
 }
 $('#dNotes').onclick = e => { const b = e.target.closest('.jump'); if (b) seekTo(Math.max(0, +b.dataset.t - 1), true); };
-$('#dShare').onclick = () => { if (S.cur) shareBlob(S.cur.blob, S.cur); };
+$('#dShare').onclick = () => {        // what he is listening to is what goes out
+  const v = S.cur && S.dVU[S.dV];
+  if (v) shareBlob(v.blob, Object.assign({}, S.cur, { mime: 'audio/wav', title: S.cur.title + (S.dV === 'stud' ? ' (stüdyo)' : ' (doğrusu)') })); else if (S.cur) shareBlob(S.cur.blob, S.cur);
+};
 $('#dDel').onclick = async () => {
   if (!S.cur) return;
   if (!(await ask('“' + S.cur.title + '” kalıcı olarak silinsin mi?'))) return;

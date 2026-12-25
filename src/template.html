@@ -162,7 +162,7 @@ input[type=range]{height:44px;accent-color:var(--btn);margin:0}
 .dmom h2{font-size:23px;font-weight:800;margin-bottom:4px}
 .mom{display:flex;align-items:center;gap:12px;width:100%;min-height:66px;padding:8px 0;border:0;background:none;text-align:left;font-size:18px;font-weight:600;line-height:1.3}
 .mom>b{flex:none;width:2.6em;font-variant-numeric:tabular-nums;font-weight:800}
-.mom.on{color:var(--ok)}
+.mom.on{color:var(--ink);font-weight:800}.mom.on.right{color:var(--ok)}.mom.on.right .cplayi svg{fill:var(--ok)}
 .mom .cplayi.lo svg{fill:var(--lo)}.mom .cplayi.hi svg{fill:var(--hi)}.mom .cplayi.ok svg{fill:var(--ok)}
 .mom.go{margin:12px 0 10px;padding:14px 16px;border-radius:16px;background:var(--soft)}
 .mom.go .cname b{font-size:19px}
@@ -173,6 +173,10 @@ input[type=range]{height:44px;accent-color:var(--btn);margin:0}
 .over{display:block;width:100%;height:60px;margin-top:10px;border-radius:10px;background:var(--deep);touch-action:none;cursor:pointer}
 .dstage .round{background:var(--sOk);color:#05261a}
 .dstage .time{color:var(--sInk)}
+.dver{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-top:14px;padding:4px;border-radius:14px;background:var(--deep)}
+.dver button{min-height:48px;padding:0 4px;border:0;border-radius:11px;background:none;color:var(--sInk);font-weight:700;font-size:17px}
+.dver button.on{background:var(--sInk);color:#0c1526;font-weight:800}
+.dversay{margin:10px 2px 0;font-size:16px;font-weight:600;line-height:1.4;color:var(--sSub);min-height:2.8em}
 .thirds{display:grid;gap:12px}
 .trow{display:grid;grid-template-columns:3.9em minmax(0,1fr) 7.6em;align-items:center;gap:10px;font-weight:700}
 .trow b{text-align:right;font-variant-numeric:tabular-nums}
@@ -184,7 +188,7 @@ input[type=range]{height:44px;accent-color:var(--btn);margin:0}
 .nrow .v{white-space:nowrap}
 .nrow .v{text-align:right;font-variant-numeric:tabular-nums}
 .nbar{position:relative;height:24px;background:var(--soft);border-radius:7px;border:1px solid var(--line)}
-.nbar .band{position:absolute;left:30%;width:40%;top:0;bottom:0;background:rgba(8,121,74,.13)}
+.nbar .band{position:absolute;left:25%;width:50%;top:0;bottom:0;background:rgba(8,121,74,.13)}
 .nbar .mid{position:absolute;left:50%;top:-4px;bottom:-4px;width:2px;margin-left:-1px;background:var(--ink)}
 .nbar i{position:absolute;top:4px;bottom:4px;border-radius:4px}
 .jump{min-height:44px;border:0;background:none;color:var(--lo);font-weight:800;font-variant-numeric:tabular-nums;padding:0}
@@ -487,11 +491,13 @@ input[type=range]{height:44px;accent-color:var(--btn);margin:0}
   <div class="rollwrap d"><canvas id="dRoll"></canvas></div>
   <canvas id="dOver" class="over" aria-label="Kaydın tamamı, dokunarak atla"></canvas>
   <div class="pctl"><button id="dPlay" class="round" aria-label="Oynat">▶</button><span id="dTime" class="time"></span></div>
+  <div id="dVer" class="dver" role="group" aria-label="Hangi hâlini dinliyorsun"><button data-v="sen">Söylediğin</button><button data-v="dogru">Doğrusu</button><button data-v="stud">Stüdyoda</button></div>
+  <p id="dVerSay" class="dversay"></p>
  </div>
  <div id="dMom" class="dmom"></div>
  <details class="fold"><summary><b>Ayrıntı</b></summary>
   <div class="kpis">
-   <div><b id="kAcc">—</b><span>tam nota (±20 sent)</span></div>
+   <div><b id="kAcc">—</b><span>tam nota (±25 sent)</span></div>
    <div><b id="kAvg">—</b><span>sent ortalama sapma</span></div>
    <div><b id="kRange">—</b><span>ses aralığı</span></div>
   </div>
@@ -499,7 +505,7 @@ input[type=range]{height:44px;accent-color:var(--btn);margin:0}
   <p class="help">Her bölümde tam tutturduğun notaların oranı.</p>
   <div id="dThirds" class="thirds"></div>
   <h3>Nota nota</h3>
-  <p class="help">Çubuk sola giderse alçak, sağa giderse yüksek söylemişsin. Yeşil bant ±20 sent. Saate dokun, en çok kaçtığın yeri dinle.</p>
+  <p class="help">Çubuk sola giderse alçak, sağa giderse yüksek söylemişsin. Yeşil bant ±25 sent. Saate dokun, en çok kaçtığın yeri dinle.</p>
   <div id="dNotes" class="dnotes"></div>
  </details>
  <div class="dact"><button id="dShare" class="btn">Paylaş / Dosyalar’a kaydet</button><button id="dDel" class="btn danger">Sil</button></div>
@@ -518,6 +524,9 @@ input[type=range]{height:44px;accent-color:var(--btn);margin:0}
 <script type="text/x-worker" id="pvSrc">/*PV*/</script>
 <script>
 /*DSP*/
+</script>
+<script>
+/*EZGI*/
 </script>
 <script>
 /*APP*/

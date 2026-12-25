@@ -162,7 +162,7 @@ input[type=range]{height:44px;accent-color:var(--btn);margin:0}
 .dmom h2{font-size:23px;font-weight:800;margin-bottom:4px}
 .mom{display:flex;align-items:center;gap:12px;width:100%;min-height:66px;padding:8px 0;border:0;background:none;text-align:left;font-size:18px;font-weight:600;line-height:1.3}
 .mom>b{flex:none;width:2.6em;font-variant-numeric:tabular-nums;font-weight:800}
-.mom.on{color:var(--ok)}
+.mom.on{color:var(--ink);font-weight:800}.mom.on.right{color:var(--ok)}.mom.on.right .cplayi svg{fill:var(--ok)}
 .mom .cplayi.lo svg{fill:var(--lo)}.mom .cplayi.hi svg{fill:var(--hi)}.mom .cplayi.ok svg{fill:var(--ok)}
 .mom.go{margin:12px 0 10px;padding:14px 16px;border-radius:16px;background:var(--soft)}
 .mom.go .cname b{font-size:19px}
@@ -173,6 +173,10 @@ input[type=range]{height:44px;accent-color:var(--btn);margin:0}
 .over{display:block;width:100%;height:60px;margin-top:10px;border-radius:10px;background:var(--deep);touch-action:none;cursor:pointer}
 .dstage .round{background:var(--sOk);color:#05261a}
 .dstage .time{color:var(--sInk)}
+.dver{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-top:14px;padding:4px;border-radius:14px;background:var(--deep)}
+.dver button{min-height:48px;padding:0 4px;border:0;border-radius:11px;background:none;color:var(--sInk);font-weight:700;font-size:17px}
+.dver button.on{background:var(--sInk);color:#0c1526;font-weight:800}
+.dversay{margin:10px 2px 0;font-size:16px;font-weight:600;line-height:1.4;color:var(--sSub);min-height:2.8em}
 .thirds{display:grid;gap:12px}
 .trow{display:grid;grid-template-columns:3.9em minmax(0,1fr) 7.6em;align-items:center;gap:10px;font-weight:700}
 .trow b{text-align:right;font-variant-numeric:tabular-nums}
@@ -184,7 +188,7 @@ input[type=range]{height:44px;accent-color:var(--btn);margin:0}
 .nrow .v{white-space:nowrap}
 .nrow .v{text-align:right;font-variant-numeric:tabular-nums}
 .nbar{position:relative;height:24px;background:var(--soft);border-radius:7px;border:1px solid var(--line)}
-.nbar .band{position:absolute;left:30%;width:40%;top:0;bottom:0;background:rgba(8,121,74,.13)}
+.nbar .band{position:absolute;left:25%;width:50%;top:0;bottom:0;background:rgba(8,121,74,.13)}
 .nbar .mid{position:absolute;left:50%;top:-4px;bottom:-4px;width:2px;margin-left:-1px;background:var(--ink)}
 .nbar i{position:absolute;top:4px;bottom:4px;border-radius:4px}
 .jump{min-height:44px;border:0;background:none;color:var(--lo);font-weight:800;font-variant-numeric:tabular-nums;padding:0}
@@ -487,11 +491,13 @@ input[type=range]{height:44px;accent-color:var(--btn);margin:0}
   <div class="rollwrap d"><canvas id="dRoll"></canvas></div>
   <canvas id="dOver" class="over" aria-label="Kaydın tamamı, dokunarak atla"></canvas>
   <div class="pctl"><button id="dPlay" class="round" aria-label="Oynat">▶</button><span id="dTime" class="time"></span></div>
+  <div id="dVer" class="dver" role="group" aria-label="Hangi hâlini dinliyorsun"><button data-v="sen">Söylediğin</button><button data-v="dogru">Doğrusu</button><button data-v="stud">Stüdyoda</button></div>
+  <p id="dVerSay" class="dversay"></p>
  </div>
  <div id="dMom" class="dmom"></div>
  <details class="fold"><summary><b>Ayrıntı</b></summary>
   <div class="kpis">
-   <div><b id="kAcc">—</b><span>tam nota (±20 sent)</span></div>
+   <div><b id="kAcc">—</b><span>tam nota (±25 sent)</span></div>
    <div><b id="kAvg">—</b><span>sent ortalama sapma</span></div>
    <div><b id="kRange">—</b><span>ses aralığı</span></div>
   </div>
@@ -499,7 +505,7 @@ input[type=range]{height:44px;accent-color:var(--btn);margin:0}
   <p class="help">Her bölümde tam tutturduğun notaların oranı.</p>
   <div id="dThirds" class="thirds"></div>
   <h3>Nota nota</h3>
-  <p class="help">Çubuk sola giderse alçak, sağa giderse yüksek söylemişsin. Yeşil bant ±20 sent. Saate dokun, en çok kaçtığın yeri dinle.</p>
+  <p class="help">Çubuk sola giderse alçak, sağa giderse yüksek söylemişsin. Yeşil bant ±25 sent. Saate dokun, en çok kaçtığın yeri dinle.</p>
   <div id="dNotes" class="dnotes"></div>
  </details>
  <div class="dact"><button id="dShare" class="btn">Paylaş / Dosyalar’a kaydet</button><button id="dDel" class="btn danger">Sil</button></div>
@@ -989,12 +995,338 @@ input[type=range]{height:44px;accent-color:var(--btn);margin:0}
 
 </script>
 <script>
+/* Ses Stüdyosu: which melody was meant, and the same voice put on those notes */
+(function (G) {
+  'use strict';
+  const D = typeof module !== 'undefined' && module.exports ? require('./dsp.js') : G.DSP;
+
+  /* ---------- the melody that was meant ----------
+     The nearest semitone is a poor guess when the singer is often 30-50 cents off: it calls a low note "high" about as often as not.
+     A song uses seven notes out of twelve and one tuning from start to end, so both are looked for first, over the whole recording. */
+  const SETS = [
+    { kind: 'dogal', set: [0, 2, 4, 5, 7, 9, 11], cost: 0 },      // major, and natural minor from its sixth note
+    { kind: 'arm', set: [0, 2, 3, 5, 7, 8, 11], cost: 1 }];       // harmonic minor, and hicaz from its fifth note
+  const TOL = 25;                                                 // cents: closer than this is "tam yerinde"
+  const mod12 = v => ((v % 12) + 12) % 12;
+  function median(a) {
+    if (!a.length) return NaN;
+    const s = Array.from(a).sort((x, y) => x - y), h = s.length >> 1;
+    return s.length % 2 ? s[h] : (s[h - 1] + s[h]) / 2;
+  }
+
+  function keyOf(tr, hop) {
+    const H = D.holdsOf(tr, hop, 0.12);
+    if (H.length < 12 || H.reduce((s, h) => s + h.t1 - h.t0, 0) < 5) return null;     // too little to go by
+    let best = null;
+    for (const q of SETS) for (let root = 0; root < 12; root++) {
+      const S = q.set.map(v => (v + root) % 12);
+      for (let o = -50; o < 50; o += 5) {
+        let L = -q.cost - 8 * (o / 50) * (o / 50);
+        for (const h of H) {
+          const x = mod12(h.m - o / 100);
+          let p = 0.03;
+          for (const n of S) { let d = Math.abs(x - n); d = Math.min(d, 12 - d); p += Math.exp(-d * d / 0.2048); }
+          L += Math.min(1, h.t1 - h.t0) * Math.log(p);
+        }
+        if (!best || L > best.L) best = { L: L, root: root, kind: q.kind, set: S, o: o / 100 };
+      }
+    }
+    return best;
+  }
+
+  // Steps of constant pitch through the track (Viterbi): changing the note costs, and so does a note that is not in the set.
+  function solve(tr, hop, o, set) {
+    const st = Math.max(1, Math.round(0.02 / hop)), n = Math.ceil(tr.length / st), m = new Float32Array(n), out = new Int16Array(tr.length);
+    let lo = Infinity, hi = -Infinity;
+    for (let i = 0; i < n; i++) {
+      let v = NaN;
+      for (let k = 0; k < st && i * st + k < tr.length; k++) if (!isNaN(tr[i * st + k])) v = tr[i * st + k] - o;
+      m[i] = v;
+      if (!isNaN(v)) { lo = Math.min(lo, v); hi = Math.max(hi, v); }
+    }
+    if (lo > hi) return out;
+    lo = Math.floor(lo) - 1; hi = Math.ceil(hi) + 1;
+    const P = hi - lo + 1, off = new Float32Array(P), jump = new Float32Array(P), back = new Uint8Array(n * P);
+    for (let q = 0; q < P; q++) { off[q] = !set || set.includes(mod12(q + lo)) ? 0 : 0.5; jump[q] = 3 + 3 * Math.max(0, q - 5); }
+    let C = new Float64Array(P), N = new Float64Array(P);
+    for (let i = 0; i < n; i++) {
+      const v = m[i], rest = isNaN(v), g = rest ? 0.4 : 1;           // in a silence a new note is cheap
+      for (let b = 0; b < P; b++) {
+        let c = C[b], from = b;
+        for (let a = 0; a < P; a++) { const d = C[a] + jump[a < b ? b - a : a - b] * g; if (d < c && a !== b) { c = d; from = a; } }
+        back[i * P + b] = from;
+        N[b] = c + (rest ? 0 : Math.min(1.6, Math.abs(v - b - lo) + off[b]));
+      }
+      const x = C; C = N; N = x;
+    }
+    let b = 0;
+    for (let q = 1; q < P; q++) if (C[q] < C[b]) b = q;
+    for (let i = n - 1; i >= 0; i--) {
+      for (let k = 0; k < st && i * st + k < tr.length; k++) if (!isNaN(tr[i * st + k])) out[i * st + k] = b + lo;
+      b = back[i * P + b];
+    }
+    return out;
+  }
+
+  // {n: note of each frame (0: silence), o: tuning in semitones, set, root, kind, notes: [{m, t0, t1, dev, end, wob, rest}]}
+  // fixed: the singer had a note to aim at, so the notes are where the piano has them.
+  function find(tr, hop, fixed) {
+    const key = fixed ? null : keyOf(tr, hop), set = key ? key.set : null, n = solve(tr, hop, key ? key.o : 0, set);
+    let o = 0;
+    if (key) {
+      const r = [];
+      for (let i = 0; i < n.length; i++) if (n[i] && Math.abs(tr[i] - n[i]) < 1) r.push(tr[i] - n[i]);
+      o = r.length ? median(r) : key.o;
+    }
+    const notes = [], gap = Math.round(0.06 / hop), quiet = Math.round(0.15 / hop);
+    for (let i = 0; i < n.length;) {
+      if (!n[i]) { i++; continue; }
+      let last = i;
+      const x = [tr[i]];
+      for (let j = i + 1; j < n.length && j - last <= gap; j++) if (n[j]) { if (n[j] !== n[i]) break; last = j; x.push(tr[j]); }
+      const d = (last + 1 - i) * hop;
+      if (d >= 0.08) {
+        const c = n[i] + o, mid = x.slice(Math.floor(x.length * 0.25), Math.ceil(x.length * 0.75)), m = median(mid), end = median(x.slice(-Math.max(3, Math.round(Math.min(0.25, d / 3) / hop))));
+        let rest = 0;
+        for (let k = last + 1; k < Math.min(n.length, last + 1 + quiet); k++) if (!n[k]) rest++;
+        notes.push({ m: n[i], t0: i * hop, t1: (last + 1) * hop, dev: (m - c) * 100, end: (end - m) * 100, wob: median(mid.map(v => Math.abs(v - m))), rest: rest >= quiet * 0.7 });
+      }
+      i = last + 1;
+    }
+    return { n: n, o: o, set: set, root: key ? key.root : null, kind: key ? key.kind : null, notes: notes };
+  }
+
+  function summarize(a) {
+    if (!a.length) return null;
+    return { n: a.length, avg: a.reduce((s, q) => s + Math.abs(q.dev), 0) / a.length, acc: a.filter(q => Math.abs(q.dev) < TOL).length / a.length, dur: a.reduce((s, q) => s + q.t1 - q.t0, 0) };
+  }
+  // Same fields as DSP.statsOf, counted on the notes that were meant. v: 2 tells them from the older ones in the store.
+  function statsOf(f, tr, hop) {
+    const all = f.notes.filter(q => q.t1 - q.t0 >= 0.15), base = summarize(all);
+    if (!base) return null;
+    const by = new Map();
+    for (const q of all) {
+      const o = by.get(q.m) || { m: q.m, dur: 0, sum: 0, abs: 0, n: 0, worst: 0, worstT: q.t0 };
+      o.dur += q.t1 - q.t0; o.sum += q.dev; o.abs += Math.abs(q.dev); o.n++;
+      if (Math.abs(q.dev) > Math.abs(o.worst)) { o.worst = q.dev; o.worstT = q.t0; }
+      by.set(q.m, o);
+    }
+    const notes = [...by.values()].map(o => ({ m: o.m, dur: o.dur, dev: o.sum / o.n, absd: o.abs / o.n, n: o.n, worst: o.worst, worstT: o.worstT })).sort((a, b) => a.m - b.m);
+    let cum = 0, lo = null, hi = notes[notes.length - 1].m;
+    for (const o of notes) {
+      cum += o.dur;
+      if (lo == null && cum >= base.dur * 0.05) lo = o.m;
+      if (cum >= base.dur * 0.95) { hi = o.m; break; }
+    }
+    const T = tr.length * hop, thirds = [0, 1, 2].map(q => summarize(all.filter(s => { const c = (s.t0 + s.t1) / 2; return c >= q * T / 3 && c < (q + 1) * T / 3; })));
+    let voiced = 0;
+    for (let i = 0; i < tr.length; i++) if (!isNaN(tr[i])) voiced++;
+    return { v: 2, n: base.n, avg: base.avg, acc: base.acc, sung: base.dur, voiced: voiced * hop, lo: lo, hi: hi, min: notes[0].m, max: notes[notes.length - 1].m, notes: notes, thirds: thirds, o: f.o, root: f.root, kind: f.kind };
+  }
+
+  // Places worth hearing again. "Low" and "high" are said only when the other note of the scale is clearly further away;
+  // a voice halfway between two of them is called just that.
+  function moments(f, max) {
+    const bad = [];
+    let good = null, longs = 0, drops = 0;
+    for (const s of f.notes) {
+      const d = s.t1 - s.t0, w = Math.min(1.5, d), a = Math.abs(s.dev), y = s.dev < 0 ? -1 : 1;
+      if (d < 0.28) continue;
+      if (d >= 0.8) {
+        longs++;
+        if (s.end <= -25 && s.rest) { drops++; bad.push({ t: s.t0, t1: s.t1, kind: 'drop', w: -s.end * w * 0.9 }); continue; }
+      }
+      if (a >= 32) {
+        let k = s.m + y;
+        while (f.set && !f.set.includes(mod12(k))) k += y;
+        const clear = Math.abs(k - s.m) * 100 - 2 * a > 30;
+        bad.push({ t: s.t0, t1: s.t1, kind: !clear ? 'mid' : y < 0 ? 'lo' : 'hi', w: (a - 12) * w * (clear ? 1 : 0.45) });
+      } else if (a <= 12 && d >= 0.6 && s.wob <= 0.2) { const g = Math.min(3, d) * (1 - a / 24); if (!good || g > good.w) good = { t: s.t0, t1: s.t1, kind: 'ok', w: g }; }
+    }
+    bad.sort((x, y) => y.w - x.w);
+    const pick = [];
+    for (const b of bad) if (pick.length < (max || 3) && pick.every(p => Math.abs(p.t - b.t) > 5)) pick.push(b);
+    pick.sort((x, y) => x.t - y.t);
+    return { bad: pick, good: good, longs: longs, drops: drops };
+  }
+
+  // What keeps coming back: leaps that stop short, high or low notes that lean one way, a tuning that slides. Strongest first, only when it is clear.
+  function habits(f) {
+    const all = f.notes.filter(q => q.t1 - q.t0 >= 0.15 && Math.abs(q.dev) < 90), out = [];
+    const put = (k, a, sign) => {
+      if (a.length < 8) return;
+      const m = a.reduce((s, v) => s + v, 0) / a.length, sd = Math.sqrt(a.reduce((s, v) => s + (v - m) * (v - m), 0) / (a.length - 1)), t = m / (sd / Math.sqrt(a.length) + 1e-9);
+      if (m * sign >= 12 && t * sign >= 2.2) out.push({ k: k, m: m, t: Math.abs(t), n: a.length });
+    };
+    const up = [], down = [];
+    all.forEach((q, i) => {
+      const p = all[i - 1];
+      if (!p || q.t0 - p.t1 > 0.25) return;
+      const d = q.m - p.m;
+      if (d >= 2) up.push(q.dev); else if (d <= -2) down.push(q.dev);
+    });
+    put('up', up, -1);
+    put('down', down, 1);
+    const s = all.map(q => q.m).sort((a, b) => a - b), hi = s[Math.floor(s.length * 0.8)], lo = s[Math.floor(s.length * 0.2)];
+    if (hi > lo + 3) {
+      const H = all.filter(q => q.m >= hi).map(q => q.dev), L = all.filter(q => q.m <= lo).map(q => q.dev);
+      put('hiLow', H, -1); put('hiHigh', H, 1); put('loHigh', L, 1); put('loLow', L, -1);
+    }
+    return out.sort((a, b) => b.t - a.t);
+  }
+
+  /* ---------- the same voice on those notes ---------- */
+  // Semitones to add to each frame. Only the slow part of the pitch goes to the note, so vibrato and slides stay as they were sung.
+  function curve(tr, f, hop) {
+    const n = tr.length, c = new Float32Array(n).fill(NaN), W = Math.round(0.11 / hop), edge = Math.round(0.05 / hop);
+    for (let i = 0; i < n;) {
+      if (!f.n[i]) { i++; continue; }
+      let last = i;
+      for (let j = i; j < n && j - last <= 5; j++) if (f.n[j]) { if (f.n[j] !== f.n[i]) break; last = j; }
+      const L = last + 1 - i, to = f.n[i] + f.o, sum = new Float64Array(L + 1), num = new Uint16Array(L + 1);
+      for (let q = 0; q < L; q++) {
+        const v = tr[i + q], ok = Math.abs(v - to) < 1.6;       // a slip of an octave does not count
+        sum[q + 1] = sum[q] + (ok ? v : 0); num[q + 1] = num[q] + (ok ? 1 : 0);
+      }
+      const e = Math.min(edge, L >> 2);
+      for (let q = 0; q < L; q++) {
+        let u = Math.max(e, q - W), v = Math.min(L - e, q + W + 1);
+        if (v - u < 2 * W + 1) { if (u <= e) v = Math.min(L - e, u + 2 * W + 1); else u = Math.max(e, v - 2 * W - 1); }
+        const k = num[v] - num[u];
+        if (k > 0) c[i + q] = (to - (sum[v] - sum[u]) / k) * 0.95;
+      }
+      i = last + 1;
+    }
+    for (let q = 0, old = -1; q <= n; q++) {                       // silences lead over from one note to the next
+      if (q < n && isNaN(c[q])) continue;
+      const a = old >= 0 ? c[old] : q < n ? c[q] : 0, b = q < n ? c[q] : a;
+      for (let z = old + 1; z < q; z++) c[z] = a + (b - a) * (z - old) / (q - old);
+      old = q;
+    }
+    const out = new Float32Array(n), R = Math.round(0.03 / hop);
+    for (let q = 0; q < n; q++) {
+      let s = 0, k = 0;
+      for (let z = Math.max(0, q - R); z <= Math.min(n - 1, q + R); z++) { const w = 1 + R - Math.abs(z - q); s += c[z] * w; k += w; }
+      out[q] = Math.max(-1.6, Math.min(1.6, s / k));
+    }
+    return out;
+  }
+
+  // Pitch-synchronous overlap-add. Every period of the voice is found by its likeness to the one before, then the periods are laid
+  // closer together or further apart. Timbre, words and timing stay; with nothing to change the sound comes back as it was.
+  function makeTuner(x, sr, tr, hop, c) {
+    const n = x.length, A = [], P = [], V = [], calm = Math.round(sr * 0.006), fr = t => Math.min(tr.length - 1, Math.max(0, Math.floor(t / sr / hop)));
+    let t = 0;
+    function run() {                                              // marks of the next stretch: silence in fixed steps, a voiced part period by period
+      const f = fr(t);
+      if (isNaN(tr[f]) || f >= tr.length - 1) { A.push(t); P.push(calm); V.push(0); t += calm; return; }
+      let last = f;
+      for (let e = f; e < tr.length && e - last <= 3; e++) if (!isNaN(tr[e])) last = e;
+      const end = Math.min(n, Math.round((last + 1) * hop * sr));
+      const per = q => { let i = fr(q); for (let k = 0; isNaN(tr[i]) && k < 4; k++) i--; return sr / D.freqOf(tr[i]); };
+      const M = [], Q = [];
+      let T = per(t), m = t, top = -1;
+      for (let i = t; i < Math.min(end, t + 1.2 * T); i++) { const v = Math.abs(x[i]); if (v > top) { top = v; m = i; } }
+      M.push(m); Q.push(T);
+      for (;;) {
+        T = per(m);
+        const L = Math.round(T / 2), a = Math.round(0.82 * T), z = Math.round(1.18 * T);
+        if (m + T >= end) break;
+        let to = Math.round(T);
+        if (m + z + L < n && m - L >= 0) {
+          let e0 = 1e-9;
+          for (let i = -L; i < L; i++) e0 += x[m + i] * x[m + i];
+          const like = (d, s) => {
+            let q = 0, e1 = 1e-9;
+            for (let i = -L; i < L; i += s) { const u = x[m + d + i]; q += x[m + i] * u; e1 += u * u; }
+            const off = (d - T) / T;
+            return q / Math.sqrt(e0 / s * e1) - 1.4 * off * off;
+          };
+          const s = 2 * Math.max(1, Math.floor(T / 90));
+          let best = -9;
+          for (let d = a; d <= z; d += s) { const v = like(d, 2); if (v > best) { best = v; to = d; } }
+          const c0 = to;
+          best = -9;
+          for (let d = c0 - s; d <= c0 + s; d++) { const v = like(d, 1); if (v > best) { best = v; to = d; } }
+        }
+        m += to; M.push(m); Q.push(to);
+      }
+      // move the marks, smoothly, to where each period is loudest
+      const co = M.map((q, i) => {
+        const L = Math.round(Q[i] / 2);
+        let re = 0, im = 0;
+        for (let j = -L; j < L; j++) { const u = x[q + j] || 0, p = 2 * Math.PI * j / Q[i]; re += u * u * Math.cos(p); im += u * u * Math.sin(p); }
+        return [re, im];
+      });
+      let old = A.length ? A[A.length - 1] : -1;
+      for (let i = 0; i < M.length; i++) {
+        let re = 0, im = 0;
+        for (let j = Math.max(0, i - 12); j <= Math.min(M.length - 1, i + 12); j++) { re += co[j][0]; im += co[j][1]; }
+        const q = Math.round(M[i] + Math.atan2(im, re) / 2 / Math.PI * Q[i]);
+        if (q > old + 0.4 * Q[i] && q < n) { A.push(q); P.push(Q[i]); V.push(1); old = q; }
+      }
+      t = Math.max(end, old + calm);
+    }
+    const shift = s => { const f = s / sr / hop, i = Math.floor(f), a = c[Math.min(c.length - 1, i)] || 0, b = c[Math.min(c.length - 1, i + 1)] || 0; return a + (b - a) * (f - i); };
+    const y = new Float32Array(n);
+    let k = 0, ts = 0, before = 0, first = true, marked = false;
+    return {
+      y: y,
+      get done() { return marked && ts >= n; },
+      get part() { return marked ? 0.6 + 0.4 * Math.min(1, ts / n) : 0.6 * Math.min(1, t / n); },
+      step() {
+        if (!marked) {
+          run();
+          if (t >= n) { marked = true; ts = A[0]; before = ts - P[0]; for (let i = 0; i < ts; i++) y[i] = x[i]; }
+          return;
+        }
+        for (let turn = 0; turn < 400 && ts < n; turn++) {
+          while (k + 1 < A.length && Math.abs(A[k + 1] - ts) <= Math.abs(A[k] - ts)) k++;
+          const T = k + 1 < A.length ? A[k + 1] - A[k] : P[k];
+          let next = ts + (V[k] ? T * Math.pow(2, -shift(A[k]) / 12) : T), d = ts - A[k];
+          if (!V[k]) { const r = Math.round(d); next += r - d; ts += r - d; d = r; }      // silence and consonants move by whole samples: nothing to interpolate
+          const L = ts - before, R = next - ts, di = Math.floor(d), u = d - di, z = 1 - u, end = Math.min(n - 1, Math.floor(next));
+          for (let i = Math.max(0, first ? Math.ceil(ts) : Math.ceil(before)); i <= end; i++) {
+            const q = i - ts, w = 0.5 + 0.5 * Math.cos(Math.PI * q / (q < 0 ? L : R)), j = i - di;
+            let v;
+            if (u < 0.01) v = x[j] || 0;
+            else {
+              const a = x[j - 2] || 0, b = x[j - 1] || 0, e = x[j] || 0, g = x[j + 1] || 0;
+              v = (((-0.5 * a + 1.5 * b - 1.5 * e + 0.5 * g) * z + (a - 2.5 * b + 2 * e - 0.5 * g)) * z + (0.5 * e - 0.5 * a)) * z + b;
+            }
+            y[i] += v * w;
+          }
+          first = false; before = ts; ts = next;
+        }
+      }
+    };
+  }
+  // The corrected voice, worked out in slices of 30 ms so that the screen stays alive. stop() is asked between slices.
+  async function tune(x, sr, tr, hop, c, stop) {
+    const T = makeTuner(x, sr, tr, hop, c);
+    while (!T.done) {
+      const t0 = Date.now();
+      while (!T.done && Date.now() - t0 < 30) T.step();
+      if (T.done) break;
+      await new Promise(r => setTimeout(r, 0));
+      if (stop && stop()) return null;
+    }
+    return T.y;
+  }
+
+  const API = { TOL: TOL, find: find, statsOf: statsOf, moments: moments, habits: habits, curve: curve, makeTuner: makeTuner, tune: tune };
+  if (typeof module !== 'undefined' && module.exports) module.exports = API;
+  else G.EZGI = API;
+})(this);
+
+</script>
+<script>
 {
 'use strict';
 const $ = s => document.querySelector(s);
 // Karaoke is switched off for now (14 Dec 2026: syncing with YouTube videos was not reliable). Code stays in kar.js.
 const KAR_ON = false;
-const D = window.DSP;
+const D = window.DSP, EZ = window.EZGI;
 const LS = {
   get(k, d) { try { const v = localStorage.getItem('ss.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem('ss.' + k, JSON.stringify(v)); } catch (e) {} }
@@ -1728,8 +2060,8 @@ async function onRecStop() {
     return;
   }
   let ana = null;
-  try { ana = await analyzeBlob(blob, p => note('Notalar çıkarılıyor ' + pct(p))); } catch (e) { ana = null; }
-  if (!ana) ana = fromLive(live);
+  try { ana = await analyzeBlob(blob, p => note('Notalar çıkarılıyor ' + pct(p)), take.target != null); } catch (e) { ana = null; }
+  if (!ana) ana = fromLive(live, take.target != null);
   else if (ana.dur) take.dur = ana.dur;
   take.hop = ana.hop; take.track = encTrack(ana.track); take.stats = ana.stats;
   try { await DB.put('takes', take); } catch (e) {}
@@ -1755,20 +2087,22 @@ async function decodeMono(blob, rate) {
   for (let c = 0; c < ch; c++) { const d = buf.getChannelData(c); for (let i = 0; i < n; i++) x[i] += d[i] / ch; }
   return { x: x, sr: buf.sampleRate, dur: buf.duration };
 }
-function wavBlob(x, sr) {   // mono, 16 bit
-  const b = new DataView(new ArrayBuffer(44 + x.length * 2)), str = (o, s) => { for (let i = 0; i < s.length; i++) b.setUint8(o + i, s.charCodeAt(i)); };
-  str(0, 'RIFF'); b.setUint32(4, 36 + x.length * 2, true); str(8, 'WAVEfmt '); b.setUint32(16, 16, true); b.setUint16(20, 1, true); b.setUint16(22, 1, true);
-  b.setUint32(24, sr, true); b.setUint32(28, sr * 2, true); b.setUint16(32, 2, true); b.setUint16(34, 16, true); str(36, 'data'); b.setUint32(40, x.length * 2, true);
-  for (let i = 0; i < x.length; i++) b.setInt16(44 + i * 2, Math.max(-1, Math.min(1, x[i])) * 32767, true);
+function wavBlob(x, sr) {   // 16 bit, one channel or a list of them
+  const C = Array.isArray(x) ? x : [x], k = C.length, n = C[0].length, b = new DataView(new ArrayBuffer(44 + n * k * 2)), str = (o, s) => { for (let i = 0; i < s.length; i++) b.setUint8(o + i, s.charCodeAt(i)); };
+  str(0, 'RIFF'); b.setUint32(4, 36 + n * k * 2, true); str(8, 'WAVEfmt '); b.setUint32(16, 16, true); b.setUint16(20, 1, true); b.setUint16(22, k, true);
+  b.setUint32(24, sr, true); b.setUint32(28, sr * k * 2, true); b.setUint16(32, k * 2, true); b.setUint16(34, 16, true); str(36, 'data'); b.setUint32(40, n * k * 2, true);
+  for (let c = 0; c < k; c++) { const y = C[c]; for (let i = 0, o = 44 + c * 2; i < n; i++, o += k * 2) b.setInt16(o, Math.max(-1, Math.min(1, y[i])) * 32767, true); }
   return new Blob([b.buffer], { type: 'audio/wav' });
 }
-async function analyzeBlob(blob, onP) {
+const score = (tr, hop, fixed) => EZ.statsOf(EZ.find(tr, hop, fixed), tr, hop);     // fixed: he had a target note to aim at
+async function analyzeBlob(blob, onP, fixed) {
   const m = await decodeMono(blob);
   const a = await D.analyze(m.x, m.sr, { async: true, onProgress: onP });
+  a.stats = score(decTrack(encTrack(a.track)), a.hop, fixed);       // counted on the track as it is kept
   a.dur = m.dur;
   return a;
 }
-function fromLive(pts) {
+function fromLive(pts, fixed) {
   const hop = 0.01, n = pts.length ? Math.ceil(pts[pts.length - 1][0] / hop) + 1 : 0, tr = new Float32Array(n).fill(NaN);
   let j = 0;
   for (let i = 0; i < n; i++) {
@@ -1777,7 +2111,7 @@ function fromLive(pts) {
     if (pts[j] && Math.abs(pts[j][0] - t) < 0.04) tr[i] = pts[j][1];
   }
   D.cleanTrack(tr);
-  return { hop: hop, track: tr, stats: D.statsOf(tr, hop) };
+  return { hop: hop, track: tr, stats: score(tr, hop, fixed) };
 }
 
 /* ---------- takes list ---------- */
@@ -1787,13 +2121,37 @@ async function loadTakes() {
   S.takes = (all || []).map(meta);
   S.takesErr = !all;
   renderTakes();
-  if (all) finishTakes(all.filter(t => t.blob && !(t.track && t.track.length)).map(t => t.id));
+  if (all) {
+    await finishTakes(all.filter(t => t.blob && !(t.track && t.track.length)).map(t => t.id));
+    await freshTakes(all.filter(old).map(t => t.id));
+  }
+}
+// Until 25 Dec 2026 a take was scored against the nearest piano note, not the note that was meant. Count those once more, one by one.
+function old(t) { return !!(t.track && t.track.length && t.stats && t.stats.v !== 2 && !t.kar); }
+async function freshTakes(ids) {
+  let n = 0;
+  for (const id of ids) {
+    await new Promise(r => setTimeout(r, 60));
+    if (S.rec) return;                          // the rest next time
+    try {
+      let t = await DB.get('takes', id);
+      if (!t || !old(t)) continue;
+      const s = score(decTrack(t.track), t.hop || 0.01, t.target != null);
+      t = await DB.get('takes', id);            // renamed or deleted meanwhile?
+      const m = S.takes.find(x => x.id === id);
+      if (!t || !m) continue;
+      t.stats = s;
+      await DB.put('takes', t);
+      m.stats = s; n++;
+    } catch (e) {}
+  }
+  if (n) renderTakes();
 }
 // The app was closed while recording or before the notes were worked out: do it now.
 async function finishTakes(ids) {
   for (const id of ids) {
     let ana = null, t = null;
-    try { t = await DB.get('takes', id); if (t) ana = await analyzeBlob(t.blob); } catch (e) {}
+    try { t = await DB.get('takes', id); if (t) ana = await analyzeBlob(t.blob, null, t.target != null); } catch (e) {}
     try { t = await DB.get('takes', id); } catch (e) { t = null; }   // renamed or deleted meanwhile?
     const m = S.takes.find(x => x.id === id);
     if (!t || !m) continue;
@@ -1890,7 +2248,7 @@ function showView(v) {
   $('#tKar').classList.toggle('on', v === 'kar');
   $('#tTakes').classList.toggle('on', v === 'takes' || v === 'detail');
   if (v !== 'sing') { if (S.stream && !K.playing) stopMic(); bkPause(); }
-  if (v !== 'detail') $('#dAudio').pause();
+  if (v !== 'detail') { $('#dAudio').pause(); vReset(); }
   if (v === 'sing' || v === 'kar') LS.set('view', v);
   if (v === 'calis') cHome();
   if (v === 'kar' && K.arr && !$('#kPlay').hidden) kDraw(K.idleT);
@@ -1902,12 +2260,15 @@ async function openTake(id, t) {
   S.cur = t;
   S.dTrack = decTrack(t.track);
   S.dHop = t.hop || 0.01;
+  S.dEz = EZ.find(S.dTrack, S.dHop, t.target != null);
+  if (old(t)) t.stats = EZ.statsOf(S.dEz, S.dTrack, S.dHop);
+  S.dShow = S.dTrack.map(v => v - S.dEz.o);     // drawn on his own tuning, so that the lines of the grid are his notes
   S.dCol = new Array(S.dTrack.length).fill(null);
-  for (const g of D.segmentsOf(S.dTrack, S.dHop, 0.15)) {
-    const cc = Math.abs(g.dev) <= 20 ? COL.ok : g.dev < 0 ? COL.lo : COL.hi;
+  for (const g of S.dEz.notes) {
+    const cc = Math.abs(g.dev) <= EZ.TOL ? COL.ok : g.dev < 0 ? COL.lo : COL.hi;
     for (let i = Math.round(g.t0 / S.dHop); i < Math.min(S.dCol.length, Math.round(g.t1 / S.dHop)); i++) S.dCol[i] = cc;
   }
-  S.dGuide = KAR_ON && t.kar && t.kar.notes ? t.kar.notes.map(n => ({ t0: n.t0 + t.kar.off, t1: n.t1 + t.kar.off, m: n.m, r: n.r })) : null;
+  S.dGuide = KAR_ON && t.kar && t.kar.notes ? t.kar.notes.map(n => ({ t0: n.t0 + t.kar.off, t1: n.t1 + t.kar.off, m: n.m, r: n.r })) : S.dEz.notes.filter(n => n.t1 - n.t0 >= 0.12);
   showView('detail');
   $('#dTitle').value = t.title;
   const dk = $('#dKar');
@@ -1921,7 +2282,8 @@ async function openTake(id, t) {
   const a = $('#dAudio');
   for (const u of [S.dUrl, S.dWav]) if (u && u !== 'wait') URL.revokeObjectURL(u);
   S.dUrl = URL.createObjectURL(t.blob);
-  S.dWav = S.dJump = null;
+  S.dWav = S.dJump = S.dAt = null;
+  vReset();
   a.src = S.dUrl;
   a.load();
   renderSum(t);
@@ -1929,39 +2291,62 @@ async function openTake(id, t) {
   renderNotes(s);
   dRange();
   drawDetail();
+  vOpen();
 }
 function dRange() {
   const s = S.cur && S.cur.stats;
   let lo = s ? s.lo - 2 : 48, hi = s ? s.hi + 2 : 62;
-  if (S.dGuide && S.dGuide.length) { for (const n of S.dGuide) { lo = Math.min(lo, n.m - 1.5); hi = Math.max(hi, n.m + 1.5); } }
+  if (KAR_ON && S.cur.kar && S.dGuide && S.dGuide.length) { for (const n of S.dGuide) { lo = Math.min(lo, n.m - 1.5); hi = Math.max(hi, n.m + 1.5); } }
   if (hi - lo < 12) { const c = (hi + lo) / 2; lo = c - 6; hi = c + 6; }
   S.dLo = lo - 0.5; S.dHi = hi + 0.5;
 }
-function dCur() { return $('#dAudio').currentTime || 0; }
+function dCur() { const t = S.dAt != null ? S.dAt : $('#dAudio').currentTime || 0; return S.dClip ? clipAt(t) : t; }
 function dStart(auto) {
   const a = $('#dAudio');
   audioMode(true);
+  dLoud();
+  if (a.error) dAgain();
   const p = a.play();
-  if (p && p.catch) p.catch(() => toast(auto ? 'Hazır. Dinlemek için ▶’e bas.' : 'Oynatılamadı.', 4000));
+  if (p && p.catch) p.catch(e => { if (!e || !/NotSupported|Abort/.test(e.name)) toast(auto ? 'Hazır. Dinlemek için ▶’e bas.' : 'Oynatılamadı.', 4000); });     // a sound that did not open is handled below
+}
+// Puts a sound into the player and goes to second t. A file that is still opening is not asked to jump: WebKit can then stay silent
+// at that second for good. The jump waits in S.dAt until the file is open.
+function dLoad(url, t) {
+  const a = $('#dAudio'), open = a.src === url && a.readyState > 0;
+  if (a.src !== url) { a.src = url; a.load(); }
+  S.dAt = open ? null : t;
+  if (open) a.currentTime = t;
+}
+function dOpen() { const t = S.dAt; S.dAt = null; if (t > 0) $('#dAudio').currentTime = t; }
+let dTried = '';
+function dAgain() { const a = $('#dAudio'); S.dAt = S.dAt != null ? S.dAt : a.currentTime || 0; a.load(); }
+function dFail() {     // WebKit now and then fails to open a sound that is there: the same one is tried once more
+  const a = $('#dAudio'), src = a.src, go = !a.paused;
+  if (S.view !== 'detail' || !src.startsWith('blob:')) return;
+  if (dTried === src) { if (go) { a.pause(); toast('Oynatılamadı.', 4000); } return; }
+  dTried = src;
+  setTimeout(() => { if (a.src !== src || S.view !== 'detail') return; dAgain(); if (go) a.play().catch(() => {}); }, 250);
 }
 const SILENT = 'data:audio/wav;base64,UklGRrQBAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YZABAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA';
+let dTurn = 0;
+function dLoud() { dTurn++; $('#dAudio').muted = false; }     // real playing begins: a silent start that is still on its way must not stop it
 function unlockD() {   // a play() inside the tap lets the recording start by itself after the analysis (iOS)
-  const a = $('#dAudio');
+  const a = $('#dAudio'), my = ++dTurn;
   if (!a.paused) return;
   try {
     if (!a.getAttribute('src')) a.src = SILENT;
     a.muted = true;
-    const p = a.play(), done = () => { a.pause(); a.muted = false; };
-    if (p && p.then) p.then(done, () => { a.muted = false; }); else done();
+    const p = a.play(), done = () => { if (my !== dTurn) return; a.pause(); a.muted = false; };
+    if (p && p.then) p.then(done, () => { if (my === dTurn) a.muted = false; }); else done();
   } catch (e) { a.muted = false; }
 }
 function dLen() { return S.dTrack ? S.dTrack.length * S.dHop : 0; }
-function dDur() { const a = $('#dAudio'), n = dLen(); return isFinite(a.duration) && a.duration > 0 && a.duration > n - 1 ? a.duration : n; }
+function dDur() { const a = $('#dAudio'), n = dLen(); return S.dClip || S.dV !== 'sen' ? n : isFinite(a.duration) && a.duration > 0 && a.duration > n - 1 ? a.duration : n; }
 // A recording is written in one-second pieces, and WebKit can take the first piece for the whole: the clock then says 0:01
 // and a jump to a later place lands in the wrong spot. When the length does not fit, jumps use the decoded sound instead.
 async function dWhole() {
   const a = $('#dAudio'), t = S.cur, n = dLen();
-  if (!t || S.view !== 'detail' || S.dWav || n > 600 || (isFinite(a.duration) && a.duration > n - 1)) return;
+  if (!t || S.view !== 'detail' || S.dWav || S.dClip || S.dV !== 'sen' || n > 600 || (isFinite(a.duration) && a.duration > n - 1)) return;
   S.dWav = 'wait';
   let url = '';
   try { const m = await decodeMono(t.blob, 32000); url = URL.createObjectURL(wavBlob(m.x, m.sr)); } catch (e) {}
@@ -1971,13 +2356,13 @@ async function dWhole() {
 }
 function dGo(t, play) {
   const a = $('#dAudio');
+  if (S.dClip || S.dV !== 'sen') { vPlay(S.dV, t, play); return; }
   if (!S.dWav || S.dWav === 'wait') S.dJump = [t, play];
-  else if (a.src !== S.dWav) { a.src = S.dWav; a.load(); }
-  try { a.currentTime = t; } catch (e) {}
+  dLoad(S.dWav && S.dWav !== 'wait' ? S.dWav : S.dUrl, t);
   if (play) { audioMode(true); a.play().catch(() => {}); if (!dRaf) dRaf = requestAnimationFrame(dLoop); }
 }
 function trackAt(t) {
-  const tr = S.dTrack, i = Math.round(t / S.dHop);
+  const tr = vNow() ? S.dFix : S.dShow, i = Math.round(t / S.dHop);
   for (let k = 0; k <= 4; k++) {
     if (i - k >= 0 && i - k < tr.length && !isNaN(tr[i - k])) return tr[i - k];
     if (i + k < tr.length && !isNaN(tr[i + k])) return tr[i + k];
@@ -1986,7 +2371,7 @@ function trackAt(t) {
 }
 function drawDetail() {
   if (!S.cur || S.view !== 'detail') return;
-  const tr = S.dTrack, hop = S.dHop, cur = dCur(), dur = dDur(), lo = S.dLo, hi = S.dHi, tg = S.cur.target != null ? S.cur.target : null;
+  const fix = vNow(), tr = fix ? S.dFix : S.dShow, hop = S.dHop, cur = dCur(), dur = dDur(), lo = S.dLo, hi = S.dHi, tg = S.cur.target != null ? S.cur.target : null;
   const c = cvx($('#dRoll'));
   if (c) {
     const W = 10, t0 = Math.max(0, Math.min(cur - W * 0.3, Math.max(0, dur - W)));
@@ -2002,9 +2387,12 @@ function drawDetail() {
       }
     }
     const i0 = Math.max(0, Math.floor(t0 / hop)), i1 = Math.min(tr.length, Math.ceil((t0 + W) / hop));
-    const pts = [], cols = [];
-    for (let i = i0; i < i1; i++) { pts.push([((i * hop - t0) / W) * c.w, isNaN(tr[i]) ? null : Y(tr[i]), tr[i]]); cols.push(S.dCol[i]); }
-    paintTrail(c, pts, tg, 15, cols);
+    const line = (v, col) => {
+      const pts = [], cols = [];
+      for (let i = i0; i < i1; i++) { pts.push([((i * hop - t0) / W) * c.w, isNaN(v[i]) ? null : Y(v[i]), v[i]]); cols.push(typeof col === 'string' ? col : col[i]); }
+      paintTrail(c, pts, tg, 15, cols);
+    };
+    if (fix) { line(S.dShow, 'rgba(233,238,247,.38)'); line(tr, COL.ok); } else line(tr, S.dCol);
     const x = ((cur - t0) / W) * c.w;
     c.g.fillStyle = '#fff';
     c.g.fillRect(x - c.dpr, 0, 2 * c.dpr, c.h);
@@ -2019,7 +2407,7 @@ function drawDetail() {
       const a = Math.floor(x * per), b = Math.min(n, Math.floor((x + 1) * per) + 1), v = [];
       for (let i = a; i < b; i++) if (!isNaN(tr[i])) v.push(tr[i]);
       if (!v.length) continue;
-      const m = median(v), cc = S.dCol[Math.min(n - 1, Math.round((a + b) / 2))];
+      const m = median(v), cc = fix ? COL.ok : S.dCol[Math.min(n - 1, Math.round((a + b) / 2))];
       o.g.fillStyle = cc || 'rgba(233,238,247,.5)';
       o.g.fillRect(x, Yo(m) - o.dpr, Math.max(1, Math.round(o.dpr)), 3 * o.dpr);
     }
@@ -2033,25 +2421,30 @@ function drawDetail() {
   }
   const m = trackAt(cur), el = $('#dNote');
   if (m != null) {
-    const p = D.parts(m), cc = Math.round((m - p.n) * 100);
+    const aim = S.dEz.n[Math.round(cur / S.dHop)] || Math.round(m), p = D.parts(aim), cc = (m - aim) * 100, ok = fix || Math.abs(cc) <= EZ.TOL;
     el.classList.remove('off');
     $('#dName').textContent = p.name; $('#dOct').textContent = p.oct;
-    $('#dCents').textContent = Math.abs(cc) <= 20 ? 'Tam ✓' : cc < 0 ? 'Biraz alçak' : 'Biraz yüksek';
-    $('#dCents').style.color = colOf(m, null);
+    $('#dCents').textContent = ok ? 'Tam ✓' : cc < 0 ? 'Biraz alçak' : 'Biraz yüksek';
+    $('#dCents').style.color = ok ? COL.ok : cc < 0 ? COL.lo : COL.hi;
   } else { el.classList.add('off'); $('#dCents').textContent = ''; }
   $('#dTime').textContent = fmtDur(cur) + ' / ' + fmtDur(dur);
 }
 $('#dRoll')._draw = drawDetail;
 $('#dOver')._draw = drawDetail;
 let dRaf = 0;
-function dLoop() { if (S.dStop && dCur() >= S.dStop) { S.dStop = 0; $('#dAudio').pause(); } drawDetail(); dRaf = $('#dAudio').paused ? 0 : requestAnimationFrame(dLoop); }
+function dLoop() { if (S.dStop && dCur() >= S.dStop) { S.dStop = 0; $('#dAudio').pause(); } vTold(); drawDetail(); dRaf = $('#dAudio').paused ? 0 : requestAnimationFrame(dLoop); }
 // The result in plain words: how many notes were right, what stood out, which places to hear again and what to practise.
-const MOM = { lo: ['Burada sesin düşük kaldı', 'lo'], hi: ['Burada biraz yükseğe kaçtın', 'hi'], mid: ['Burada ses notaya oturmadı', 'hi'], drop: ['Uzun sesin sonu düştü', 'lo'], ok: ['Burası tertemiz', 'ok'] };
+const MOM = { lo: ['Burada sesin düşük kaldı', 'lo'], hi: ['Burada biraz yükseğe kaçtın', 'hi'], mid: ['Burada ses iki nota arasında kaldı', 'hi'], drop: ['Uzun sesin sonu düştü', 'lo'], ok: ['Burası tertemiz', 'ok'] };
+const HABIT = {
+  up: 'Yukarı çıkarken notaya tam yetişemiyorsun.', down: 'Aşağı inerken notanın biraz üstünde kalıyorsun.',
+  hiLow: 'Tiz notalarda biraz alttan kalıyorsun.', hiHigh: 'Tiz notalarda biraz yukarı kaçıyorsun.',
+  loHigh: 'Kalın notalarda biraz yukarıda kalıyorsun.', loLow: 'Kalın notalarda biraz alta düşüyorsun.'
+};
 function tellTake(s, m) {
-  const a = s.thirds[0], b = s.thirds[2], mean = s.notes.reduce((x, n) => x + n.dev * n.n, 0) / s.n, gain = a && b ? b.acc - a.acc : 0;
+  const a = s.thirds[0], b = s.thirds[2], mean = s.root == null ? s.notes.reduce((x, n) => x + n.dev * n.n, 0) / s.n : 0, hab = EZ.habits(S.dEz)[0], gain = a && b ? b.acc - a.acc : 0;
   const first = gain >= 0.15 ? 'Başta dağınıktı, söyledikçe açıldın.' : gain <= -0.15 ? 'İyi başladın, sona doğru yoruldun.' : s.acc >= 0.5 ? 'Baştan sona dengeli söyledin.' : 'Başı da sonu da aynı düzeyde.';
   const sag = m.drops >= 3 || (m.drops > 1 && m.drops >= m.longs * 0.2);
-  const more = sag ? 'Uzun seslerin sonu düşüyor.' : mean <= -10 ? 'Genelde biraz alttan söylüyorsun.' : mean >= 10 ? 'Genelde biraz yüksekten söylüyorsun.' : '';
+  const more = sag ? 'Uzun seslerin sonu düşüyor.' : mean <= -10 ? 'Genelde biraz alttan söylüyorsun.' : mean >= 10 ? 'Genelde biraz yüksekten söylüyorsun.' : hab ? HABIT[hab.k] : '';
   const go = sag ? ['uzun', 'Sonları toparla', 'Uzun ses · 1 dakika'] : gain >= 0.15 ? ['hepsi', 'Önce ısın, sonra söyle', 'Bütün çalışma · 5 dakika'] : gain <= -0.15 ? ['nefes', 'Nefesini uzat', 'Nefes · 1 dakika'] : ['mer', 'Notalara daha temiz bas', 'Merdiven · 3 dakika'];
   return { t: first + (more ? ' ' + more : ''), go: go };
 }
@@ -2059,13 +2452,13 @@ function renderSum(t) {
   const s = t.stats, el = $('#dSum'), mo = $('#dMom');
   S.dMom = []; S.dStop = 0; S.dNow = -1;
   if (!s) { el.innerHTML = '<p class="dsay">Bu kayıtta nota bulunamadı.</p>'; mo.innerHTML = ''; return; }
-  const m = D.moments(S.dTrack, S.dHop, 3), w = tellTake(s, m), n = ten(s.acc), key = x => String(x.title || '').trim().toLocaleLowerCase('tr');
+  const m = EZ.moments(S.dEz, 3), w = tellTake(s, m), n = ten(s.acc), key = x => String(x.title || '').trim().toLocaleLowerCase('tr');
   const old = key(t) === 'kayıt' ? null : S.takes.filter(x => x.id !== t.id && x.stats && x.created < t.created && key(x) === key(t)).sort((x, y) => y.created - x.created)[0];
   let dots = '';
   for (let i = 0; i < 10; i++) dots += '<i class="' + (i < n ? 'on' : '') + '"></i>';
   el.innerHTML = '<h2>' + tenTxt(s.acc) + '</h2><div class="ddots" aria-hidden="true">' + dots + '</div><p class="dsay">' + esc(w.t) + (old ? ' Bu şarkıda geçen sefer ' + (ten(old.stats.acc) === n ? 'de ' + n + ' idi.' : ten(old.stats.acc) + ' idi.') : '') + '</p>';
   S.dMom = m.bad.concat(m.good ? [m.good] : []).sort((x, y) => x.t - y.t);
-  mo.innerHTML = (S.dMom.length ? '<h2>Buraları dinle</h2>' + S.dMom.map((q, i) => '<button class="mom" data-i="' + i + '"><span class="cplayi ' + MOM[q.kind][1] + '" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span><b>' + fmtDur(q.t) + '</b><span>' + MOM[q.kind][0] + '</span></button>').join('') : '') +
+  mo.innerHTML = (S.dMom.length ? '<h2>Buraları dinle</h2>' + S.dMom.map((q, i) => '<button class="mom" data-i="' + i + '"><span class="cplayi ' + MOM[q.kind][1] + '" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span><b>' + fmtDur(q.t) + '</b><span class="momt">' + MOM[q.kind][0] + '</span></button>').join('') : '') +
     '<button class="mom go" data-go="' + w.go[0] + '"><span class="cname"><b>' + w.go[1] + '</b><span>' + w.go[2] + '</span></span><span class="gox">Çalış</span></button>';
 }
 function renderThirds(s) {
@@ -2078,13 +2471,14 @@ function renderNotes(s) {
   if (!s) { el.innerHTML = ''; return; }
   const rows = s.notes.filter(n => n.dur >= 0.25).sort((a, b) => b.m - a.m);
   el.innerHTML = rows.map(n => {
-    const d = Math.max(-50, Math.min(50, n.dev)), col = Math.abs(n.dev) <= 20 ? 'var(--ok)' : n.dev < 0 ? 'var(--lo)' : 'var(--hi)';
+    const d = Math.max(-50, Math.min(50, n.dev)), col = Math.abs(n.dev) <= EZ.TOL ? 'var(--ok)' : n.dev < 0 ? 'var(--lo)' : 'var(--hi)';
     const left = d < 0 ? 50 + d : 50, width = Math.abs(d);
     return '<div class="nrow"><span>' + esc(D.nameOf(n.m)) + '</span><span class="nbar"><span class="band"></span><i style="left:' + left + '%;width:' + Math.max(1, width) + '%;background:' + col + '"></i><span class="mid"></span></span><span class="v">' + sgn(n.dev) + ' · ' + Math.max(1, Math.round(n.dur)) + ' sn</span><button class="jump" data-t="' + n.worstT.toFixed(2) + '" aria-label="' + esc(D.nameOf(n.m)) + ' en çok kaçan yeri dinle">' + fmtDur(n.worstT) + '</button></div>';
   }).join('');
 }
 function seekTo(t, play, stop) {
   S.dStop = stop || 0;
+  S.dRow = null;
   momNow(-1);
   dGo(Math.max(0, Math.min(dDur(), t)), play);
   drawDetail();
@@ -2106,6 +2500,189 @@ async function shareBlob(blob, t) {
   a.click();
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 5000);
 }
+
+/* ---------- the same take, put right ---------- */
+// Three ways to hear a take: as it was sung, the same voice on the notes that were meant, and that with a studio sound on it.
+// Worked out on the phone while the page is open. Nothing is stored and the take itself never changes.
+const VSAY = {
+  sen: 'Aynı yeri bir de doğru notalarla dinle.',
+  dogru: 'Senin sesin, doğru notalarla. Notaları söyleyişinden bulur, arada yanılabilir.',
+  stud: 'Doğru notalar, üstüne stüdyo sesi. Şimdi Paylaş’a basarsan bu hâli gider.'
+};
+const VMAX = 420;                                // seconds: longer takes would need too much of the phone's memory
+let vT = 0;
+S.dV = 'sen'; S.dVU = {}; S.dVP = S.dClip = S.dFix = S.dWant = S.dRow = null;
+
+function vCan(t) { return !!(t && t.stats && t.blob && !t.mix && dLen() <= VMAX); }
+function vReset() {
+  clearTimeout(vT);
+  for (const k in S.dVU) URL.revokeObjectURL(S.dVU[k].url);
+  clipOff();
+  S.dV = 'sen'; S.dVU = {}; S.dVP = S.dFix = S.dWant = S.dRow = null;
+}
+function vOpen() {                               // the page is up: start working before he asks
+  vPaint();
+  if (vCan(S.cur)) vT = setTimeout(vPrep, 500);
+}
+// Is it only a voice? Between the lines a solo take falls almost silent, a song with instruments does not.
+function vAlone(x, sr) {
+  const w = Math.round(sr * 0.05), r = [];
+  for (let i = 0; i + w <= x.length; i += w) { let e = 0; for (let j = i; j < i + w; j += 2) e += x[j] * x[j]; r.push(Math.sqrt(2 * e / w)); }
+  r.sort((a, b) => a - b);
+  return r.length < 40 || r[Math.floor(r.length * 0.9)] > 18 * r[Math.floor(r.length * 0.08)];
+}
+function vPrep() {
+  const t = S.cur;
+  if (S.dVP && S.dVP.t === t) return S.dVP.p;
+  const V = S.dVP = { t: t, r: null }, gone = () => S.dVP !== V || S.view !== 'detail', tr = S.dTrack, hop = S.dHop, show = S.dShow, f = S.dEz;
+  V.p = (async () => {
+    const m = await decodeMono(t.blob, 32000);
+    if (gone()) return null;
+    if (!vAlone(m.x, m.sr)) return { music: true };
+    const c = EZ.curve(tr, f, hop), y = await EZ.tune(m.x, m.sr, tr, hop, c, gone);
+    if (!y || gone()) return null;
+    S.dFix = show.map((v, i) => v + c[i]);
+    return { x: m.x, y: y, sr: m.sr };
+  })().catch(() => null).then(r => {
+    if (S.dVP === V) { V.r = r; if (!r) S.dVP = null; vPaint(); }
+    return r;
+  });
+  return V.p;
+}
+async function vMake(v) {
+  if (S.dVU[v]) return true;
+  const t = S.cur, r = await vPrep();
+  if (!r || r.music) return false;
+  const blob = v === 'stud' ? await vStudio(r.y, r.sr) : wavBlob(r.y, r.sr);
+  if (S.cur !== t || S.view !== 'detail') return false;
+  if (!S.dVU[v]) S.dVU[v] = { blob: blob, url: URL.createObjectURL(blob) };
+  return true;
+}
+// The voice is evened out, cleared and set in a room. Between the lines the noise of the room he sang in steps back.
+async function vStudio(y, sr) {
+  const n = y.length, tr = S.dTrack, hop = S.dHop, N = tr.length, OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+  let e = 0, k = 0;
+  for (let i = 0; i < n; i += 7) { const f = Math.floor(i / sr / hop); if (f < N && !isNaN(tr[f])) { e += y[i] * y[i]; k++; } }
+  const own = Math.sqrt(e / Math.max(1, k) + 1e-9), lift = Math.min(12, 0.1 / own), near = new Uint8Array(N), a = Math.round(0.3 / hop), b = Math.round(0.45 / hop);
+  for (let i = 0, run = 0; i < N; i++) {          // a line: 0.3 s before its first note to 0.45 s after its last
+    run = isNaN(tr[i]) ? 0 : run + 1;
+    if (run === 8) near.fill(1, Math.max(0, i - 7 - a), i);
+    if (run >= 8) near.fill(1, i, Math.min(N, i + b));
+  }
+  const c = new OAC(2, n + Math.round(sr * 1.6), sr), buf = c.createBuffer(1, n, sr), d = buf.getChannelData(0);
+  for (let i = 0, g = 0; i < n; i++) { const f = Math.floor(i / sr / hop); g += ((f < N && near[f] ? 1 : 0.12) - g) * 0.0012; d[i] = y[i] * lift * g; }
+  const eq = (type, f, gain, q) => { const o = c.createBiquadFilter(); o.type = type; o.frequency.value = f; if (gain) o.gain.value = gain; if (q) o.Q.value = q; return o; };
+  const vol = v => { const o = c.createGain(); o.gain.value = v; return o; };
+  const wait = (s, v, pan) => { const o = c.createDelay(0.2), g = vol(v); o.delayTime.value = s; o.connect(g); if (pan == null) return [o, g]; const m = c.createChannelMerger(2); g.connect(m, 0, pan); return [o, m]; };
+  const src = c.createBufferSource(), press = c.createDynamicsCompressor(), dry = vol(0.9), room = c.createConvolver();
+  src.buffer = buf;
+  press.threshold.value = -24; press.knee.value = 14; press.ratio.value = 3; press.attack.value = 0.006; press.release.value = 0.16;
+  let o = src;
+  for (const q of [eq('highpass', 85), eq('peaking', 290, -2.5, 0.9), eq('peaking', 3200, 2.5, 0.8), eq('highshelf', 8500, 2.5), press]) { o.connect(q); o = q; }
+  o.connect(dry); dry.connect(c.destination);
+  for (const [s, v, pan] of [[0.011, 0.16, 0], [0.017, 0.16, 1]]) { const [i, m] = wait(s, v, pan); o.connect(i); m.connect(c.destination); }   // a little width
+  const ir = c.createBuffer(2, Math.round(sr * 1.5), sr);
+  let seed = 7;
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 1073741823.5 - 1; };
+  for (let ch = 0; ch < 2; ch++) {                // the tail of a small hall: noise that dies away, its brightness first
+    const h = ir.getChannelData(ch);
+    for (let i = 0, lp = 0; i < h.length; i++) { const t = i / sr; lp += (rnd() - lp) * (0.12 + 0.55 * Math.exp(-t * 3.5)); h[i] = lp * Math.exp(-t * 5.2) * Math.min(1, i / (sr * 0.004)); }
+  }
+  room.buffer = ir;
+  const [pre, out] = wait(0.026, 0.3), low = eq('highpass', 230);
+  o.connect(pre); out.connect(low); low.connect(room); room.connect(c.destination);
+  src.start();
+  const r = await new Promise((res, rej) => { c.oncomplete = q => res(q.renderedBuffer); try { const p = c.startRendering(); if (p && p.then) p.then(res, rej); } catch (q) { rej(q); } });
+  const L = r.getChannelData(0), R = r.getChannelData(1);     // levelled, but never so much louder than the take that it startles
+  let s = 0, m = 0;
+  for (let i = 0; i < n; i += 5) { const f = Math.floor(i / sr / hop); if (f < N && !isNaN(tr[f])) { s += L[i] * L[i] + R[i] * R[i]; m += 2; } }
+  const g = Math.max(0.05, Math.min(0.14, own * 2.8)) / Math.sqrt(s / Math.max(1, m) + 1e-9), soft = v => { const q = Math.abs(v); return q < 0.7 ? v : Math.sign(v) * (0.7 + 0.28 * Math.tanh((q - 0.7) / 0.28)); };
+  for (let i = 0; i < L.length; i++) { L[i] = soft(L[i] * g); R[i] = soft(R[i] * g); }
+  return wavBlob([L, R], sr);
+}
+
+/* playing them */
+function vNow() { return !!S.dFix && (S.dClip ? S.dClip.both && ($('#dAudio').currentTime || 0) >= S.dClip.len + S.dClip.gap : S.dV !== 'sen'); }
+function clipAt(t) { const c = S.dClip; return c.t0 + (t <= c.len ? t : t < c.len + c.gap ? c.len : Math.min(c.len, t - c.len - c.gap)); }
+function clipOff() { if (S.dClip) { URL.revokeObjectURL(S.dClip.url); S.dClip = null; } }
+// Back to a breath, so that both voices say the same words: the nearest silence of a quarter second, else the longest one of the last six seconds.
+function vLine(t) {
+  const tr = S.dTrack, hop = S.dHop, i0 = Math.min(tr.length - 1, Math.round(t / hop)), i1 = Math.max(0, i0 - Math.round(6 / hop));
+  let best = 0, at = -1, sung = false;
+  for (let i = i0; i >= i1; i--) {
+    if (!isNaN(tr[i])) { sung = true; continue; }
+    let j = i;
+    while (j > i1 && isNaN(tr[j - 1])) j--;
+    const rest = (i - j + 1) * hop;
+    if (sung && rest >= 0.05 && rest > best) { best = rest; at = i + 1; if (rest >= 0.25) break; }
+    i = j;
+  }
+  return at > 0 ? Math.max(0, at * hop - 0.12) : i1 === 0 ? 0 : sung ? t - 4 : t;
+}
+function vPlay(v, t, play) {
+  const a = $('#dAudio'), r = S.dVP && S.dVP.r;
+  if (v === 'sen' && r && r.x && (!S.dWav || S.dWav === 'wait')) S.dWav = URL.createObjectURL(wavBlob(r.x, r.sr));     // cut from the same sound as the other two
+  const url = v !== 'sen' ? S.dVU[v].url : S.dWav && S.dWav !== 'wait' ? S.dWav : S.dUrl;
+  S.dV = v; S.dStop = 0; S.dRow = null;
+  S.dJump = url === S.dUrl ? [t, play] : null;   // dWhole() may still swap the file for its decoded sound: it goes on from here
+  dLoad(url, t);
+  clipOff();
+  if (play) { audioMode(true); dLoud(); a.play().catch(() => {}); if (!dRaf) dRaf = requestAnimationFrame(dLoop); }
+  vPaint();
+  drawDetail();
+}
+async function vPick(v) {
+  const a = $('#dAudio'), t = S.cur;
+  if (v === S.dV && !S.dClip && !S.dWant) { if (a.paused) dStart(false); return; }
+  S.dWant = v; S.dRow = null;
+  if (v !== 'sen' && !S.dVU[v]) {
+    unlockD();                                   // iPhone lets it start by itself later only if something played inside the tap
+    vPaint();
+    const ok = await vMake(v);
+    if (S.cur !== t || S.view !== 'detail' || S.dWant !== v) return;
+    if (!ok) { S.dWant = null; vPaint(); if (!(S.dVP && S.dVP.r)) toast('Bu kayıt şu an hazırlanamadı. Bir daha dokun.'); return; }
+  }
+  S.dWant = null;
+  const at = vLine(dCur());
+  momNow(-1);
+  vPlay(v, at, true);
+}
+function vPaint() {
+  const box = $('#dVer'), say = $('#dVerSay'), can = vCan(S.cur), r = S.dVP && S.dVP.r;
+  box.hidden = !can || !!(r && r.music);
+  say.hidden = !can;
+  if (!can) return;
+  const on = S.dWant || S.dV;
+  box.querySelectorAll('button').forEach(b => { const k = b.dataset.v === on; b.classList.toggle('on', k); b.setAttribute('aria-pressed', k); });
+  say.textContent = r && r.music ? 'Bu kayıtta sesinin yanında müzik ya da gürültü var. Doğru notalarla dinlemek, yalnız sesinin olduğu kayıtlarda oluyor.' : S.dWant && S.dWant !== 'sen' && !S.dVU[S.dWant] ? 'Hazırlanıyor…' : VSAY[on];
+}
+// A row of "Buraları dinle": first what he sang, then the same second on the right notes, in one piece of sound.
+async function vPair(i) {
+  const q = S.dMom[i], t = S.cur, a = $('#dAudio'), own = () => { vPlay('sen', Math.max(0, q.t - 1), true); S.dStop = q.t1 + 0.8; momNow(i); };
+  if (q.kind === 'ok' || !vCan(t)) { own(); return; }
+  if (!a.paused) a.pause();
+  unlockD();
+  S.dRow = i; S.dWant = null;
+  momNow(i, 'Hazırlanıyor…');
+  const r = await vPrep();
+  if (S.cur !== t || S.view !== 'detail' || S.dRow !== i) return;      // he went on to something else
+  S.dRow = null;
+  if (!r || r.music) { own(); return; }
+  const t0 = Math.max(0, q.t - 0.9), t1 = Math.min(r.x.length / r.sr, q.t1 + 0.7), n = Math.floor((t1 - t0) * r.sr), g = Math.round(0.5 * r.sr), at = Math.floor(t0 * r.sr), z = new Float32Array(2 * n + g), f = Math.round(0.02 * r.sr);
+  for (let j = 0; j < n; j++) { const w = Math.min(1, j / f, (n - j) / f); z[j] = r.x[at + j] * w; z[n + g + j] = r.y[at + j] * w; }
+  clipOff();
+  S.dStop = 0; S.dJump = null;
+  S.dClip = { i: i, t0: t0, len: n / r.sr, gap: g / r.sr, both: true, url: URL.createObjectURL(wavBlob(z, r.sr)) };
+  dLoad(S.dClip.url, 0);
+  audioMode(true);
+  dLoud();
+  a.play().catch(() => {});
+  momNow(i, 'Önce söylediğin…');
+}
+function vTold() {                               // the row says which of the two is playing
+  if (S.dClip && S.dNow === S.dClip.i && ($('#dAudio').currentTime || 0) >= S.dClip.len + S.dClip.gap * 0.5) momNow(S.dNow, 'Şimdi doğrusu', true);
+}
+
 
 /* ---------- karaoke ---------- */
 /* Şarkılar telifsiz: Mutlu Yıllar (Hill kardeşler, 1893; kamu malı) ve Amazing Grace
@@ -3929,11 +4506,16 @@ $('#dTitle').addEventListener('change', async e => {
   renderTakes();
 });
 $('#dTitle').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.blur(); });
-$('#dPlay').onclick = () => { const a = $('#dAudio'); S.dStop = 0; S.dJump = null; momNow(-1); if (a.paused) dStart(false); else a.pause(); };
+$('#dPlay').onclick = () => { const a = $('#dAudio'), c = S.dClip; S.dStop = 0; S.dJump = S.dRow = null; momNow(-1); if (!a.paused) a.pause(); else if (c) vPlay(S.dV, c.t0, true); else dStart(false); };
+$('#dVer').onclick = e => { const b = e.target.closest('button'); if (b) vPick(b.dataset.v); };
 $('#dAudio').addEventListener('play', () => { $('#dPlay').textContent = '❚❚'; if (!dRaf) dRaf = requestAnimationFrame(dLoop); });
-$('#dAudio').addEventListener('pause', () => { $('#dPlay').textContent = '▶'; momNow(-1); audioMode(false); drawDetail(); });
-$('#dAudio').addEventListener('loadedmetadata', () => { drawDetail(); dWhole(); });
+$('#dAudio').addEventListener('pause', () => {
+  if (!$('#dAudio').paused) return;             // the word came late: something else is playing by now
+  $('#dPlay').textContent = '▶'; if (S.dRow == null) momNow(-1); audioMode(false); drawDetail();
+});
+$('#dAudio').addEventListener('loadedmetadata', () => { dOpen(); drawDetail(); dWhole(); });
 $('#dAudio').addEventListener('seeked', drawDetail);
+$('#dAudio').addEventListener('error', dFail);
 function overSeek(e) {
   const r = e.currentTarget.getBoundingClientRect();
   seekTo(((e.clientX - r.left) / r.width) * dDur(), false);
@@ -3951,16 +4533,18 @@ $('#dMom').onclick = e => {
   if (b.dataset.go) { const k = b.dataset.go; showView('calis'); cStart(k === 'hepsi' ? ['nefes', 'mer', 'uzun'] : [k]); return; }
   const i = +b.dataset.i, q = S.dMom[i];
   if (!q) return;
-  if (S.dNow === i) { $('#dAudio').pause(); return; }
-  seekTo(Math.max(0, q.t - 1), true, q.t1 + 0.8);
-  momNow(i);
+  if (S.dNow === i) { S.dRow = null; $('#dAudio').pause(); momNow(-1); return; }
+  vPair(i);
 };
-function momNow(i) {      // the row that is being played shows it, a second tap stops it
+function momNow(i, say, right) {      // the row that is being played shows it, a second tap stops it
   S.dNow = i;
-  document.querySelectorAll('#dMom .mom[data-i]').forEach((b, k) => { b.classList.toggle('on', k === i); b.querySelector('path').setAttribute('d', k === i ? 'M7 5h4v14H7zM13 5h4v14h-4z' : 'M8 5v14l11-7z'); });
+  document.querySelectorAll('#dMom .mom[data-i]').forEach((b, k) => { const w = b.querySelector('.momt'), x = k === i && say || MOM[S.dMom[k].kind][0]; if (w.textContent !== x) w.textContent = x; b.classList.toggle('on', k === i); b.classList.toggle('right', k === i && !!right); b.querySelector('path').setAttribute('d', k === i ? 'M7 5h4v14H7zM13 5h4v14h-4z' : 'M8 5v14l11-7z'); });
 }
 $('#dNotes').onclick = e => { const b = e.target.closest('.jump'); if (b) seekTo(Math.max(0, +b.dataset.t - 1), true); };
-$('#dShare').onclick = () => { if (S.cur) shareBlob(S.cur.blob, S.cur); };
+$('#dShare').onclick = () => {        // what he is listening to is what goes out
+  const v = S.cur && S.dVU[S.dV];
+  if (v) shareBlob(v.blob, Object.assign({}, S.cur, { mime: 'audio/wav', title: S.cur.title + (S.dV === 'stud' ? ' (stüdyo)' : ' (doğrusu)') })); else if (S.cur) shareBlob(S.cur.blob, S.cur);
+};
 $('#dDel').onclick = async () => {
   if (!S.cur) return;
   if (!(await ask('“' + S.cur.title + '” kalıcı olarak silinsin mi?'))) return;
