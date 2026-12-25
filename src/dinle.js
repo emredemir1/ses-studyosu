@@ -145,7 +145,8 @@ async function vPick(v) {
   vPlay(v, at, true);
 }
 function vPaint() {
-  const box = $('#dVer'), say = $('#dVerSay'), can = vCan(S.cur), r = S.dVP && S.dVP.r;
+  const box = $('#dVer'), say = $('#dVerSay'), can = vCan(S.cur), r = S.dVP && S.dVP.r, turn = $('#dMom [data-go=yer]');
+  if (turn) turn.hidden = !can || !!(r && r.music);
   box.hidden = !can || !!(r && r.music);
   say.hidden = !can;
   if (!can) return;

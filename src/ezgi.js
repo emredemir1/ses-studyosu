@@ -9,12 +9,40 @@
   const SETS = [
     { kind: 'dogal', set: [0, 2, 4, 5, 7, 9, 11], cost: 0 },      // major, and natural minor from its sixth note
     { kind: 'arm', set: [0, 2, 3, 5, 7, 8, 11], cost: 1 }];       // harmonic minor, and hicaz from its fifth note
+  const V = 3;                                                    // how stats are counted; older ones in the store are counted again
   const TOL = 25;                                                 // cents: closer than this is "tam yerinde"
   const mod12 = v => ((v % 12) + 12) % 12;
   function median(a) {
     if (!a.length) return NaN;
     const s = Array.from(a).sort((x, y) => x - y), h = s.length >> 1;
     return s.length % 2 ? s[h] : (s[h - 1] + s[h]) / 2;
+  }
+
+  // Vowels with a strong second harmonic make the pitch reader jump an octave up for a moment, sometimes for most of a second.
+  // Nobody sings that: the track is cut where it leaps, and the pieces that only fit their neighbours an octave lower are put there.
+  function settle(tr, hop) {
+    const G = [], gap = Math.round(0.12 / hop), out = Float32Array.from(tr);
+    for (let i = 0; i < tr.length;) {
+      if (isNaN(tr[i])) { i++; continue; }
+      const x = [tr[i]];
+      let last = i;
+      for (let j = i + 1; j < tr.length && j - last <= gap; j++) if (!isNaN(tr[j])) { if (Math.abs(tr[j] - tr[last]) > 5) break; last = j; x.push(tr[j]); }
+      G.push({ a: i, b: last, m: median(x), cost: 4 + 5 * x.length * hop });      // a long high part is meant, a short one is a slip
+      i = last + 1;
+    }
+    if (!G.length) return out;
+    let c = [0, G[0].cost];
+    const from = [];
+    for (let k = 1; k < G.length; k++) {
+      const w = Math.exp(-(G[k].a - G[k - 1].b) * hop / 2), leap = (t, s) => c[s] + w * Math.max(0, Math.abs(G[k].m - 12 * t - G[k - 1].m + 12 * s) - 5), f = [0, 1].map(t => leap(t, 1) < leap(t, 0) ? 1 : 0);
+      c = [leap(0, f[0]), leap(1, f[1]) + G[k].cost];
+      from.push(f);
+    }
+    for (let k = G.length - 1, s = c[1] < c[0] ? 1 : 0; k >= 0; k--) {
+      if (s) for (let i = G[k].a; i <= G[k].b; i++) out[i] -= 12;
+      if (k) s = from[k - 1][s];
+    }
+    return out;
   }
 
   function keyOf(tr, hop) {
@@ -103,7 +131,7 @@
     if (!a.length) return null;
     return { n: a.length, avg: a.reduce((s, q) => s + Math.abs(q.dev), 0) / a.length, acc: a.filter(q => Math.abs(q.dev) < TOL).length / a.length, dur: a.reduce((s, q) => s + q.t1 - q.t0, 0) };
   }
-  // Same fields as DSP.statsOf, counted on the notes that were meant. v: 2 tells them from the older ones in the store.
+  // Same fields as DSP.statsOf, counted on the notes that were meant. v tells them from the older ones in the store.
   function statsOf(f, tr, hop) {
     const all = f.notes.filter(q => q.t1 - q.t0 >= 0.15), base = summarize(all);
     if (!base) return null;
@@ -124,7 +152,7 @@
     const T = tr.length * hop, thirds = [0, 1, 2].map(q => summarize(all.filter(s => { const c = (s.t0 + s.t1) / 2; return c >= q * T / 3 && c < (q + 1) * T / 3; })));
     let voiced = 0;
     for (let i = 0; i < tr.length; i++) if (!isNaN(tr[i])) voiced++;
-    return { v: 2, n: base.n, avg: base.avg, acc: base.acc, sung: base.dur, voiced: voiced * hop, lo: lo, hi: hi, min: notes[0].m, max: notes[notes.length - 1].m, notes: notes, thirds: thirds, o: f.o, root: f.root, kind: f.kind };
+    return { v: V, n: base.n, avg: base.avg, acc: base.acc, sung: base.dur, voiced: voiced * hop, lo: lo, hi: hi, min: notes[0].m, max: notes[notes.length - 1].m, notes: notes, thirds: thirds, o: f.o, root: f.root, kind: f.kind };
   }
 
   // Places worth hearing again. "Low" and "high" are said only when the other note of the scale is clearly further away;
@@ -176,6 +204,40 @@
       put('hiLow', H, -1); put('hiHigh', H, 1); put('loHigh', L, 1); put('loLow', L, -1);
     }
     return out.sort((a, b) => b.t - a.t);
+  }
+
+  // The line around a missed place, to be sung once more: short enough to keep in mind, from a breath to a breath if it can be.
+  // {t0, t1, m: notes to sing, ts: when each begins, at: which of them is the missed one}. A note sung twice in a row is one step here.
+  function line(f, q) {
+    const N = f.notes.filter(n => n.t1 - n.t0 >= 0.13 || n.t0 === q.t), j = N.findIndex(n => n.t0 === q.t);
+    if (j < 0) return null;
+    const pause = k => k <= 0 || k >= N.length ? 1 : N[k].t0 - N[k - 1].t1, last = q.kind === 'drop' ? j : N.length - 1;
+    let best = null;
+    for (let a = j; a >= 0 && N[j].t1 - N[a].t0 <= 6.5; a--) for (let b = j; b <= last && N[b].t1 - N[a].t0 <= 6.5; b++) {
+      const m = [N[a].m], ts = [N[a].t0];
+      let at = 0, held = 0;
+      for (let k = a + 1; k <= b; k++) { if (N[k].m !== m[m.length - 1]) { m.push(N[k].m); ts.push(N[k].t0); } if (k === j) at = m.length - 1; held = Math.max(held, pause(k)); }
+      if (m.length > 8) break;
+      const len = N[b].t1 - N[a].t0, v = 2 * Math.min(1, pause(a) / 0.25) + 1.2 * Math.min(1, pause(b + 1) / 0.25) + 0.35 * Math.min(3, at) + 0.2 * Math.min(2, m.length - 1 - at) - 4 * Math.max(0, held - 0.2) - 0.3 * Math.max(0, len - 4.5);
+      if (!best || v > best.v) best = { v: v, t0: N[a].t0, t1: N[b].t1, m: m, ts: ts, at: at };
+    }
+    return best;
+  }
+  // The other note a place could stand for: the next one of the song's scale, on the side the voice leaned to.
+  function other(f, q) {
+    const n = f.notes.find(x => x.t0 === q.t), y = n && n.dev < 0 ? -1 : 1;
+    if (!n) return null;
+    let k = n.m + y;
+    while (f.set && !f.set.includes(mod12(k))) k += y;
+    return k;
+  }
+  // The place that begins at t is note m after all: he knows the song, this only guessed.
+  function take(f, hop, t, m) {
+    const q = f.notes.find(x => Math.abs(x.t0 - t) < hop / 2);
+    if (!q || q.m === m) return;
+    for (let i = Math.round(q.t0 / hop); i < Math.min(f.n.length, Math.round(q.t1 / hop)); i++) if (f.n[i] === q.m) f.n[i] = m;
+    q.dev += (q.m - m) * 100;
+    q.m = m;
   }
 
   /* ---------- the same voice on those notes ---------- */
@@ -317,7 +379,7 @@
     return T.y;
   }
 
-  const API = { TOL: TOL, find: find, statsOf: statsOf, moments: moments, habits: habits, curve: curve, makeTuner: makeTuner, tune: tune };
+  const API = { V: V, TOL: TOL, settle: settle, find: find, statsOf: statsOf, moments: moments, habits: habits, line: line, other: other, take: take, curve: curve, makeTuner: makeTuner, tune: tune };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   else G.EZGI = API;
 })(this);

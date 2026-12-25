@@ -126,15 +126,18 @@ function cUnlock() {     // must run inside the tap: later sounds may then start
   try { a.src = SILENT; const p = a.play(); if (p && p.catch) p.catch(() => {}); } catch (e) {}
   ensureCtx();
 }
-async function cPlay(tune) {
+const cSkip = () => { const a = $('#cAudio'); if (a.onended) a.onended(); };     // the rest of the tune is not needed
+async function cPlay(tune, speed) {
   if (IOS && S.stream) { stopMic(); await cSleep(60); }
   if (!S.stream) audioMode(true);
   const a = $('#cAudio');
+  a.defaultPlaybackRate = speed || 1;      // slower, at the same pitch
   a.src = tune.url;
+  a.playbackRate = speed || 1;
   C.song = tune;
   try {
     await cWait((ok, no) => {
-      const t = setTimeout(ok, tune.len * 1000 + 2500);     // 'ended' can get lost
+      const t = setTimeout(ok, tune.len * 1000 / (speed || 1) + 2500);     // 'ended' can get lost
       const bad = msg => { C.msg = msg; C.why = PAUSE; no(PAUSE); };
       a.onended = () => ok();
       a.onerror = () => bad('Ses çalınamadı. Dokun, yeniden çalayım.');
@@ -286,6 +289,14 @@ async function cBreath() {
 function cEnough(e) { if (e !== ENOUGH) throw e; C.why = null; stopMic(); }
 const cLast = () => C.i >= C.list.length - 1 && C.list.length < 2;
 
+// The pitch reader may slip an octave for a moment on open vowels. A sound that is on the expected note but for the octave is that note.
+const cOct = (v, to) => { const d = v - to; return Math.abs(Math.abs(d) - 12) < 1.5 ? v - 12 * Math.sign(d) : v; };
+function cMatch(fr, notes) {
+  if (fr.length < 3) return D.match(fr, notes);
+  const t = EZ.settle(Float32Array.from(fr, p => p[1] == null ? NaN : p[1]), (fr[fr.length - 1][0] - fr[0][0]) / 1000 / (fr.length - 1));
+  return D.match(fr.map((p, i) => [p[0], isNaN(t[i]) ? null : t[i]]), notes);
+}
+
 /* 2. stairs: hear a tune, sing it back, one step higher each time */
 function cFollow(sc) {     // follows the answer live: which note is being sung now, for the picture and to know when it is over
   const N = sc.notes;
@@ -308,17 +319,20 @@ function cFollow(sc) {     // follows the answer live: which note is being sung 
       const md = median(first);
       sc.oct = [0, -12, 12].reduce((b, o) => Math.abs(md + o - N[0]) < Math.abs(md + b - N[0]) - 0.01 ? o : b, 0);
     }
-    const v = (m == null ? raw : m) + sc.oct;
+    const v = cOct((m == null ? raw : m) + sc.oct, N[sc.at]);
     sc.m = v;
     const near = i => i < N.length && Math.abs(v - N[i]) < 0.62;
     if (near(sc.at)) { sc.got[sc.at] += dt; sc.skip = 0; }
     else if (near(sc.at + 1)) {
       sc.skip = (sc.skip || 0) + dt;
       if (sc.got[sc.at] > 60 || sc.skip > 130) { sc.at++; sc.got[sc.at] += sc.skip; sc.skip = 0; }
+    } else if (sc.full && near(sc.at + 2)) {      // in a song a note may be left out
+      sc.jump = (sc.jump || 0) + dt;
+      if (sc.jump > 200) { sc.at += 2; sc.got[sc.at] += sc.jump; sc.jump = sc.skip = 0; }
     }
     sc.tr.push([sc.at + Math.min(1, sc.got[sc.at] / 320), v, colOf(v, N[sc.at])]);
     if (sc.tr.length > 400) sc.tr.shift();
-    if (sc.at === N.length - 1 && sc.got[sc.at] > 900) return true;
+    if (sc.at === N.length - 1 && sc.got[sc.at] > (sc.full || 900)) return true;
     if (now - t0 > 14000) return true;
   };
 }
@@ -359,7 +373,7 @@ async function cStair(k, tune, old, miss) {
       return follow(raw, m, now);
     });
     if (again) continue;
-    const r = D.match(fr, notes), j = cJudge(r, notes.length);
+    const r = cMatch(fr, notes), j = cJudge(r, notes.length);
     if (IOS) stopMic();
     if (r.n < 8) return { mute: true };
     sc.ph = 'end'; sc.dev = r.notes.map(o => o.dev);
@@ -446,7 +460,7 @@ async function cLong(x, i, n) {
         return quiet > 600 ? true : undefined;
       }
       quiet = 0;
-      buf.push(raw);
+      buf.push(oct == null ? raw : cOct(raw + oct, x.m) - oct);
       if (buf.length > 12) buf.shift();
       if (!t0) {
         on += dt;
@@ -506,7 +520,7 @@ const CPARTS = { nefes: ['Nefes', cBreath], mer: ['Merdiven', cStairs], uzun: ['
 async function cStart(list) {
   if (C.on || S.rec) return;
   Object.assign(C, { on: true, why: null, msg: '', list: list, i: 0, top: 0, opens: [], t0: Date.now() });
-  $('#cYaz').hidden = true;
+  $('#cYaz').hidden = $('#toast').hidden = true;
   cUnlock();
   $('#cOyun').hidden = false;
   document.documentElement.classList.add('cdur');
@@ -519,7 +533,7 @@ async function cStart(list) {
       document.querySelectorAll('#cSeg i').forEach((e, i) => { e.className = i < C.i ? 'on' : i === C.i ? 'now' : ''; });
       $('#cAd').textContent = CPARTS[list[C.i]][0];
       cNum(null); cNote('');
-      await CPARTS[list[C.i]][1]();
+      if (await CPARTS[list[C.i]][1]() === 'sing') sing = true;
     }
     if (list.length > 1) sing = await cFinish();
   } catch (e) {
@@ -600,13 +614,13 @@ function cDrawTune(c, s, now) {
   for (let i = 0; i < K; i++) {
     const x = X(i), y = Y(N[i]), box = (yy, hh) => kRR(g, x, yy - hh / 2, pw, hh, hh / 2);
     if (s.ph === 'play') {
-      if (i === cur) cGlow(g, 'rgba(255,255,255,.8)', 22 * dpr);
-      g.fillStyle = i === cur ? '#fff' : i < cur ? '#8b93a3' : '#2c3546';
+      if (i === cur) cGlow(g, i === s.mark ? GOLD : 'rgba(255,255,255,.8)', 22 * dpr);
+      g.fillStyle = i === s.mark ? (i === cur ? GOLD : '#b08d3e') : i === cur ? '#fff' : i < cur ? '#8b93a3' : '#2c3546';
       box(y, i === cur ? ph * 1.25 : ph); g.fill();
       cGlow(g, 'transparent', 0);
     } else if (s.ph === 'end') {
       const d = s.dev[i], ok = d != null && Math.abs(d) <= NEAR;
-      g.lineWidth = 2 * dpr; g.strokeStyle = 'rgba(255,255,255,.4)'; g.fillStyle = '#0c1526';
+      g.lineWidth = (i === s.mark ? 3 : 2) * dpr; g.strokeStyle = i === s.mark ? GOLD : 'rgba(255,255,255,.4)'; g.fillStyle = '#0c1526';
       box(y, ph); g.fill(); g.stroke();
       if (d == null) continue;
       g.fillStyle = Math.abs(d) <= IN ? COL.ok : d < 0 ? COL.lo : COL.hi;
@@ -616,7 +630,7 @@ function cDrawTune(c, s, now) {
       g.fillStyle = '#182236';
       box(y, ph); g.fill();
       if (got > 0) { g.save(); box(y, ph); g.clip(); g.fillStyle = COL.ok; g.fillRect(x, y - ph, pw * got, ph * 2); g.restore(); }
-      g.lineWidth = (now2 ? 3 : 2) * dpr; g.strokeStyle = now2 ? 'rgba(255,255,255,' + (0.75 + 0.25 * Math.sin(now / 180)) + ')' : 'rgba(255,255,255,.4)';
+      g.lineWidth = (now2 || i === s.mark ? 3 : 2) * dpr; g.strokeStyle = i === s.mark ? GOLD : now2 ? 'rgba(255,255,255,' + (0.75 + 0.25 * Math.sin(now / 180)) + ')' : 'rgba(255,255,255,.4)';
       box(y, ph); g.stroke();
     }
   }

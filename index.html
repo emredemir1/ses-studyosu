@@ -166,6 +166,7 @@ input[type=range]{height:44px;accent-color:var(--btn);margin:0}
 .mom .cplayi.lo svg{fill:var(--lo)}.mom .cplayi.hi svg{fill:var(--hi)}.mom .cplayi.ok svg{fill:var(--ok)}
 .mom.go{margin:12px 0 10px;padding:14px 16px;border-radius:16px;background:var(--soft)}
 .mom.go .cname b{font-size:19px}
+.mom[hidden]{display:none}.mom.go+.mom.go{margin-top:0}
 .gox{flex:none;display:grid;place-items:center;min-height:44px;padding:0 18px;border-radius:99px;background:var(--btn);color:var(--btnk);font-weight:800;font-size:17px}
 .dstage{padding:14px 16px 16px}
 .dstage .note{font-size:clamp(64px,19vw,112px)}
@@ -339,17 +340,6 @@ input[type=range]{height:44px;accent-color:var(--btn);margin:0}
   <div id="cRows" class="crows"></div>
   <p id="cHafta" class="cweek"></p>
  </div>
- <div id="cOyun" class="coyun" hidden>
-  <div class="ctop"><button id="cX" class="pill kback" aria-label="Çalışmayı kapat">×</button><div id="cSeg" class="cseg" aria-hidden="true"></div></div>
-  <div class="crowtop"><p id="cAd" class="cad"></p><div id="cSteps" class="csteps" aria-hidden="true" hidden></div></div>
-  <h2 id="cEmir" class="cemir" aria-live="polite"></h2>
-  <div class="csahne"><canvas id="cRoll" aria-hidden="true"></canvas><div id="cSayi" class="csayi" hidden></div></div>
-  <p id="cHuk" class="chuk" aria-live="polite"></p>
-  <div id="cSon" class="cson" hidden></div>
-  <a id="cYaz" class="cyaz" target="_blank" rel="noopener" hidden>Frankie’ye kaydet</a>
-  <div class="cbtns"><button id="cB1" class="cbtn" hidden></button><button id="cB2" class="cbtn" hidden></button></div>
- </div>
- <audio id="cAudio" playsinline preload="auto"></audio>
 </section>
 
 <section id="vSing" class="view">
@@ -519,6 +509,17 @@ input[type=range]{height:44px;accent-color:var(--btn);margin:0}
  <button id="tKar"><svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg><span>Karaoke</span></button>
  <button id="tTakes"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span id="tTakesLbl">Kayıtlar</span></button>
 </nav>
+<div id="cOyun" class="coyun" hidden>
+ <div class="ctop"><button id="cX" class="pill kback" aria-label="Çalışmayı kapat">×</button><div id="cSeg" class="cseg" aria-hidden="true"></div></div>
+ <div class="crowtop"><p id="cAd" class="cad"></p><div id="cSteps" class="csteps" aria-hidden="true" hidden></div></div>
+ <h2 id="cEmir" class="cemir" aria-live="polite"></h2>
+ <div class="csahne"><canvas id="cRoll" aria-hidden="true"></canvas><div id="cSayi" class="csayi" hidden></div></div>
+ <p id="cHuk" class="chuk" aria-live="polite"></p>
+ <div id="cSon" class="cson" hidden></div>
+ <a id="cYaz" class="cyaz" target="_blank" rel="noopener" hidden>Frankie’ye kaydet</a>
+ <div class="cbtns"><button id="cB1" class="cbtn" hidden></button><button id="cB2" class="cbtn" hidden></button></div>
+</div>
+<audio id="cAudio" playsinline preload="auto"></audio>
 <div id="toast" class="toast" role="status" hidden><span id="toastMsg"></span><button id="toastBtn" class="link" hidden></button></div>
 <div id="modal" class="modal" hidden><div class="box" role="dialog" aria-modal="true"><p id="modalMsg"></p><div class="row end"><button id="modalNo" class="btn ghost">Vazgeç</button><button id="modalYes" class="btn danger">Sil</button></div></div></div>
 <script type="text/x-worker" id="pvSrc">/* Ses Stüdyosu: tempo-preserving pitch shift (phase vocoder with identity phase locking).
@@ -1006,12 +1007,40 @@ input[type=range]{height:44px;accent-color:var(--btn);margin:0}
   const SETS = [
     { kind: 'dogal', set: [0, 2, 4, 5, 7, 9, 11], cost: 0 },      // major, and natural minor from its sixth note
     { kind: 'arm', set: [0, 2, 3, 5, 7, 8, 11], cost: 1 }];       // harmonic minor, and hicaz from its fifth note
+  const V = 3;                                                    // how stats are counted; older ones in the store are counted again
   const TOL = 25;                                                 // cents: closer than this is "tam yerinde"
   const mod12 = v => ((v % 12) + 12) % 12;
   function median(a) {
     if (!a.length) return NaN;
     const s = Array.from(a).sort((x, y) => x - y), h = s.length >> 1;
     return s.length % 2 ? s[h] : (s[h - 1] + s[h]) / 2;
+  }
+
+  // Vowels with a strong second harmonic make the pitch reader jump an octave up for a moment, sometimes for most of a second.
+  // Nobody sings that: the track is cut where it leaps, and the pieces that only fit their neighbours an octave lower are put there.
+  function settle(tr, hop) {
+    const G = [], gap = Math.round(0.12 / hop), out = Float32Array.from(tr);
+    for (let i = 0; i < tr.length;) {
+      if (isNaN(tr[i])) { i++; continue; }
+      const x = [tr[i]];
+      let last = i;
+      for (let j = i + 1; j < tr.length && j - last <= gap; j++) if (!isNaN(tr[j])) { if (Math.abs(tr[j] - tr[last]) > 5) break; last = j; x.push(tr[j]); }
+      G.push({ a: i, b: last, m: median(x), cost: 4 + 5 * x.length * hop });      // a long high part is meant, a short one is a slip
+      i = last + 1;
+    }
+    if (!G.length) return out;
+    let c = [0, G[0].cost];
+    const from = [];
+    for (let k = 1; k < G.length; k++) {
+      const w = Math.exp(-(G[k].a - G[k - 1].b) * hop / 2), leap = (t, s) => c[s] + w * Math.max(0, Math.abs(G[k].m - 12 * t - G[k - 1].m + 12 * s) - 5), f = [0, 1].map(t => leap(t, 1) < leap(t, 0) ? 1 : 0);
+      c = [leap(0, f[0]), leap(1, f[1]) + G[k].cost];
+      from.push(f);
+    }
+    for (let k = G.length - 1, s = c[1] < c[0] ? 1 : 0; k >= 0; k--) {
+      if (s) for (let i = G[k].a; i <= G[k].b; i++) out[i] -= 12;
+      if (k) s = from[k - 1][s];
+    }
+    return out;
   }
 
   function keyOf(tr, hop) {
@@ -1100,7 +1129,7 @@ input[type=range]{height:44px;accent-color:var(--btn);margin:0}
     if (!a.length) return null;
     return { n: a.length, avg: a.reduce((s, q) => s + Math.abs(q.dev), 0) / a.length, acc: a.filter(q => Math.abs(q.dev) < TOL).length / a.length, dur: a.reduce((s, q) => s + q.t1 - q.t0, 0) };
   }
-  // Same fields as DSP.statsOf, counted on the notes that were meant. v: 2 tells them from the older ones in the store.
+  // Same fields as DSP.statsOf, counted on the notes that were meant. v tells them from the older ones in the store.
   function statsOf(f, tr, hop) {
     const all = f.notes.filter(q => q.t1 - q.t0 >= 0.15), base = summarize(all);
     if (!base) return null;
@@ -1121,7 +1150,7 @@ input[type=range]{height:44px;accent-color:var(--btn);margin:0}
     const T = tr.length * hop, thirds = [0, 1, 2].map(q => summarize(all.filter(s => { const c = (s.t0 + s.t1) / 2; return c >= q * T / 3 && c < (q + 1) * T / 3; })));
     let voiced = 0;
     for (let i = 0; i < tr.length; i++) if (!isNaN(tr[i])) voiced++;
-    return { v: 2, n: base.n, avg: base.avg, acc: base.acc, sung: base.dur, voiced: voiced * hop, lo: lo, hi: hi, min: notes[0].m, max: notes[notes.length - 1].m, notes: notes, thirds: thirds, o: f.o, root: f.root, kind: f.kind };
+    return { v: V, n: base.n, avg: base.avg, acc: base.acc, sung: base.dur, voiced: voiced * hop, lo: lo, hi: hi, min: notes[0].m, max: notes[notes.length - 1].m, notes: notes, thirds: thirds, o: f.o, root: f.root, kind: f.kind };
   }
 
   // Places worth hearing again. "Low" and "high" are said only when the other note of the scale is clearly further away;
@@ -1173,6 +1202,40 @@ input[type=range]{height:44px;accent-color:var(--btn);margin:0}
       put('hiLow', H, -1); put('hiHigh', H, 1); put('loHigh', L, 1); put('loLow', L, -1);
     }
     return out.sort((a, b) => b.t - a.t);
+  }
+
+  // The line around a missed place, to be sung once more: short enough to keep in mind, from a breath to a breath if it can be.
+  // {t0, t1, m: notes to sing, ts: when each begins, at: which of them is the missed one}. A note sung twice in a row is one step here.
+  function line(f, q) {
+    const N = f.notes.filter(n => n.t1 - n.t0 >= 0.13 || n.t0 === q.t), j = N.findIndex(n => n.t0 === q.t);
+    if (j < 0) return null;
+    const pause = k => k <= 0 || k >= N.length ? 1 : N[k].t0 - N[k - 1].t1, last = q.kind === 'drop' ? j : N.length - 1;
+    let best = null;
+    for (let a = j; a >= 0 && N[j].t1 - N[a].t0 <= 6.5; a--) for (let b = j; b <= last && N[b].t1 - N[a].t0 <= 6.5; b++) {
+      const m = [N[a].m], ts = [N[a].t0];
+      let at = 0, held = 0;
+      for (let k = a + 1; k <= b; k++) { if (N[k].m !== m[m.length - 1]) { m.push(N[k].m); ts.push(N[k].t0); } if (k === j) at = m.length - 1; held = Math.max(held, pause(k)); }
+      if (m.length > 8) break;
+      const len = N[b].t1 - N[a].t0, v = 2 * Math.min(1, pause(a) / 0.25) + 1.2 * Math.min(1, pause(b + 1) / 0.25) + 0.35 * Math.min(3, at) + 0.2 * Math.min(2, m.length - 1 - at) - 4 * Math.max(0, held - 0.2) - 0.3 * Math.max(0, len - 4.5);
+      if (!best || v > best.v) best = { v: v, t0: N[a].t0, t1: N[b].t1, m: m, ts: ts, at: at };
+    }
+    return best;
+  }
+  // The other note a place could stand for: the next one of the song's scale, on the side the voice leaned to.
+  function other(f, q) {
+    const n = f.notes.find(x => x.t0 === q.t), y = n && n.dev < 0 ? -1 : 1;
+    if (!n) return null;
+    let k = n.m + y;
+    while (f.set && !f.set.includes(mod12(k))) k += y;
+    return k;
+  }
+  // The place that begins at t is note m after all: he knows the song, this only guessed.
+  function take(f, hop, t, m) {
+    const q = f.notes.find(x => Math.abs(x.t0 - t) < hop / 2);
+    if (!q || q.m === m) return;
+    for (let i = Math.round(q.t0 / hop); i < Math.min(f.n.length, Math.round(q.t1 / hop)); i++) if (f.n[i] === q.m) f.n[i] = m;
+    q.dev += (q.m - m) * 100;
+    q.m = m;
   }
 
   /* ---------- the same voice on those notes ---------- */
@@ -1314,7 +1377,7 @@ input[type=range]{height:44px;accent-color:var(--btn);margin:0}
     return T.y;
   }
 
-  const API = { TOL: TOL, find: find, statsOf: statsOf, moments: moments, habits: habits, curve: curve, makeTuner: makeTuner, tune: tune };
+  const API = { V: V, TOL: TOL, settle: settle, find: find, statsOf: statsOf, moments: moments, habits: habits, line: line, other: other, take: take, curve: curve, makeTuner: makeTuner, tune: tune };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   else G.EZGI = API;
 })(this);
@@ -2094,7 +2157,7 @@ function wavBlob(x, sr) {   // 16 bit, one channel or a list of them
   for (let c = 0; c < k; c++) { const y = C[c]; for (let i = 0, o = 44 + c * 2; i < n; i++, o += k * 2) b.setInt16(o, Math.max(-1, Math.min(1, y[i])) * 32767, true); }
   return new Blob([b.buffer], { type: 'audio/wav' });
 }
-const score = (tr, hop, fixed) => EZ.statsOf(EZ.find(tr, hop, fixed), tr, hop);     // fixed: he had a target note to aim at
+const score = (tr, hop, fixed) => { const s = EZ.settle(tr, hop); return EZ.statsOf(EZ.find(s, hop, fixed), s, hop); };     // fixed: he had a target note to aim at
 async function analyzeBlob(blob, onP, fixed) {
   const m = await decodeMono(blob);
   const a = await D.analyze(m.x, m.sr, { async: true, onProgress: onP });
@@ -2127,7 +2190,7 @@ async function loadTakes() {
   }
 }
 // Until 25 Dec 2026 a take was scored against the nearest piano note, not the note that was meant. Count those once more, one by one.
-function old(t) { return !!(t.track && t.track.length && t.stats && t.stats.v !== 2 && !t.kar); }
+function old(t) { return !!(t.track && t.track.length && t.stats && t.stats.v !== EZ.V && !t.kar); }
 async function freshTakes(ids) {
   let n = 0;
   for (const id of ids) {
@@ -2258,9 +2321,10 @@ async function openTake(id, t) {
   if (!t) try { t = await DB.get('takes', id); } catch (e) {}
   if (!t) { toast('Kayıt bulunamadı.'); return; }
   S.cur = t;
-  S.dTrack = decTrack(t.track);
   S.dHop = t.hop || 0.01;
+  S.dTrack = EZ.settle(decTrack(t.track), S.dHop);
   S.dEz = EZ.find(S.dTrack, S.dHop, t.target != null);
+  yOther(t.id, S.dEz, S.dHop);
   if (old(t)) t.stats = EZ.statsOf(S.dEz, S.dTrack, S.dHop);
   S.dShow = S.dTrack.map(v => v - S.dEz.o);     // drawn on his own tuning, so that the lines of the grid are his notes
   S.dCol = new Array(S.dTrack.length).fill(null);
@@ -2458,8 +2522,15 @@ function renderSum(t) {
   for (let i = 0; i < 10; i++) dots += '<i class="' + (i < n ? 'on' : '') + '"></i>';
   el.innerHTML = '<h2>' + tenTxt(s.acc) + '</h2><div class="ddots" aria-hidden="true">' + dots + '</div><p class="dsay">' + esc(w.t) + (old ? ' Bu şarkıda geçen sefer ' + (ten(old.stats.acc) === n ? 'de ' + n + ' idi.' : ten(old.stats.acc) + ' idi.') : '') + '</p>';
   S.dMom = m.bad.concat(m.good ? [m.good] : []).sort((x, y) => x.t - y.t);
-  mo.innerHTML = (S.dMom.length ? '<h2>Buraları dinle</h2>' + S.dMom.map((q, i) => '<button class="mom" data-i="' + i + '"><span class="cplayi ' + MOM[q.kind][1] + '" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span><b>' + fmtDur(q.t) + '</b><span class="momt">' + MOM[q.kind][0] + '</span></button>').join('') : '') +
-    '<button class="mom go" data-go="' + w.go[0] + '"><span class="cname"><b>' + w.go[1] + '</b><span>' + w.go[2] + '</span></span><span class="gox">Çalış</span></button>';
+  S.dGo = w.go.concat('Çalış');
+  renderMoms();
+}
+const momTxt = q => yRight(S.cur.id, q) ? 'Burayı düzelttin' : MOM[q.kind][0];
+function renderMoms() {
+  const go = g => '<button class="mom go" data-go="' + g[0] + '"><span class="cname"><b>' + g[1] + '</b><span>' + g[2] + '</span></span><span class="gox">' + g[3] + '</span></button>';
+  const bad = S.dMom.filter(q => q.kind !== 'ok').length, left = yLeft().length;
+  $('#dMom').innerHTML = (S.dMom.length ? '<h2>Buraları dinle</h2>' + S.dMom.map((q, i) => '<button class="mom" data-i="' + i + '"><span class="cplayi ' + (yRight(S.cur.id, q) ? 'ok' : MOM[q.kind][1]) + '" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span><b>' + fmtDur(q.t) + '</b><span class="momt">' + momTxt(q) + '</span></button>').join('') : '') +
+    (!bad || !vCan(S.cur) ? '' : left ? go(['yer', 'Kaçan ' + ['', '', 'iki ', 'üç '][left] + 'yeri düzelt', 'Kendi sesinden dinle, sen söyle', 'Başla']) : go(['soyle', 'Kaçan yer kalmadı', 'Şimdi baştan bir daha söyle', 'Söyle'])) + go(S.dGo);
 }
 function renderThirds(s) {
   const el = $('#dThirds'), lab = ['Başı', 'Ortası', 'Sonu'];
@@ -2648,7 +2719,8 @@ async function vPick(v) {
   vPlay(v, at, true);
 }
 function vPaint() {
-  const box = $('#dVer'), say = $('#dVerSay'), can = vCan(S.cur), r = S.dVP && S.dVP.r;
+  const box = $('#dVer'), say = $('#dVerSay'), can = vCan(S.cur), r = S.dVP && S.dVP.r, turn = $('#dMom [data-go=yer]');
+  if (turn) turn.hidden = !can || !!(r && r.music);
   box.hidden = !can || !!(r && r.music);
   say.hidden = !can;
   if (!can) return;
@@ -3860,15 +3932,18 @@ function cUnlock() {     // must run inside the tap: later sounds may then start
   try { a.src = SILENT; const p = a.play(); if (p && p.catch) p.catch(() => {}); } catch (e) {}
   ensureCtx();
 }
-async function cPlay(tune) {
+const cSkip = () => { const a = $('#cAudio'); if (a.onended) a.onended(); };     // the rest of the tune is not needed
+async function cPlay(tune, speed) {
   if (IOS && S.stream) { stopMic(); await cSleep(60); }
   if (!S.stream) audioMode(true);
   const a = $('#cAudio');
+  a.defaultPlaybackRate = speed || 1;      // slower, at the same pitch
   a.src = tune.url;
+  a.playbackRate = speed || 1;
   C.song = tune;
   try {
     await cWait((ok, no) => {
-      const t = setTimeout(ok, tune.len * 1000 + 2500);     // 'ended' can get lost
+      const t = setTimeout(ok, tune.len * 1000 / (speed || 1) + 2500);     // 'ended' can get lost
       const bad = msg => { C.msg = msg; C.why = PAUSE; no(PAUSE); };
       a.onended = () => ok();
       a.onerror = () => bad('Ses çalınamadı. Dokun, yeniden çalayım.');
@@ -4020,6 +4095,14 @@ async function cBreath() {
 function cEnough(e) { if (e !== ENOUGH) throw e; C.why = null; stopMic(); }
 const cLast = () => C.i >= C.list.length - 1 && C.list.length < 2;
 
+// The pitch reader may slip an octave for a moment on open vowels. A sound that is on the expected note but for the octave is that note.
+const cOct = (v, to) => { const d = v - to; return Math.abs(Math.abs(d) - 12) < 1.5 ? v - 12 * Math.sign(d) : v; };
+function cMatch(fr, notes) {
+  if (fr.length < 3) return D.match(fr, notes);
+  const t = EZ.settle(Float32Array.from(fr, p => p[1] == null ? NaN : p[1]), (fr[fr.length - 1][0] - fr[0][0]) / 1000 / (fr.length - 1));
+  return D.match(fr.map((p, i) => [p[0], isNaN(t[i]) ? null : t[i]]), notes);
+}
+
 /* 2. stairs: hear a tune, sing it back, one step higher each time */
 function cFollow(sc) {     // follows the answer live: which note is being sung now, for the picture and to know when it is over
   const N = sc.notes;
@@ -4042,17 +4125,20 @@ function cFollow(sc) {     // follows the answer live: which note is being sung 
       const md = median(first);
       sc.oct = [0, -12, 12].reduce((b, o) => Math.abs(md + o - N[0]) < Math.abs(md + b - N[0]) - 0.01 ? o : b, 0);
     }
-    const v = (m == null ? raw : m) + sc.oct;
+    const v = cOct((m == null ? raw : m) + sc.oct, N[sc.at]);
     sc.m = v;
     const near = i => i < N.length && Math.abs(v - N[i]) < 0.62;
     if (near(sc.at)) { sc.got[sc.at] += dt; sc.skip = 0; }
     else if (near(sc.at + 1)) {
       sc.skip = (sc.skip || 0) + dt;
       if (sc.got[sc.at] > 60 || sc.skip > 130) { sc.at++; sc.got[sc.at] += sc.skip; sc.skip = 0; }
+    } else if (sc.full && near(sc.at + 2)) {      // in a song a note may be left out
+      sc.jump = (sc.jump || 0) + dt;
+      if (sc.jump > 200) { sc.at += 2; sc.got[sc.at] += sc.jump; sc.jump = sc.skip = 0; }
     }
     sc.tr.push([sc.at + Math.min(1, sc.got[sc.at] / 320), v, colOf(v, N[sc.at])]);
     if (sc.tr.length > 400) sc.tr.shift();
-    if (sc.at === N.length - 1 && sc.got[sc.at] > 900) return true;
+    if (sc.at === N.length - 1 && sc.got[sc.at] > (sc.full || 900)) return true;
     if (now - t0 > 14000) return true;
   };
 }
@@ -4093,7 +4179,7 @@ async function cStair(k, tune, old, miss) {
       return follow(raw, m, now);
     });
     if (again) continue;
-    const r = D.match(fr, notes), j = cJudge(r, notes.length);
+    const r = cMatch(fr, notes), j = cJudge(r, notes.length);
     if (IOS) stopMic();
     if (r.n < 8) return { mute: true };
     sc.ph = 'end'; sc.dev = r.notes.map(o => o.dev);
@@ -4180,7 +4266,7 @@ async function cLong(x, i, n) {
         return quiet > 600 ? true : undefined;
       }
       quiet = 0;
-      buf.push(raw);
+      buf.push(oct == null ? raw : cOct(raw + oct, x.m) - oct);
       if (buf.length > 12) buf.shift();
       if (!t0) {
         on += dt;
@@ -4240,7 +4326,7 @@ const CPARTS = { nefes: ['Nefes', cBreath], mer: ['Merdiven', cStairs], uzun: ['
 async function cStart(list) {
   if (C.on || S.rec) return;
   Object.assign(C, { on: true, why: null, msg: '', list: list, i: 0, top: 0, opens: [], t0: Date.now() });
-  $('#cYaz').hidden = true;
+  $('#cYaz').hidden = $('#toast').hidden = true;
   cUnlock();
   $('#cOyun').hidden = false;
   document.documentElement.classList.add('cdur');
@@ -4253,7 +4339,7 @@ async function cStart(list) {
       document.querySelectorAll('#cSeg i').forEach((e, i) => { e.className = i < C.i ? 'on' : i === C.i ? 'now' : ''; });
       $('#cAd').textContent = CPARTS[list[C.i]][0];
       cNum(null); cNote('');
-      await CPARTS[list[C.i]][1]();
+      if (await CPARTS[list[C.i]][1]() === 'sing') sing = true;
     }
     if (list.length > 1) sing = await cFinish();
   } catch (e) {
@@ -4334,13 +4420,13 @@ function cDrawTune(c, s, now) {
   for (let i = 0; i < K; i++) {
     const x = X(i), y = Y(N[i]), box = (yy, hh) => kRR(g, x, yy - hh / 2, pw, hh, hh / 2);
     if (s.ph === 'play') {
-      if (i === cur) cGlow(g, 'rgba(255,255,255,.8)', 22 * dpr);
-      g.fillStyle = i === cur ? '#fff' : i < cur ? '#8b93a3' : '#2c3546';
+      if (i === cur) cGlow(g, i === s.mark ? GOLD : 'rgba(255,255,255,.8)', 22 * dpr);
+      g.fillStyle = i === s.mark ? (i === cur ? GOLD : '#b08d3e') : i === cur ? '#fff' : i < cur ? '#8b93a3' : '#2c3546';
       box(y, i === cur ? ph * 1.25 : ph); g.fill();
       cGlow(g, 'transparent', 0);
     } else if (s.ph === 'end') {
       const d = s.dev[i], ok = d != null && Math.abs(d) <= NEAR;
-      g.lineWidth = 2 * dpr; g.strokeStyle = 'rgba(255,255,255,.4)'; g.fillStyle = '#0c1526';
+      g.lineWidth = (i === s.mark ? 3 : 2) * dpr; g.strokeStyle = i === s.mark ? GOLD : 'rgba(255,255,255,.4)'; g.fillStyle = '#0c1526';
       box(y, ph); g.fill(); g.stroke();
       if (d == null) continue;
       g.fillStyle = Math.abs(d) <= IN ? COL.ok : d < 0 ? COL.lo : COL.hi;
@@ -4350,7 +4436,7 @@ function cDrawTune(c, s, now) {
       g.fillStyle = '#182236';
       box(y, ph); g.fill();
       if (got > 0) { g.save(); box(y, ph); g.clip(); g.fillStyle = COL.ok; g.fillRect(x, y - ph, pw * got, ph * 2); g.restore(); }
-      g.lineWidth = (now2 ? 3 : 2) * dpr; g.strokeStyle = now2 ? 'rgba(255,255,255,' + (0.75 + 0.25 * Math.sin(now / 180)) + ')' : 'rgba(255,255,255,.4)';
+      g.lineWidth = (now2 || i === s.mark ? 3 : 2) * dpr; g.strokeStyle = i === s.mark ? GOLD : now2 ? 'rgba(255,255,255,' + (0.75 + 0.25 * Math.sin(now / 180)) + ')' : 'rgba(255,255,255,.4)';
       box(y, ph); g.stroke();
     }
   }
@@ -4432,6 +4518,171 @@ function cHome() {
   cHero();
 }
 function cHero() { const c = cvx($('#cMer')); if (!c || !C.hero) return; c.g.clearRect(0, 0, c.w, c.h); cDrawStairs(c, C.hero); }
+
+
+/* ---------- your turn: a missed place, heard in his own corrected voice and sung once more ---------- */
+// The line around each missed place plays as he sang it, but on the right notes. Then he sings it, and hears at once whether the place came right.
+// Nothing of this is recorded. Only which places came right is kept, on the phone.
+const YNEAR = 30;                                // cents: this close, the place is put right
+const YSAY = {
+  lo: 'Altın notada sesini biraz yukarı al.',
+  hi: 'Altın notada biraz daha aşağıda dur.',
+  mid: 'Altın notanın tam üstüne bas.',
+  drop: 'Nefesini sona sakla, sesi düşürmeden bitir.'
+};
+function yKeep(store, id, change) {              // one small note for each take, for the last forty of them
+  const all = LS.get(store, {}), v = change(all[id]);
+  delete all[id];
+  all[id] = v;
+  for (const k of Object.keys(all).slice(0, -40)) delete all[k];
+  LS.set(store, all);
+}
+const yKey = q => Math.round(q.t * 10);
+const yRight = (id, q) => (LS.get('duzelen', {})[id] || []).includes(yKey(q));
+const yLeft = () => S.cur ? S.dMom.filter(q => q.kind !== 'ok' && !yRight(S.cur.id, q)) : [];
+// Places where he said that the song has the other note.
+function yOther(id, f, hop) { const o = LS.get('obur', {})[id]; for (const t in o || {}) EZ.take(f, hop, +t, o[t]); }
+
+async function yStart() {                        // called from the tap
+  const t = S.cur, list = S.dMom.filter(q => q.kind !== 'ok');
+  if (C.on || S.rec || !list.length || !vCan(t)) return;
+  $('#dAudio').pause();
+  const Y = C.yer = { id: t.id, list: list, k: Math.max(0, list.findIndex(q => !yRight(t.id, q))), f: S.dEz, tr: S.dTrack, hop: S.dHop, r: null, other: false };
+  await cStart(['yer']);
+  if (S.view !== 'detail' || S.cur !== t) return;
+  if (Y.other) await openTake(t.id, t);          // the other note counts everywhere now
+  renderMoms();
+  vPaint();
+  $('#dMom').scrollIntoView({ block: 'center' });
+}
+async function cPlaces() {
+  const Y = C.yer;
+  $('#cAd').textContent = 'Kaçan yerler';
+  Y.r = S.dVP && S.dVP.r;
+  if (!Y.r) { cSay('Hazırlanıyor…'); Y.r = await vPrep(); if (C.why) throw C.why; }
+  if (!Y.r || Y.r.music) { toast(Y.r ? 'Bu kayıtta sesinin yanında müzik var, burada çalışılamıyor.' : 'Bu kayıt şu an hazırlanamadı. Bir daha dokun.'); return; }
+  try {
+    for (;;) {
+      $('#cSeg').innerHTML = Y.list.length > 1 ? Y.list.map((q, i) => '<i class="' + (i === Y.k ? 'now' : yRight(Y.id, q) ? 'on' : '') + '"></i>').join('') : '';
+      const next = i => Y.list.findIndex((q, k) => k > i && !yRight(Y.id, q)), to = await yPlace(Y, Y.list[Y.k], next(Y.k) < 0);
+      if (to === 'sing') return to;
+      Y.k = next(Y.k);
+      if (Y.k < 0) return;
+    }
+  } catch (e) { cEnough(e); }
+}
+CPARTS.yer = ['Kaçan yerler', cPlaces];
+
+async function yPlace(Y, q, last) {              // up to three tries at one place
+  let miss = 0, mute = 0;
+  $('#cAd').textContent = Y.list.length > 1 ? (Y.k + 1) + '. yer · ' + fmtDur(q.t) : fmtDur(q.t);
+  for (;;) {
+    const L = EZ.line(Y.f, q), tune = await yTune(Y, L);
+    if (C.why) throw C.why;
+    const r = await cTry(() => yRound(Y, q, L, tune, miss));
+    if (r.swap) {
+      const m = EZ.other(Y.f, q);
+      EZ.take(Y.f, Y.hop, q.t, m);
+      yKeep('obur', Y.id, o => Object.assign(o || {}, { [q.t.toFixed(3)]: m }));
+      Y.other = true;
+      continue;
+    }
+    if (r.mute) { if (++mute > 1) { mute = 0; await cPaused('Sesini duyamadım. Telefonu biraz yaklaştır.'); } continue; }
+    mute = 0;
+    if (!r.ok) {
+      if (++miss < 3) continue;
+      cNote('Bugünlük burası yeter, yarın yine dene.');
+    }
+    const all = Y.list.every(z => yRight(Y.id, z));
+    if (last && all) cNote((Y.list.length > 1 ? 'Kaçan yer kalmadı.' : 'Orası artık yerinde.') + ' Şimdi şarkıyı baştan söyle.');
+    if (await cChoice(!last ? 'Sıradaki yer' : all ? 'Şimdi söyle' : 'Bitir', 'Bir daha')) return last && all ? 'sing' : '';
+    miss = 0;
+  }
+}
+// The line as a sound: loud enough also when the take is quiet, with a moment of silence in front for the iPhone's loudspeaker.
+async function yTune(Y, L) {
+  const key = 'yer|' + L.t0 + '|' + L.m.join();
+  if (C.tunes.has(key)) return C.tunes.get(key);
+  const sr = Y.r.sr, i0 = Math.max(0, Math.floor((L.t0 - 0.12) / Y.hop)), i1 = Math.min(Y.tr.length, Math.ceil((L.t1 + 0.3) / Y.hop)), a = Math.round(i0 * Y.hop * sr), b = Math.min(Y.r.x.length, Math.round(i1 * Y.hop * sr));
+  const y = Y.other ? await EZ.tune(Y.r.x.subarray(a, b), sr, Y.tr.subarray(i0, i1), Y.hop, EZ.curve(Y.tr, Y.f, Y.hop).subarray(i0, i1)) : Y.r.y.subarray(a, b);
+  const lead = IOS ? 0.3 : 0.08, z = new Float32Array(Math.round(lead * sr) + y.length), f = Math.round(0.015 * sr);
+  let e = 0, pk = 0.001;
+  for (let i = 0; i < y.length; i++) { e += y[i] * y[i]; pk = Math.max(pk, Math.abs(y[i])); }
+  const g = Math.min(0.9 / pk, 0.16 / Math.sqrt(e / y.length + 1e-9), 12);
+  for (let i = 0; i < y.length; i++) z[z.length - y.length + i] = y[i] * g * Math.min(1, i / f, (y.length - i) / f);
+  const tune = { url: URL.createObjectURL(wavBlob(z, sr)), len: z.length / sr, at: L.ts.map(t => lead + t - i0 * Y.hop) };
+  if (C.on) C.tunes.set(key, tune); else URL.revokeObjectURL(tune.url);
+  return tune;
+}
+async function yRound(Y, q, L, tune, miss) {
+  const N = L.m.map(m => m + Y.f.o), K = N.length, sc = C.sc = { k: 'mer', notes: N, mark: L.at, ph: 'play', dev: null, full: Math.max(900, (L.t1 - L.ts[K - 1]) * 1000 + 900) };
+  const end = ['Burada bitir', () => cBreak(ENOUGH)];
+  let act = '';
+  for (;;) {
+    act = ''; sc.ph = 'play';
+    cNum(null);
+    cSay(miss ? 'Bir daha dinle' : 'Dinle');
+    cNote(miss > 1 ? 'Bu kez yavaş. ' + YSAY[q.kind] : miss ? YSAY[q.kind] : q.kind === 'mid' ? 'Altın nota iki türlü olabilir. Şarkıdaki bu değilse öbürünü çal.' : 'Kendi sesin, doğru notalarla. Altın nota, kaçan yer.');
+    cBtns(end, q.kind === 'mid' ? ['Öbür nota', () => { act = 'swap'; cSkip(); }] : null);
+    await cPlay(tune, miss > 1 ? 0.8 : 1);
+    if (act) return { swap: true };
+    sc.ph = 'open';
+    const follow = cFollow(sc), fr = [];
+    let ready = false;
+    await cHear((raw, m, r, now) => {
+      if (!ready) {
+        ready = true; sc.ph = 'sing';
+        cSay('Sıra sende', 'ok');
+        cNote('Sözleriyle ya da “la” diye söyle.');
+        cBtns(end, ['Tekrar çal', () => { act = 'again'; }]);
+      }
+      if (act) return true;
+      fr.push([now, raw]);
+      return follow(raw, m, now);
+    });
+    if (act) continue;
+    const r = cMatch(fr, N);
+    if (IOS) stopMic();
+    if (r.n < 8) return { mute: true };
+    const j = yJudge(Y, q, r, fr, N, L);
+    if (j.ok) {                                  // kept at once: he may close the screen as soon as he reads it
+      yKeep('duzelen', Y.id, a => Array.from(new Set((a || []).concat(yKey(q)))));
+      cPut(d => { d.yer = (d.yer || 0) + 1; });
+    }
+    sc.ph = 'end'; sc.dev = r.notes.map(o => o.dev);
+    cBtns(end, null);
+    cSay(j.t, j.ok ? 'gold' : 'hi');
+    cNote(j.s);
+    await cSleep(j.ok ? 500 : 2000);
+    return j;
+  }
+}
+function yJudge(Y, q, r, fr, N, L) {
+  const K = N.length, d = r.notes[L.at].dev, near = r.notes.filter(o => o.dev != null && Math.abs(o.dev) <= NEAR).length;
+  if (K > 2 && near < Math.ceil(K * 0.6)) return r.shift ? { t: 'Melodi doğru, yeri ' + (r.shift < 0 ? 'aşağıda' : 'yukarıda'), s: 'Duyduğun yerden başla.' } : { t: 'Melodi karıştı', s: 'Önce dinle, aynısını içinden geçir, sonra söyle.' };
+  if (d == null) return { t: 'Altın nota kaçtı', s: 'Orada biraz daha dur.' };
+  if (q.kind === 'drop' && Math.abs(d) <= YNEAR) {
+    const was = [];                              // the same note in the take, measured the same way
+    for (let i = Math.round(L.ts[L.at] / Y.hop); i < Math.min(Y.tr.length, L.t1 / Y.hop); i++) was.push([i * Y.hop * 1000, isNaN(Y.tr[i]) ? null : Y.tr[i]]);
+    const e = yEnd(fr, N[L.at], r.oct);
+    if (e.len < yEnd(was, N[L.at], 0).len * 0.55) return { t: 'Kısa kesildi', s: 'Son sesi biraz daha tut.' };
+    return e.fell < -25 ? { t: 'Sonu yine düştü', s: YSAY.drop } : { ok: true, t: 'Düzeldi', s: 'Uzun ses bu kez sonuna kadar yerinde.' };
+  }
+  if (Math.abs(d) <= YNEAR) return { ok: true, t: 'Düzeldi', s: q.kind === 'hi' ? 'Orada yükseğe kaçıyordun, şimdi tam yerinde.' : q.kind === 'mid' ? 'Arada kalan ses şimdi tam yerinde.' : 'Orada sesin düşük kalıyordu, şimdi tam yerinde.' };
+  return { t: Math.abs(d) <= 60 ? 'Az kaldı' : 'Henüz değil', s: d < 0 ? YSAY.lo : YSAY.hi };
+}
+function yEnd(fr, note, oct) {                   // the last long note: how long it was held, how many cents its end sank
+  const p = fr.filter(x => x[1] != null).map(x => [x[0], cOct(x[1] + oct, note) - note]);
+  let z = p.length;                              // a short flick as the voice lets go is not part of the note, sinking for longer is
+  while (z > 0 && Math.abs(p[z - 1][1]) >= 1.6 && p[p.length - 1][0] - p[z - 1][0] < 250) z--;
+  const sank = z < p.length && p[z][1] < 0 && p[p.length - 1][0] - p[z][0] > 120;
+  let i = z;
+  while (i > 0 && Math.abs(p[i - 1][1]) < 1.6 && (i === z || p[i][0] - p[i - 1][0] < 250)) i--;
+  const s = p.slice(i, z);
+  if (s.length < 6) return { len: 0, fell: 0 };
+  const t1 = s[s.length - 1][0], len = (t1 - s[0][0]) / 1000, core = s.slice(Math.floor(s.length * 0.25), Math.ceil(s.length * 0.75)).map(x => x[1]);
+  return { len: len, fell: sank ? -100 : (median(s.filter(x => t1 - x[0] <= 250).map(x => x[1])) - median(core)) * 100 };
+}
 
 
 /* ---------- events ---------- */
@@ -4530,6 +4781,8 @@ $('#dRoll').addEventListener('pointerdown', e => {
 $('#dMom').onclick = e => {
   const b = e.target.closest('.mom');
   if (!b) return;
+  if (b.dataset.go === 'yer') { yStart(); return; }
+  if (b.dataset.go === 'soyle') { showView('sing'); startMic(); return; }
   if (b.dataset.go) { const k = b.dataset.go; showView('calis'); cStart(k === 'hepsi' ? ['nefes', 'mer', 'uzun'] : [k]); return; }
   const i = +b.dataset.i, q = S.dMom[i];
   if (!q) return;
@@ -4538,7 +4791,7 @@ $('#dMom').onclick = e => {
 };
 function momNow(i, say, right) {      // the row that is being played shows it, a second tap stops it
   S.dNow = i;
-  document.querySelectorAll('#dMom .mom[data-i]').forEach((b, k) => { const w = b.querySelector('.momt'), x = k === i && say || MOM[S.dMom[k].kind][0]; if (w.textContent !== x) w.textContent = x; b.classList.toggle('on', k === i); b.classList.toggle('right', k === i && !!right); b.querySelector('path').setAttribute('d', k === i ? 'M7 5h4v14H7zM13 5h4v14h-4z' : 'M8 5v14l11-7z'); });
+  document.querySelectorAll('#dMom .mom[data-i]').forEach((b, k) => { const w = b.querySelector('.momt'), x = k === i && say || momTxt(S.dMom[k]); if (w.textContent !== x) w.textContent = x; b.classList.toggle('on', k === i); b.classList.toggle('right', k === i && !!right); b.querySelector('path').setAttribute('d', k === i ? 'M7 5h4v14H7zM13 5h4v14h-4z' : 'M8 5v14l11-7z'); });
 }
 $('#dNotes').onclick = e => { const b = e.target.closest('.jump'); if (b) seekTo(Math.max(0, +b.dataset.t - 1), true); };
 $('#dShare').onclick = () => {        // what he is listening to is what goes out

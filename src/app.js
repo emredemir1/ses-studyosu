@@ -771,7 +771,7 @@ function wavBlob(x, sr) {   // 16 bit, one channel or a list of them
   for (let c = 0; c < k; c++) { const y = C[c]; for (let i = 0, o = 44 + c * 2; i < n; i++, o += k * 2) b.setInt16(o, Math.max(-1, Math.min(1, y[i])) * 32767, true); }
   return new Blob([b.buffer], { type: 'audio/wav' });
 }
-const score = (tr, hop, fixed) => EZ.statsOf(EZ.find(tr, hop, fixed), tr, hop);     // fixed: he had a target note to aim at
+const score = (tr, hop, fixed) => { const s = EZ.settle(tr, hop); return EZ.statsOf(EZ.find(s, hop, fixed), s, hop); };     // fixed: he had a target note to aim at
 async function analyzeBlob(blob, onP, fixed) {
   const m = await decodeMono(blob);
   const a = await D.analyze(m.x, m.sr, { async: true, onProgress: onP });
@@ -804,7 +804,7 @@ async function loadTakes() {
   }
 }
 // Until 25 Dec 2026 a take was scored against the nearest piano note, not the note that was meant. Count those once more, one by one.
-function old(t) { return !!(t.track && t.track.length && t.stats && t.stats.v !== 2 && !t.kar); }
+function old(t) { return !!(t.track && t.track.length && t.stats && t.stats.v !== EZ.V && !t.kar); }
 async function freshTakes(ids) {
   let n = 0;
   for (const id of ids) {
@@ -935,9 +935,10 @@ async function openTake(id, t) {
   if (!t) try { t = await DB.get('takes', id); } catch (e) {}
   if (!t) { toast('Kayıt bulunamadı.'); return; }
   S.cur = t;
-  S.dTrack = decTrack(t.track);
   S.dHop = t.hop || 0.01;
+  S.dTrack = EZ.settle(decTrack(t.track), S.dHop);
   S.dEz = EZ.find(S.dTrack, S.dHop, t.target != null);
+  yOther(t.id, S.dEz, S.dHop);
   if (old(t)) t.stats = EZ.statsOf(S.dEz, S.dTrack, S.dHop);
   S.dShow = S.dTrack.map(v => v - S.dEz.o);     // drawn on his own tuning, so that the lines of the grid are his notes
   S.dCol = new Array(S.dTrack.length).fill(null);
@@ -1135,8 +1136,15 @@ function renderSum(t) {
   for (let i = 0; i < 10; i++) dots += '<i class="' + (i < n ? 'on' : '') + '"></i>';
   el.innerHTML = '<h2>' + tenTxt(s.acc) + '</h2><div class="ddots" aria-hidden="true">' + dots + '</div><p class="dsay">' + esc(w.t) + (old ? ' Bu şarkıda geçen sefer ' + (ten(old.stats.acc) === n ? 'de ' + n + ' idi.' : ten(old.stats.acc) + ' idi.') : '') + '</p>';
   S.dMom = m.bad.concat(m.good ? [m.good] : []).sort((x, y) => x.t - y.t);
-  mo.innerHTML = (S.dMom.length ? '<h2>Buraları dinle</h2>' + S.dMom.map((q, i) => '<button class="mom" data-i="' + i + '"><span class="cplayi ' + MOM[q.kind][1] + '" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span><b>' + fmtDur(q.t) + '</b><span class="momt">' + MOM[q.kind][0] + '</span></button>').join('') : '') +
-    '<button class="mom go" data-go="' + w.go[0] + '"><span class="cname"><b>' + w.go[1] + '</b><span>' + w.go[2] + '</span></span><span class="gox">Çalış</span></button>';
+  S.dGo = w.go.concat('Çalış');
+  renderMoms();
+}
+const momTxt = q => yRight(S.cur.id, q) ? 'Burayı düzelttin' : MOM[q.kind][0];
+function renderMoms() {
+  const go = g => '<button class="mom go" data-go="' + g[0] + '"><span class="cname"><b>' + g[1] + '</b><span>' + g[2] + '</span></span><span class="gox">' + g[3] + '</span></button>';
+  const bad = S.dMom.filter(q => q.kind !== 'ok').length, left = yLeft().length;
+  $('#dMom').innerHTML = (S.dMom.length ? '<h2>Buraları dinle</h2>' + S.dMom.map((q, i) => '<button class="mom" data-i="' + i + '"><span class="cplayi ' + (yRight(S.cur.id, q) ? 'ok' : MOM[q.kind][1]) + '" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span><b>' + fmtDur(q.t) + '</b><span class="momt">' + momTxt(q) + '</span></button>').join('') : '') +
+    (!bad || !vCan(S.cur) ? '' : left ? go(['yer', 'Kaçan ' + ['', '', 'iki ', 'üç '][left] + 'yeri düzelt', 'Kendi sesinden dinle, sen söyle', 'Başla']) : go(['soyle', 'Kaçan yer kalmadı', 'Şimdi baştan bir daha söyle', 'Söyle'])) + go(S.dGo);
 }
 function renderThirds(s) {
   const el = $('#dThirds'), lab = ['Başı', 'Ortası', 'Sonu'];
@@ -1183,6 +1191,8 @@ async function shareBlob(blob, t) {
 /*KAR*/
 
 /*CALIS*/
+
+/*SENDE*/
 
 /* ---------- events ---------- */
 $('#micBig').onclick = () => startMic();
@@ -1280,6 +1290,8 @@ $('#dRoll').addEventListener('pointerdown', e => {
 $('#dMom').onclick = e => {
   const b = e.target.closest('.mom');
   if (!b) return;
+  if (b.dataset.go === 'yer') { yStart(); return; }
+  if (b.dataset.go === 'soyle') { showView('sing'); startMic(); return; }
   if (b.dataset.go) { const k = b.dataset.go; showView('calis'); cStart(k === 'hepsi' ? ['nefes', 'mer', 'uzun'] : [k]); return; }
   const i = +b.dataset.i, q = S.dMom[i];
   if (!q) return;
@@ -1288,7 +1300,7 @@ $('#dMom').onclick = e => {
 };
 function momNow(i, say, right) {      // the row that is being played shows it, a second tap stops it
   S.dNow = i;
-  document.querySelectorAll('#dMom .mom[data-i]').forEach((b, k) => { const w = b.querySelector('.momt'), x = k === i && say || MOM[S.dMom[k].kind][0]; if (w.textContent !== x) w.textContent = x; b.classList.toggle('on', k === i); b.classList.toggle('right', k === i && !!right); b.querySelector('path').setAttribute('d', k === i ? 'M7 5h4v14H7zM13 5h4v14h-4z' : 'M8 5v14l11-7z'); });
+  document.querySelectorAll('#dMom .mom[data-i]').forEach((b, k) => { const w = b.querySelector('.momt'), x = k === i && say || momTxt(S.dMom[k]); if (w.textContent !== x) w.textContent = x; b.classList.toggle('on', k === i); b.classList.toggle('right', k === i && !!right); b.querySelector('path').setAttribute('d', k === i ? 'M7 5h4v14H7zM13 5h4v14h-4z' : 'M8 5v14l11-7z'); });
 }
 $('#dNotes').onclick = e => { const b = e.target.closest('.jump'); if (b) seekTo(Math.max(0, +b.dataset.t - 1), true); };
 $('#dShare').onclick = () => {        // what he is listening to is what goes out
