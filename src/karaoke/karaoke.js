@@ -18,7 +18,7 @@ function addSong(k) {
   if (old && old.v > s.v) return Nota.parse(old.k);
   // yeni sürüm başka bir videoyla geldiyse eski video seçimi unutulur
   if (old && old.v < s.v && Nota.parse(old.k).ys[0] !== s.ys[0]) { const a = store.get('kar.video', {}); delete a[s.id]; store.set('kar.video', a); }
-  store.set('kar.sarkilar', [{ i: s.id, v: s.v, t: s.t, a: s.a, k: k }].concat(l.filter(x => x.i !== s.id)).slice(0, 60));
+  store.set('kar.sarkilar', [{ i: s.id, v: s.v, t: s.t, a: s.a, h: s.gift, k: k }].concat(l.filter(x => x.i !== s.id)).slice(0, 60));
   return s;
 }
 function groups() {
@@ -54,7 +54,20 @@ function home() {
     const li = document.createElement('li'), b = document.createElement('button'), t = document.createElement('span'), a = document.createElement('small');
     t.textContent = x.t; a.textContent = x.a; b.append(t, a); li.append(b); ul.append(li);
     b.onclick = () => { S = Nota.parse(x.k); err(''); history.pushState({ s: x.i }, ''); home(); };
+    if (x.h && !store.get('kar.acilan', []).includes(x.i)) gift(x, li, b);
   }
+}
+/* hediye şarkı listede paketli durur: ilk dokunuş paketi açar, ikincisi şarkıya götürür */
+function gift(x, li, b) {
+  const go = b.onclick; li.className = 'hediye'; b.className = 'paket'; b.setAttribute('aria-label', 'Sana bir hediye var. Açmak için dokun.');
+  b.insertAdjacentHTML('beforeend', '<i class="sol"><b>Sana bir<br>hediye</b><em>Dokun, aç</em></i><i class="sag"></i><svg viewBox="0 0 128 104" aria-hidden="true"><g stroke="#7d0a1e" stroke-width="3" stroke-linejoin="round" fill="#d81f3f"><path d="M60 54 34 98l16-5 6 11 14-46zM68 54l26 44-16-5-6 11-14-46z" fill="#b8142f"/><path d="M62 50C46 16 14 4 6 20S24 62 62 54zM66 50c16-34 48-46 56-30s-18 42-56 34z"/><path d="M54 48C42 30 26 22 20 27s10 22 34 24zM74 48c12-18 28-26 34-21s-10 22-34 24z" fill="#7d0a1e" stroke="none"/><rect x="51" y="38" width="26" height="26" rx="9"/></g></svg>');
+  b.onclick = () => {
+    store.set('kar.acilan', store.get('kar.acilan', []).concat(x.i)); b.classList.add('acildi'); b.removeAttribute('aria-label'); b.onclick = go;
+    ['--iyi', '--krem', '--al', '--isik', '--yk', '--iyi', '--krem', '--al', '--isik', '--yk', '--iyi', '--al'].forEach((c, i) => {
+      const p = document.createElement('i'), a = i * 2.4, r = 70 + i * 37 % 80; p.className = 'pul';
+      p.style.cssText = 'width:' + (16 + i * 7 % 22) + 'px;background:var(' + c + ');--x:' + Math.round(Math.cos(a) * r * 1.25) + 'px;--y:' + Math.round(Math.sin(a) * r) + 'px'; p.onanimationend = () => p.remove(); li.append(p);
+    });
+  };
 }
 /* yeri bilinen bir nakarat tek başına çalışılabilir */
 const practice = g => g.n === 'Nakarat' && !isNaN(S.secs[g.a].o);

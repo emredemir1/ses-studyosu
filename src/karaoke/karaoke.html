@@ -47,6 +47,24 @@ button,.dugme{font:800 22px/1.2 Figtree,system-ui,sans-serif;color:inherit;curso
 .liste button span{font:800 26px/1.1 "Bricolage Grotesque",sans-serif}
 .liste button small{grid-column:1;font-size:19px;font-weight:500;color:var(--krem2)}
 .liste button::after{content:"";grid-column:2;grid-row:1/3;width:14px;height:14px;border:solid var(--isik);border-width:4px 4px 0 0;transform:rotate(45deg);margin-right:6px}
+/* hediye şarkı: altın paket. İlk dokunuşta kurdele düşer, kâğıt iki yana açılır, altından şarkı çıkar */
+.liste .hediye{position:relative;border:0;margin:4px 0 18px}
+.liste .paket{position:relative;overflow:hidden;min-height:132px;padding:18px 20px;border-radius:22px;background:var(--koyu);box-shadow:inset 0 0 0 3px var(--isik)}
+.liste .paket>span{font-size:30px;align-self:end}
+.liste .paket>small{align-self:start}
+.paket i{position:absolute;top:0;bottom:0;background:var(--isik) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='132' height='66'%3E%3Cpath d='M12 14h26M58 30h12M88 14h20M24 48h12M54 58h34M108 44h12' stroke='%23f4b43a' stroke-width='9' stroke-linecap='round'/%3E%3C/svg%3E") 0 0/132px 66px;transition:transform .7s .16s cubic-bezier(.7,0,.25,1)}
+.paket .sol{left:0;right:92px;border-right:13px solid #b8142f;display:grid;align-content:center;gap:5px;padding:0 8px 0 20px;font-style:normal;color:#2a0a02}
+.paket .sag{right:0;width:93px;border-left:13px solid #b8142f}
+.paket .sol b{font:800 clamp(25px,8vw,34px)/1.02 "Bricolage Grotesque",sans-serif;letter-spacing:-.015em}
+.paket .sol em{font:700 20px/1.2 Figtree,sans-serif}
+.paket svg{position:absolute;right:28px;top:50%;width:128px;margin-top:-52px;transition:transform .5s cubic-bezier(.5,-.4,.9,.6),opacity .2s .3s}
+.acildi .sol{transform:translateX(-101%)}.acildi .sag{transform:translateX(101%)}
+.acildi svg{transform:translateY(130px) rotate(24deg);opacity:0}
+.acildi>span,.acildi>small{animation:cik .5s .42s both cubic-bezier(.2,1.5,.5,1)}
+@keyframes cik{from{transform:translateY(12px) scale(.94);opacity:0}}
+.pul{position:absolute;right:92px;top:50%;height:13px;border-radius:7px;pointer-events:none;animation:sac .95s both cubic-bezier(.12,.75,.4,1)}
+@keyframes sac{0%{transform:translate(50%,-50%) scale(.3);opacity:1}70%{opacity:1}to{transform:translate(calc(50% + var(--x)),calc(-50% + var(--y)));opacity:0}}
+@media (prefers-reduced-motion:reduce){.paket i,.paket svg{transition:none}.acildi>span,.acildi>small{animation:none}.pul{display:none}}
 
 /* sekmeler: Ses Stüdyosu'nun öbür ekranlarındaki sırayla aynı yerde, aynı boyda. Söylerken gizlenir */
 .tabs{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(4,1fr);background:var(--perde);border-top:2px solid var(--cizgi);padding-bottom:env(safe-area-inset-bottom);z-index:5}

@@ -3,7 +3,7 @@
    Link: #k=<b64url JSON>.<b64url notalar>[.<JSON>.<notalar>...] her şarkı bir çift
    JSON: {i kimlik, v sürüm, t ad, a sanatçı, y video ya da sırayla denenecek videolar, b vuruş/dk, o ilk vuruşun ilk videodaki saniyesi (yoksa sesten bulunur),
           r video hızı / nota hızı, k videonun tonu (yarım ton, notalara göre), m kulaklık denendiyse seçilen mikrofon, d şarkı ekranındaki açıklama,
-          c şarkının içinde atlanabilecek cümle boyu (vuruş, yoksa 8), h [[baştan, sona], ...] notası bilinmeyen sözlü yerler (vuruş), x 1 = notalar bitince de şarkı sürüyor,
+          c şarkının içinde atlanabilecek cümle boyu (vuruş, yoksa 8), h [[baştan, sona], ...] notası bilinmeyen sözlü yerler (vuruş), x 1 = notalar bitince de şarkı sürüyor, w 1 = hediye, listede paketli durur,
           n bölüm adları, s [[blok, vuruş, ad, işaret], ...]} işaret: 1 = emin değil, 2 = yeri bilinmiyor, söyleyen girince bulunur
    Notalar: her blok [adet, sonra her nota için (önceki başlangıçtan fark, süre, perde)], birim 1/8 vuruş.
    Perdenin en üst biti 1 ise nota emin değildir: çizilir, puana girmez. */
@@ -34,7 +34,7 @@ const Nota = (() => {
       blocks.push(bl);
     }
     const u = 60 / M.b, ys = [].concat(M.y || []), o = typeof M.o === 'number' ? M.o : null;
-    const S = { id: M.i || M.t, v: M.v || 1, t: M.t, a: M.a || '', d: M.d || '', ys: ys, y: ys[0] || '', mic: M.m || '', o: o, o0: o, r: M.r || 1, r0: M.r || 1, k: 0, k0: M.k || 0, u: u, unit: M.c || 8, more: !!M.x, free: (M.h || []).map(z => [z[0] * u, z[1] * u]), secs: [], notes: [] };
+    const S = { id: M.i || M.t, v: M.v || 1, t: M.t, a: M.a || '', d: M.d || '', ys: ys, y: ys[0] || '', mic: M.m || '', o: o, o0: o, r: M.r || 1, r0: M.r || 1, k: 0, k0: M.k || 0, u: u, unit: M.c || 8, more: !!M.x, gift: !!M.w, free: (M.h || []).map(z => [z[0] * u, z[1] * u]), secs: [], notes: [] };
     let part = 0;
     M.s.forEach(([bi, beat, ni, f], q) => {
       const g = !!(f & 1); if (f & 2) part++;

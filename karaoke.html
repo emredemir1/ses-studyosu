@@ -47,6 +47,24 @@ button,.dugme{font:800 22px/1.2 Figtree,system-ui,sans-serif;color:inherit;curso
 .liste button span{font:800 26px/1.1 "Bricolage Grotesque",sans-serif}
 .liste button small{grid-column:1;font-size:19px;font-weight:500;color:var(--krem2)}
 .liste button::after{content:"";grid-column:2;grid-row:1/3;width:14px;height:14px;border:solid var(--isik);border-width:4px 4px 0 0;transform:rotate(45deg);margin-right:6px}
+/* hediye şarkı: altın paket. İlk dokunuşta kurdele düşer, kâğıt iki yana açılır, altından şarkı çıkar */
+.liste .hediye{position:relative;border:0;margin:4px 0 18px}
+.liste .paket{position:relative;overflow:hidden;min-height:132px;padding:18px 20px;border-radius:22px;background:var(--koyu);box-shadow:inset 0 0 0 3px var(--isik)}
+.liste .paket>span{font-size:30px;align-self:end}
+.liste .paket>small{align-self:start}
+.paket i{position:absolute;top:0;bottom:0;background:var(--isik) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='132' height='66'%3E%3Cpath d='M12 14h26M58 30h12M88 14h20M24 48h12M54 58h34M108 44h12' stroke='%23f4b43a' stroke-width='9' stroke-linecap='round'/%3E%3C/svg%3E") 0 0/132px 66px;transition:transform .7s .16s cubic-bezier(.7,0,.25,1)}
+.paket .sol{left:0;right:92px;border-right:13px solid #b8142f;display:grid;align-content:center;gap:5px;padding:0 8px 0 20px;font-style:normal;color:#2a0a02}
+.paket .sag{right:0;width:93px;border-left:13px solid #b8142f}
+.paket .sol b{font:800 clamp(25px,8vw,34px)/1.02 "Bricolage Grotesque",sans-serif;letter-spacing:-.015em}
+.paket .sol em{font:700 20px/1.2 Figtree,sans-serif}
+.paket svg{position:absolute;right:28px;top:50%;width:128px;margin-top:-52px;transition:transform .5s cubic-bezier(.5,-.4,.9,.6),opacity .2s .3s}
+.acildi .sol{transform:translateX(-101%)}.acildi .sag{transform:translateX(101%)}
+.acildi svg{transform:translateY(130px) rotate(24deg);opacity:0}
+.acildi>span,.acildi>small{animation:cik .5s .42s both cubic-bezier(.2,1.5,.5,1)}
+@keyframes cik{from{transform:translateY(12px) scale(.94);opacity:0}}
+.pul{position:absolute;right:92px;top:50%;height:13px;border-radius:7px;pointer-events:none;animation:sac .95s both cubic-bezier(.12,.75,.4,1)}
+@keyframes sac{0%{transform:translate(50%,-50%) scale(.3);opacity:1}70%{opacity:1}to{transform:translate(calc(50% + var(--x)),calc(-50% + var(--y)));opacity:0}}
+@media (prefers-reduced-motion:reduce){.paket i,.paket svg{transition:none}.acildi>span,.acildi>small{animation:none}.pul{display:none}}
 
 /* sekmeler: Ses Stüdyosu'nun öbür ekranlarındaki sırayla aynı yerde, aynı boyda. Söylerken gizlenir */
 .tabs{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(4,1fr);background:var(--perde);border-top:2px solid var(--cizgi);padding-bottom:env(safe-area-inset-bottom);z-index:5}
@@ -712,7 +730,7 @@ function ytId(s) { const m = /(?:youtu\.be\/|[?&]v=|\/embed\/|\/shorts\/|\/live\
    Link: #k=<b64url JSON>.<b64url notalar>[.<JSON>.<notalar>...] her şarkı bir çift
    JSON: {i kimlik, v sürüm, t ad, a sanatçı, y video ya da sırayla denenecek videolar, b vuruş/dk, o ilk vuruşun ilk videodaki saniyesi (yoksa sesten bulunur),
           r video hızı / nota hızı, k videonun tonu (yarım ton, notalara göre), m kulaklık denendiyse seçilen mikrofon, d şarkı ekranındaki açıklama,
-          c şarkının içinde atlanabilecek cümle boyu (vuruş, yoksa 8), h [[baştan, sona], ...] notası bilinmeyen sözlü yerler (vuruş), x 1 = notalar bitince de şarkı sürüyor,
+          c şarkının içinde atlanabilecek cümle boyu (vuruş, yoksa 8), h [[baştan, sona], ...] notası bilinmeyen sözlü yerler (vuruş), x 1 = notalar bitince de şarkı sürüyor, w 1 = hediye, listede paketli durur,
           n bölüm adları, s [[blok, vuruş, ad, işaret], ...]} işaret: 1 = emin değil, 2 = yeri bilinmiyor, söyleyen girince bulunur
    Notalar: her blok [adet, sonra her nota için (önceki başlangıçtan fark, süre, perde)], birim 1/8 vuruş.
    Perdenin en üst biti 1 ise nota emin değildir: çizilir, puana girmez. */
@@ -743,7 +761,7 @@ const Nota = (() => {
       blocks.push(bl);
     }
     const u = 60 / M.b, ys = [].concat(M.y || []), o = typeof M.o === 'number' ? M.o : null;
-    const S = { id: M.i || M.t, v: M.v || 1, t: M.t, a: M.a || '', d: M.d || '', ys: ys, y: ys[0] || '', mic: M.m || '', o: o, o0: o, r: M.r || 1, r0: M.r || 1, k: 0, k0: M.k || 0, u: u, unit: M.c || 8, more: !!M.x, free: (M.h || []).map(z => [z[0] * u, z[1] * u]), secs: [], notes: [] };
+    const S = { id: M.i || M.t, v: M.v || 1, t: M.t, a: M.a || '', d: M.d || '', ys: ys, y: ys[0] || '', mic: M.m || '', o: o, o0: o, r: M.r || 1, r0: M.r || 1, k: 0, k0: M.k || 0, u: u, unit: M.c || 8, more: !!M.x, gift: !!M.w, free: (M.h || []).map(z => [z[0] * u, z[1] * u]), secs: [], notes: [] };
     let part = 0;
     M.s.forEach(([bi, beat, ni, f], q) => {
       const g = !!(f & 1); if (f & 2) part++;
@@ -1127,7 +1145,7 @@ function addSong(k) {
   if (old && old.v > s.v) return Nota.parse(old.k);
   // yeni sürüm başka bir videoyla geldiyse eski video seçimi unutulur
   if (old && old.v < s.v && Nota.parse(old.k).ys[0] !== s.ys[0]) { const a = store.get('kar.video', {}); delete a[s.id]; store.set('kar.video', a); }
-  store.set('kar.sarkilar', [{ i: s.id, v: s.v, t: s.t, a: s.a, k: k }].concat(l.filter(x => x.i !== s.id)).slice(0, 60));
+  store.set('kar.sarkilar', [{ i: s.id, v: s.v, t: s.t, a: s.a, h: s.gift, k: k }].concat(l.filter(x => x.i !== s.id)).slice(0, 60));
   return s;
 }
 function groups() {
@@ -1163,7 +1181,20 @@ function home() {
     const li = document.createElement('li'), b = document.createElement('button'), t = document.createElement('span'), a = document.createElement('small');
     t.textContent = x.t; a.textContent = x.a; b.append(t, a); li.append(b); ul.append(li);
     b.onclick = () => { S = Nota.parse(x.k); err(''); history.pushState({ s: x.i }, ''); home(); };
+    if (x.h && !store.get('kar.acilan', []).includes(x.i)) gift(x, li, b);
   }
+}
+/* hediye şarkı listede paketli durur: ilk dokunuş paketi açar, ikincisi şarkıya götürür */
+function gift(x, li, b) {
+  const go = b.onclick; li.className = 'hediye'; b.className = 'paket'; b.setAttribute('aria-label', 'Sana bir hediye var. Açmak için dokun.');
+  b.insertAdjacentHTML('beforeend', '<i class="sol"><b>Sana bir<br>hediye</b><em>Dokun, aç</em></i><i class="sag"></i><svg viewBox="0 0 128 104" aria-hidden="true"><g stroke="#7d0a1e" stroke-width="3" stroke-linejoin="round" fill="#d81f3f"><path d="M60 54 34 98l16-5 6 11 14-46zM68 54l26 44-16-5-6 11-14-46z" fill="#b8142f"/><path d="M62 50C46 16 14 4 6 20S24 62 62 54zM66 50c16-34 48-46 56-30s-18 42-56 34z"/><path d="M54 48C42 30 26 22 20 27s10 22 34 24zM74 48c12-18 28-26 34-21s-10 22-34 24z" fill="#7d0a1e" stroke="none"/><rect x="51" y="38" width="26" height="26" rx="9"/></g></svg>');
+  b.onclick = () => {
+    store.set('kar.acilan', store.get('kar.acilan', []).concat(x.i)); b.classList.add('acildi'); b.removeAttribute('aria-label'); b.onclick = go;
+    ['--iyi', '--krem', '--al', '--isik', '--yk', '--iyi', '--krem', '--al', '--isik', '--yk', '--iyi', '--al'].forEach((c, i) => {
+      const p = document.createElement('i'), a = i * 2.4, r = 70 + i * 37 % 80; p.className = 'pul';
+      p.style.cssText = 'width:' + (16 + i * 7 % 22) + 'px;background:var(' + c + ');--x:' + Math.round(Math.cos(a) * r * 1.25) + 'px;--y:' + Math.round(Math.sin(a) * r) + 'px'; p.onanimationend = () => p.remove(); li.append(p);
+    });
+  };
 }
 /* yeri bilinen bir nakarat tek başına çalışılabilir */
 const practice = g => g.n === 'Nakarat' && !isNaN(S.secs[g.a].o);
