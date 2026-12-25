@@ -366,7 +366,7 @@ function record() {
     const b = Kayit.build(r.rec, r.F.sung); r.rec = null; if (!b) return;
     const blob = Kayit.wav(b.x, b.sr);
     take = { blob: blob, url: URL.createObjectURL(blob), dur: b.dur, t: S.t, bars: bars(b, r) };
-    $('#kSes').src = take.url; $('#kayit').hidden = false;
+    want = null; $('#kSes').src = take.url; $('#kayit').hidden = false;
     $('#kEkle').hidden = false; $('#kEkle').disabled = false; $('#kEkle').textContent = 'Kayıtlar’a ekle'; $('#kAc').hidden = true;
     $('#kNot').textContent = 'Yalnız senin sesin, sözsüz uzun aralar çıkarıldı. Saklamazsan silinir.';
     strip();
@@ -401,13 +401,20 @@ function strip() {
   $('#kCal').classList.toggle('on', !a.paused); $('#kCal').setAttribute('aria-label', a.paused ? 'Kendini dinle' : 'Durdur');
   cancelAnimationFrame(stripF); if (!a.paused) stripF = requestAnimationFrame(strip);
 }
+let want = null, retried = ''; // want: dosya açılınca gidilecek saniye
 function listen(from) {
   const a = $('#kSes'); if (!take) return;
   session('playback');
-  // dosya açılmadan istenen atlama Safari'de sessizlik bırakabiliyor
-  if (from != null) { if (a.readyState) a.currentTime = from; else a.addEventListener('loadedmetadata', () => { a.currentTime = from; }, { once: true }); }
-  const p = a.play(); if (p && p.catch) p.catch(e => { if (e && e.name !== 'AbortError') $('#kNot').textContent = 'Kayıt çalınamadı (' + e.name + '). İndirip dinleyebilirsin.'; });
+  if (from != null) { if (a.readyState) a.currentTime = from; else want = from; } // dosya açılmadan istenen atlama Safari'de sessizlik bırakabiliyor
+  const p = a.play(); if (p && p.catch) p.catch(e => { if (e && e.name !== 'AbortError') setTimeout(() => { if (a.error || a.paused) $('#kNot').textContent = 'Kayıt çalınamadı (' + e.name + '). İndirip dinleyebilirsin.'; }, 900); });
 }
+$('#kSes').addEventListener('loadedmetadata', () => { const t = want; want = null; if (t > 0) $('#kSes').currentTime = t; });
+/* WebKit duran bir sesi ara sıra açamıyor: aynı ses bir kez daha denenir */
+$('#kSes').addEventListener('error', () => {
+  const a = $('#kSes'), src = a.src, go = !a.paused; if (!take || src !== take.url || retried === src) return;
+  retried = src; if (want == null) want = a.currentTime || 0;
+  setTimeout(() => { if (!take || a.src !== src) return; a.load(); if (go) listen(null); }, 250);
+});
 /* telefonda paylaşma ekranı açılır (Dosyalar'a kaydet, WhatsApp...), bilgisayarda dosya iner */
 async function save() {
   const d = new Date(), name = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') + ' ' + take.t.replace(/[\\/:*?"<>|]+/g, ' ').trim() + '.wav', f = new File([take.blob], name, { type: 'audio/wav' });
