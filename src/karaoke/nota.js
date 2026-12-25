@@ -156,14 +156,14 @@ const Nota = (() => {
   /* ---- söyleyeni izleme ----
      Notaların videodaki yerini (sec.o) söylerken bulur ve düzeltir. lag: sesin mikrofondan ekrana gecikmesi.
      placed doğruysa yer önceden bilinir. Değilse ilk ses ilk notaya oturtulur, sonra ezgiyle doğrulanır.
-     tempo doğruysa videonun hızı da önceki bir söyleyişten bilinir, kolay kolay değiştirilmez.
+     tempo: 0 videonun hızı bilinmiyor, 1 önceki bir söyleyişten biliniyor (kolay kolay değişmez), 2 kesin (hiç değişmez).
      only(p): yer aranmaz, yalnız ince ayar yapılır (tek bölüm çalışırken).
      Şarkı parçalardan (sec.p) oluşabilir: parçanın içi hep aynıdır, aradaki müziğin uzunluğu bilinmez. Yeri bilinmeyen
      parçada (wait) yine ilk ses beklenir.
      step(tv) bir şey değişince { t: 'ilk' | 'oturdu' | 'ton' | 'kaydi' | 'bekle' | 'ara', since: s } döner. */
   function follower(S, lag, placed, tempo) {
     const x = [], last = S.secs[S.secs.length - 1].p, F = { sung: x, placed: placed, wait: false, t0: NaN, lag: lag };
-    let on = NaN, skip = -1e9, tryT = -1e9, doneQ = -1, lam = tempo ? 2500 : 400, base = null, pts = [];
+    let on = NaN, skip = -1e9, tryT = -1e9, doneQ = -1, lam = [400, 2500, 1e9][+tempo || 0], base = null, pts = [];
     let P, Q, A, Z, here, sure, from, spd = { t: -1e9, n: 0 }; // from: bu parçada sayılan ilk ses
     // yer yeniden bulununca ölçümler buradan başlar
     const rebase = (s, w) => { base = { c: S.secs.map(q => center(S, q)), r: S.r }; pts = [{ s: s, d: 0, w: w }]; };

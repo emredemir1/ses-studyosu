@@ -73,6 +73,18 @@ dialog p{margin:0 0 10px}
 .ac{display:flex;flex-wrap:wrap;gap:6px 20px;margin:0 0 20px;font-weight:700}
 .ac i{display:inline-block;width:18px;height:18px;border-radius:5px;margin-right:8px;vertical-align:-2px;border:3px solid var(--krem)}
 .ac .a i{background:var(--iyi);border-color:var(--iyi)}.ac .b i{background:var(--isik);border-color:var(--isik)}
+.kayit{background:var(--koyu);border-radius:24px;padding:14px 16px 12px;margin:2px 0 26px}
+.cal{width:100%;min-height:72px;border:0;background:transparent;padding:0;text-align:left;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:14px}
+.cal i{width:64px;height:64px;border-radius:50%;background:var(--isik);display:grid;place-items:center}
+.cal i::before{content:"";border:solid transparent;border-width:14px 0 14px 23px;border-left-color:#2a0a02;margin-left:6px}
+.cal.on i::before{width:22px;height:26px;border:solid #2a0a02;border-width:0 8px;margin:0}
+.cal span{font:800 26px/1.1 "Bricolage Grotesque",sans-serif;white-space:nowrap}
+.cal small{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--krem2)}
+#kSerit{display:block;width:100%;height:60px;margin:8px 0 12px;cursor:pointer;touch-action:pan-y}
+.kayit .iki{display:grid;grid-template-columns:2fr 3fr;gap:10px}
+.kayit .iki button,.kayit .iki a{min-height:62px;border-radius:16px;border:2px solid var(--krem);background:transparent;color:inherit;text-decoration:none;font-weight:800;font-size:20px;padding:8px 10px;display:grid;place-items:center;text-align:center}
+.kayit .iki button:active{background:rgba(255,242,224,.14)}
+#kNot{margin:10px 0 0;font-size:18px;color:var(--krem2)}
 .bol button{padding:12px 0}
 .serit{grid-column:1;display:flex;gap:3px;height:16px;margin-top:4px}
 .serit i{flex:1;border-radius:3px;background:rgba(255,242,224,.26);min-width:2px}
@@ -123,6 +135,13 @@ textarea{width:100%;min-height:120px;border-radius:14px;border:2px solid var(--c
  <div id="rOn" class="on" aria-hidden="true"></div>
  <p id="rAc" class="ac"><span class="a"><i></i>yerinde</span><span class="b"><i></i>yakın</span><span><i></i>kaçtı</span></p>
  <p id="rOgut"></p>
+ <div id="kayit" class="kayit" hidden>
+  <button id="kCal" class="cal"><i aria-hidden="true"></i><span>Kendini dinle</span><small id="kSure"></small></button>
+  <canvas id="kSerit" aria-label="Kaydın: yeşil yerler notada, sarılar yakın. Dokunduğun yerden çalar."></canvas>
+  <div class="iki"><button id="kIndir">İndir</button><button id="kEkle">Stüdyoya ekle</button><a id="kAc" href="./#kayitlar" hidden>Kayıtlar’da aç</a></div>
+  <p id="kNot"></p>
+  <audio id="kSes" preload="auto"></audio>
+ </div>
  <h2 id="rBolBas">Bir bölümü çalışmak için dokun</h2>
  <ul id="rBol" class="liste bol"></ul>
  <div class="alt"><button id="yine" class="ana">Baştan söyle</button><button id="tum" class="sec" hidden>Bütün şarkıyı söyle</button><button id="baska" class="sec" hidden>Başka şarkı</button><button id="kopya" class="sec">Sonucu kopyala</button><textarea id="metin" readonly aria-label="Sonuç metni" hidden></textarea></div>
@@ -135,6 +154,7 @@ textarea{width:100%;min-height:120px;border-radius:14px;border:2px solid var(--c
 'use strict';
 /*SES*/
 /*NOTA*/
+/*KAYIT*/
 /*KARAOKE*/
 })();
 </script>

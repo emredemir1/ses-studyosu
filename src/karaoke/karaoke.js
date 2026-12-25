@@ -38,7 +38,7 @@ function open(k) {
 }
 const NASIL = $('#nasil').textContent;
 function home() {
-  show('s0');
+  drop(); show('s0');
   const l = songs(), ul = $('#liste'); ul.innerHTML = '';
   $('#sSarki').hidden = $('#sAlt').hidden = !S; $('#sListe').hidden = ul.hidden = !!S; $('#bos').hidden = !!l.length; $('#sec').hidden = !l.length;
   $('#sarkilar').hidden = l.length < 2;
@@ -74,9 +74,10 @@ function place() {
   const sv = store.get('kar.kayma', {})[key()];
   // ara müziğinin uzunluğu bilinmeyen parçalar (p > 0) ancak söylenince yerini bulur
   const put = o => { for (const q of S.secs) q.o = q.p ? NaN : o; };
-  S.placed = true; S.tempo = false; S.r = S.r0; Nota.tone(S, S.k0);
-  if (sv && sv.o.length === S.secs.length && !(S.v > sv.v && S.o != null)) { S.r = sv.r || S.r0; S.tempo = !!sv.t; Nota.tone(S, sv.k || 0); S.secs.forEach((q, i) => { q.o = sv.o[i] == null ? NaN : sv.o[i]; }); }
-  else if (S.o != null) put(S.o);
+  // linkte yeri olan video ölçülmüştür, hızı kesindir (2). Eski bir söyleyişten başka hızla kalan yer o videoda geçmez
+  const exact = S.o != null; S.placed = true; S.tempo = exact ? 2 : 0; S.r = S.r0; Nota.tone(S, S.k0);
+  if (sv && sv.o.length === S.secs.length && !(exact && (S.v > sv.v || Math.abs((sv.r || S.r0) - S.r0) > 1e-4))) { S.r = sv.r || S.r0; S.tempo = S.tempo || +!!sv.t; Nota.tone(S, sv.k || 0); S.secs.forEach((q, i) => { q.o = sv.o[i] == null ? NaN : sv.o[i]; }); }
+  else if (exact) put(S.o);
   else {
     // kulaklık denemesinde aynı videoyla söylenen dizeler varsa yer oradan bulunur
     const d = store.get('kar.deneme', null), f = d && d.y === S.y && tried !== key() ? Nota.fit(S, frames(d.sg), -30, 90, 0, S.secs.filter(q => !q.p).length - 1) : null;
@@ -94,7 +95,7 @@ function frames(sg) {
 }
 function savePlace() {
   if (!S.placed) return;
-  const a = store.get('kar.kayma', {}); a[key()] = { v: S.v, at: Date.now(), o: S.secs.map(q => +q.o.toFixed(3)), r: +S.r.toFixed(5), k: S.k, t: S.tempo }; store.set('kar.kayma', a);
+  const a = store.get('kar.kayma', {}); a[key()] = { v: S.v, at: Date.now(), o: S.secs.map(q => +q.o.toFixed(3)), r: +S.r.toFixed(5), k: S.k, t: !!S.tempo }; store.set('kar.kayma', a);
 }
 // at, end: notanın ekrandaki yeri. sa, sz: o notayı söyleyen sesin geldiği an
 const at = n => S.secs[n.q].o + n.s * S.r + dv, end = n => S.secs[n.q].o + n.e * S.r + dv;
@@ -134,11 +135,11 @@ async function openMic() {
   await wait(400);
   ctx = await newCtx(ctx); cc = makeCtxClock(ctx);
   if (tap) tap.stop();
-  tap = await pitchTap(ctx, Mic.stream, hear);
+  tap = await pitchTap(ctx, Mic.stream, hear, keep);
 }
 async function begin(part) {
   if (!Mic.canUse()) return err('Bu görünüm mikrofonu açamıyor. Linki Safari’de ya da Chrome’da aç.');
-  err(''); show('s1'); warn(''); awake();
+  drop(); err(''); show('s1'); warn(''); awake();
   $('#bolum').textContent = 'Hazırlanıyor'; $('#skor').textContent = '';
   run = { part: part || null, on: false, F: null, res: {}, j: -1, tv: NaN, msg: '', msgT: 0, gate: GATE, intro: [], offRun: 0 };
   track();
@@ -153,7 +154,7 @@ async function begin(part) {
   if (part) { run.from = from; run.to = end(S.notes[S.secs[part.b].b - 1]) + 1; }
   openVideo(from);
 }
-function track() { run.L = lag(); run.F = Nota.follower(S, run.L, S.placed, S.tempo); if (run.part) run.F.only(S.secs[run.part.a].p); run.res = {}; run.j = -1; run.intro = []; run.known = S.placed; run.bleed = false; }
+function track() { run.L = lag(); run.F = Nota.follower(S, run.L, S.placed, S.tempo); if (run.part) run.F.only(S.secs[run.part.a].p); run.res = {}; run.j = -1; run.intro = []; run.known = S.placed; run.bleed = false; run.rec = Kayit.recorder(); }
 /* mikrofondan gelen her 20 ms */
 function hear(tc, m, sm, rms) {
   if (!run || !run.on || !clk.ok()) return;
@@ -170,6 +171,8 @@ function hear(tc, m, sm, rms) {
     }
   }
 }
+/* aynı sesin kendisi, kayıt için */
+function keep(tc, x) { if (run && run.on && clk.ok()) run.rec.push(clk.at(cc.perf(tc)), tc, ctx.sampleRate, x); }
 /* tv'den sonraki notalar yeniden puanlanır */
 function again(tv) { run.j = -1; for (const n of S.notes) if (!(sz(n) + 0.35 <= tv)) delete run.res[n.i]; }
 const inPart = n => !run.part || (n.q >= run.part.a && n.q <= run.part.b);
@@ -286,12 +289,12 @@ function finish() {
   const F = run.F, x = F.sung, last = x.length ? x[x.length - 1][0] : -1;
   S.placed = F.close(sure);
   if (S.placed) {
-    if (!run.part && F.settle() >= 4) S.tempo = true;
+    if (!run.part && F.settle() >= 4) S.tempo = S.tempo || 1;
     savePlace();
     run.res = {}; run.own = S.secs.map(F.own);
     for (const n of S.notes) if (!n.g && sa(n) >= F.t0 - 0.1 && sz(n) < last && inPart(n)) run.res[n.i] = Nota.judge(n, x, S.secs[n.q].o + run.L + run.own[n.q], S.r);
   }
-  release(); report();
+  release(); report(); record();
 }
 /* mikrofon ve ekran kilidi bırakılır */
 function release() { try { lock && lock.release(); } catch (e) {} lock = null; if (tap) { tap.stop(); tap = null; } Mic.close(); session('playback'); }
@@ -323,7 +326,7 @@ function report() {
   }
   $('#rBolBas').hidden = !$('#rBol').children.length;
   $('#yine').textContent = run.part ? 'Bir daha' : 'Baştan söyle'; $('#tum').hidden = !run.part; $('#baska').hidden = songs().length < 2;
-  const sg = segs(run.F.sung), o = { v: 1, s: S.id, sv: S.v, y: S.y, d: yt && yt.getDuration ? Math.round(yt.getDuration() || 0) : 0, p: run.part ? [run.part.a, run.part.b] : 0, o: S.placed ? S.secs.map(q => +q.o.toFixed(2)) : 0, h: +S.r.toFixed(5), k: S.k, w: run.own ? run.own.map(v => +v.toFixed(2)) : 0, r: [ok, near, n], g: S.notes.map(m => R[m.i] ? ({ ok: 'o', near: 'y', miss: 'x', off: '-' })[R[m.i].k] : '.').join(''), l: +run.L.toFixed(3), dv: dv, m: mode, b: run.bleed ? 1 : 0, ga: +run.gate.toFixed(4), hp: HP, ua: navigator.userAgent.replace(/^Mozilla\/5\.0 /, '') };
+  const sg = segs(run.F.sung), o = { v: 1, s: S.id, sv: S.v, y: S.y, d: yt && yt.getDuration ? Math.round(yt.getDuration() || 0) : 0, p: run.part ? [run.part.a, run.part.b] : 0, o: S.placed ? S.secs.map(q => +q.o.toFixed(2)) : 0, h: +S.r.toFixed(5), k: S.k, w: run.own ? run.own.map(v => +v.toFixed(2)) : 0, r: [ok, near, n], g: S.notes.map(m => R[m.i] ? ({ ok: 'o', near: 'y', miss: 'x', off: '-' })[R[m.i].k] : '.').join(''), l: +run.L.toFixed(3), dv: dv, m: mode, b: run.bleed ? 1 : 0, ga: +run.gate.toFixed(4), e: +(run.F.sung.length ? run.F.sung[run.F.sung.length - 1][0] : 0).toFixed(1), hp: HP, ua: navigator.userAgent.replace(/^Mozilla\/5\.0 /, '') };
   $('#metin').hidden = true; $('#metin').value = 'Karaoke sonucu\n' + JSON.stringify(o) + '\n' + packSegs(sg); $('#kopya').textContent = 'Sonucu kopyala';
 }
 /* en iyi ve en çok kaçan bölüm, tek cümle */
@@ -332,9 +335,83 @@ function advice() {
   for (const n of S.notes) { const r = run.res[n.i]; if (!r) continue; const k = S.secs[n.q].n, z = g[k] = g[k] || { n: 0, ok: 0, d: [] }; z.n++; if (r.k === 'ok') z.ok++; if (r.dev != null && r.k !== 'ok') z.d.push(r.dev); }
   const l = Object.keys(g).filter(k => g[k].n >= 6).sort((a, b) => g[b].ok / g[b].n - g[a].ok / g[a].n);
   if (!l.length) return '';
-  const w = l[l.length - 1], m = med(g[w].d), how = !g[w].d.length ? '' : m < -0.25 ? 'Tutmayan notalarda sesin biraz altta kalmış.' : m > 0.25 ? 'Tutmayan notalarda sesin biraz üste çıkmış.' : 'Tutmayan notalar bazen altta bazen üstte kalmış.';
+  const w = l[l.length - 1]; if (g[w].ok >= g[w].n * 0.9) return '';
+  const m = med(g[w].d), how = !g[w].d.length ? '' : m < -0.25 ? 'Tutmayan notalarda sesin biraz altta kalmış.' : m > 0.25 ? 'Tutmayan notalarda sesin biraz üste çıkmış.' : 'Tutmayan notalar bazen altta bazen üstte kalmış.';
   return l.length > 1 ? 'En sağlam yerin: ' + l[0] + '. En çok zorlandığın yer: ' + w + '. ' + how : how;
 }
+
+/* ---- kayıt ---- */
+let take = null; // { blob, url, dur, t: şarkının adı, bars: [[yükseklik, 'ok' | 'near' | 'miss' | ''], ...] }
+function drop() {
+  if (!take) return;
+  const a = $('#kSes'); a.pause(); a.removeAttribute('src'); a.load(); URL.revokeObjectURL(take.url); take = null; $('#kayit').hidden = true;
+}
+function record() {
+  const r = run;
+  setTimeout(() => { // önce sonuç çizilsin
+    if (run !== r || $('#s2').hidden) return;
+    const b = Kayit.build(r.rec, r.F.sung); r.rec = null; if (!b) return;
+    const blob = Kayit.wav(b.x, b.sr);
+    take = { blob: blob, url: URL.createObjectURL(blob), dur: b.dur, t: S.t, bars: bars(b, r) };
+    $('#kSes').src = take.url; $('#kayit').hidden = false;
+    $('#kEkle').hidden = false; $('#kEkle').disabled = false; $('#kEkle').textContent = 'Stüdyoya ekle'; $('#kAc').hidden = true;
+    $('#kNot').textContent = 'Yalnız senin sesin, sözsüz uzun aralar çıkarıldı. Saklamazsan silinir.';
+    strip();
+  }, 60);
+}
+/* kaydın çubukları: boyu sesin yüksekliği, rengi o andaki notanın sonucu */
+function bars(b, r) {
+  const n = clamp(Math.floor(($('#s2').clientWidth - 72) / 9), 20, 60), h = b.x.length / n, sum = Array.from({ length: n }, () => ({})), o = [];
+  if (r.own) for (const m of S.notes) {
+    const z = r.res[m.i], c = S.secs[m.q].o + r.L + r.own[m.q], a = b.at(c + m.s * S.r), e = b.at(c + m.e * S.r); if (!z || isNaN(a) || isNaN(e)) continue;
+    for (let i = Math.floor(a / b.dur * n); i <= Math.min(n - 1, Math.floor(e / b.dur * n)); i++) { const w = Math.min(e, (i + 1) / n * b.dur) - Math.max(a, i / n * b.dur); if (w > 0) sum[i][z.k] = (sum[i][z.k] || 0) + w; }
+  }
+  for (let i = 0; i < n; i++) {
+    let s = 0, k = 0; for (let j = Math.floor(i * h); j < (i + 1) * h; j += 7) { s += b.x[j] * b.x[j]; k++; }
+    const z = Object.keys(sum[i]).sort((p, q) => sum[i][q] - sum[i][p])[0]; o.push([Math.sqrt(s / Math.max(1, k)), z === 'off' ? 'miss' : z || '']);
+  }
+  const top = Math.max(...o.map(x => x[0]), 0.01); return o.map(([v, k]) => [clamp(v / top, 0.1, 1), k]);
+}
+let stripF = 0;
+const clock = t => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0');
+function strip() {
+  if (!take) return;
+  const c = $('#kSerit'), g = c.getContext('2d'), a = $('#kSes'), r = Math.min(3, window.devicePixelRatio || 1), W = c.clientWidth, H = c.clientHeight, n = take.bars.length, w = W / n, t = a.currentTime || 0;
+  c.width = Math.round(W * r); c.height = Math.round(H * r); g.setTransform(r, 0, 0, r, 0, 0);
+  take.bars.forEach(([v, k], i) => {
+    const h = Math.max(8, v * (H - 8)), x = i * w + 1.5, y = (H - h) / 2;
+    if (k === 'miss') { g.lineWidth = 2; g.strokeStyle = '#fff2e0'; pill(g, x + 1, y + 1, w - 5, h - 2); g.stroke(); }
+    else { g.fillStyle = k === 'ok' ? '#5fe3a1' : k === 'near' ? '#ffc14d' : 'rgba(255,242,224,.38)'; pill(g, x, y, w - 3, h); g.fill(); }
+  });
+  if (t > 0 && !a.ended) { const x = clamp(t / take.dur * W, 2, W - 2); g.fillStyle = '#1c0309'; g.fillRect(x - 4, 0, 8, H); g.fillStyle = '#fff2e0'; g.fillRect(x - 2, 0, 4, H); }
+  $('#kSure').textContent = clock(t > 0 && !a.ended ? t : take.dur);
+  $('#kCal').classList.toggle('on', !a.paused); $('#kCal').setAttribute('aria-label', a.paused ? 'Kendini dinle' : 'Durdur');
+  cancelAnimationFrame(stripF); if (!a.paused) stripF = requestAnimationFrame(strip);
+}
+function listen(from) {
+  const a = $('#kSes'); if (!take) return;
+  session('playback');
+  // dosya açılmadan istenen atlama Safari'de sessizlik bırakabiliyor
+  if (from != null) { if (a.readyState) a.currentTime = from; else a.addEventListener('loadedmetadata', () => { a.currentTime = from; }, { once: true }); }
+  const p = a.play(); if (p && p.catch) p.catch(e => { if (e && e.name !== 'AbortError') $('#kNot').textContent = 'Kayıt çalınamadı (' + e.name + '). İndirip dinleyebilirsin.'; });
+}
+/* telefonda paylaşma ekranı açılır (Dosyalar'a kaydet, WhatsApp...), bilgisayarda dosya iner */
+async function save() {
+  const d = new Date(), name = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') + ' ' + take.t.replace(/[\\/:*?"<>|]+/g, ' ').trim() + '.wav', f = new File([take.blob], name, { type: 'audio/wav' });
+  if (matchMedia('(pointer:coarse)').matches && navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f] }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = name; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 20000);
+}
+$('#kCal').onclick = () => { const a = $('#kSes'); if (a.paused) listen(a.ended ? 0 : null); else a.pause(); };
+$('#kSerit').onclick = e => { const b = e.currentTarget.getBoundingClientRect(); listen(take ? Math.max(0, (e.clientX - b.left) / b.width * take.dur - 0.3) : 0); };
+for (const k of ['play', 'pause', 'ended', 'seeked']) $('#kSes').addEventListener(k, strip);
+window.addEventListener('resize', strip);
+$('#kIndir').onclick = () => { if (take) save(); };
+$('#kEkle').onclick = async () => {
+  if (!take) return;
+  const k = take, b = $('#kEkle'); b.disabled = true; b.textContent = 'Ekleniyor…';
+  try { await Kayit.toStudio(k.blob, k.t, k.dur); if (take !== k) return; b.hidden = true; $('#kAc').hidden = false; $('#kNot').textContent = 'Kaydın Ses Stüdyosu’nda, Kayıtlar’da duruyor.'; }
+  catch (e) { b.disabled = false; b.textContent = 'Stüdyoya ekle'; $('#kNot').textContent = 'Eklenemedi, telefonda yer az olabilir. İndirip saklayabilirsin.'; }
+};
 
 /* ---- düğmeler ---- */
 $('#basla').onclick = () => begin(null);

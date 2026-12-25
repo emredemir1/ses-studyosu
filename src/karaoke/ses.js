@@ -67,13 +67,14 @@ async function tapMic(ctx, stream, on) {
   return { src: src, node: node, stop() { try { src.disconnect(); node.disconnect(); sink.disconnect(); if (node.port) node.port.onmessage = null; } catch (e) {} } };
 }
 
-/* Mikrofondan 20 ms'de bir perde: on(ctx zamanı, midi | null, yumuşatılmış midi | null, ses düzeyi) */
+/* Mikrofondan 20 ms'de bir perde: on(ctx zamanı, midi | null, yumuşatılmış midi | null, ses düzeyi). raw verilirse gelen sesin kendisi: raw(ctx zamanı, örnekler) */
 const GATE = 0.0022; // kısık sesle söylerken de duysun; iPhone mikrofonunun kendi gürültüsü bunun beşte biri kadar
-async function pitchTap(ctx, stream, on) {
+async function pitchTap(ctx, stream, on, raw) {
   const D = window.DSP, sr = ctx.sampleRate, dec = Math.max(1, Math.round(sr / 16000)), srd = sr / dec, W = Math.round(srd * 0.044), hop = Math.round(sr * 0.02);
   const det = D.makeDetector(srd, { minF: 65, maxF: 1100 }), trk = D.makeTracker(), need = W * dec;
   let buf = new Float32Array(0), t0 = 0;
   return tapMic(ctx, stream, (t, x) => {
+    if (raw) raw(t, x);
     if (!buf.length || Math.abs(t - (t0 + buf.length / sr)) > 0.01) { buf = x; t0 = t; }
     else { const b = new Float32Array(buf.length + x.length); b.set(buf); b.set(x, buf.length); buf = b; }
     let p = 0;

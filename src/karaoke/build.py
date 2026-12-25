@@ -6,7 +6,7 @@ dst = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else root.parent)
 dst.mkdir(parents=True, exist_ok=True)
 read = lambda p: p.read_text(encoding='utf-8')
 parts = {'/*DSP*/': read(root / 'dsp.js'), '/*SES*/': read(here / 'ses.js')}
-for page, own in (('kulaklik', {'/*KULAKLIK*/': 'kulaklik.js'}), ('karaoke', {'/*NOTA*/': 'nota.js', '/*KARAOKE*/': 'karaoke.js'})):
+for page, own in (('kulaklik', {'/*KULAKLIK*/': 'kulaklik.js'}), ('karaoke', {'/*NOTA*/': 'nota.js', '/*KAYIT*/': 'kayit.js', '/*KARAOKE*/': 'karaoke.js'})):
     f = here / (page + '.html')
     if not f.exists():
         continue
