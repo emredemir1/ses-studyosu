@@ -34,7 +34,7 @@ function open(k) {
   const l = Nota.split(k); let s = null, bad = !l.length;
   for (const x of l.slice().reverse()) { try { s = addSong(x); } catch (e) { bad = true; } }
   S = l.length === 1 ? s : null;
-  err(bad ? 'Bu linkteki şarkı okunamadı. Sohbetten linke yeniden dokun.' : ''); home();
+  err(bad ? 'Bu linkteki şarkı okunamadı. Uygulamalarım’dan yeniden aç.' : ''); home();
 }
 const NASIL = $('#nasil').textContent;
 function home() {

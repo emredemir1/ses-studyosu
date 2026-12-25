@@ -138,7 +138,7 @@ textarea{width:100%;min-height:120px;border-radius:14px;border:2px solid var(--c
   <p id="nasil">Müzik kulağında çalar, sözler videoda akar. Altında geçen notaları sesinle boyarsın.</p>
   <p id="kulNot" class="not" hidden>Kulaklığını henüz denemedik. <a id="kulLink" href="kulaklik.html">2 dakikalık denemeyi yap</a>, notalar sesine göre otursun.</p>
  </div>
- <div id="sListe" hidden><h1>Karaoke</h1><p id="sec">Kulaklığını tak, şarkını seç.</p><p id="bos" hidden>Burada henüz şarkı yok. Şarkıyı sohbetteki linkle açınca telefonunda kalır.</p></div>
+ <div id="sListe" hidden><h1>Karaoke</h1><p id="sec">Kulaklığını tak, şarkını seç.</p><p id="bos" hidden>Burada henüz şarkı yok. Ses Stüdyosu’nu Uygulamalarım’dan açınca şarkıların gelir ve burada kalır.</p></div>
  <ul id="liste" class="liste"></ul>
  <div class="alt" id="sAlt"><button id="basla" class="ana">Kulaklığım takılı, başla</button><button id="calis" class="sec" hidden>Yalnız nakaratı çalış</button></div>
 </section>
@@ -1209,7 +1209,7 @@ function open(k) {
   const l = Nota.split(k); let s = null, bad = !l.length;
   for (const x of l.slice().reverse()) { try { s = addSong(x); } catch (e) { bad = true; } }
   S = l.length === 1 ? s : null;
-  err(bad ? 'Bu linkteki şarkı okunamadı. Sohbetten linke yeniden dokun.' : ''); home();
+  err(bad ? 'Bu linkteki şarkı okunamadı. Uygulamalarım’dan yeniden aç.' : ''); home();
 }
 const NASIL = $('#nasil').textContent;
 function home() {
