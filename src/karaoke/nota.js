@@ -135,20 +135,72 @@ const Nota = (() => {
   }
   function lower(tr, t) { let a = 0, b = tr.length; while (a < b) { const m = (a + b) >> 1; if (tr[m][0] < t) a = m + 1; else b = m; } return a; }
 
-  /* Bölümlerde ölçülen kaymalardan p: [{ s, d, w }] ortak kayma (a) ve hız farkı (b): d = a + b * s.
-     Tek tük yanlış ölçüme dayanıklıdır, az ölçümde hız farkını 0'a yakın tutar (lam). */
-  function trend(p, lam) {
-    let a = 0, b = 0, w = p.map(z => z.w);
-    for (let k = 0; k < 4; k++) {
-      let W = 0, ms = 0, md = 0, xx = 0, xy = 0;
-      p.forEach((z, i) => { W += w[i]; ms += w[i] * z.s; md += w[i] * z.d; }); ms /= W; md /= W;
-      p.forEach((z, i) => { xx += w[i] * (z.s - ms) * (z.s - ms); xy += w[i] * (z.s - ms) * (z.d - md); });
-      b = xy / (xx + lam); a = md - b * ms;
-      w = p.map(z => { const e = (z.d - a - b * z.s) / 0.15; return z.w / (1 + e * e); });
+  /* ---- dize dize ölçüm ----
+     İnsan dizelere tam vaktinde girmez: yarım saniye erken ya da geç girer, sonraki dizede düzelir. Videonun hızı başka olsaydı
+     sapma düzenli büyürdü. Bu yüzden biten her dize için "notalar şu kadar kaysaydı ne kadar tutardı" eğrisi saklanır, yer ve hız
+     bütün eğrilerin toplamından bulunur. Eğriler olasılığın logaritması gibi toplanır. */
+  const ST = 0.06, REACH = 3; // eğrinin adımı ve iki yana bakılan uzaklık (sn)
+  const SLIP = [0.15, 0.4], CALM = Math.log(SLIP[1] / SLIP[0]); // dizeye girişin oynaması (sn): şarkıyı bilende, yeni öğrenende
+  function phrases(S) {
+    const L = [];
+    for (const n of S.notes) {
+      const c = L[L.length - 1];
+      if (c && c.q === n.q && n.s - c.e < 0.45 && n.e - c.s < 7) { c.e = n.e; c.n.push(n); } else L.push({ q: n.q, s: n.s, e: n.e, n: [n] });
     }
-    return { a: a, b: b };
+    for (const c of L) c.m = (c.s + c.e) / 2;
+    return L.filter(c => c.n.reduce((v, n) => v + (n.g ? 0 : n.e - n.s), 0) >= 0.8);
   }
-  const AHEAD = 40; // hız farkı en çok bu kadar saniye ilerisi için kullanılır, daha ötesi ölçülünce düzelir
+  /* c: dizenin ortasının beklendiği video saniyesi. v[i]: dize (i - N) * ST saniye sonra söylenmişse ne kadar tutuyor */
+  function curve(S, sung, l, c) {
+    const N = Math.round(REACH / ST), s0 = l.s - 0.3, len = Math.ceil((l.e - s0 + 0.3) / ST), P = new Float32Array(len).fill(NaN), W = new Float32Array(len);
+    for (const n of l.n) for (let k = Math.round((n.s - s0) / ST); k < Math.min(len, Math.round((n.e - s0) / ST)); k++) { P[k] = n.m; W[k] = n.g ? 0.25 : 1; }
+    const t0 = c + (s0 - l.m) * S.r - REACH, G = new Float32Array(Math.ceil(len * S.r) + 2 * N + 2).fill(NaN);
+    for (let i = lower(sung, t0 - ST / 2); i < sung.length; i++) { const k = Math.round((sung[i][0] - t0) / ST); if (k >= G.length) break; if (k >= 0 && sung[i][1] != null) G[k] = sung[i][1]; }
+    const v = [];
+    for (let d = 0; d <= 2 * N; d++) {
+      let q = 0;
+      for (let k = 0; k < len; k++) {
+        const x = G[d + Math.round(k * S.r)]; if (x !== x) { if (W[k] > 0.5) q -= 0.3; continue; }
+        let best = 99, bw = 0; for (let h = k - 2; h <= k + 2; h += 2) if (W[h] > 0) { const e = Math.abs(wrap(x - P[h])); if (e < best) { best = e; bw = W[h]; } }
+        q += best === 99 ? -0.35 : bw * (best < 0.7 ? 1 : best < 1.3 ? 0.3 : -0.5);
+      }
+      v.push(q * ST * 3.7);
+    }
+    // sesi henüz gelmemiş kaymalar sayılmaz
+    const last = sung.length ? sung[sung.length - 1][0] : -1e9, z = Math.max(1, Math.min(v.length, Math.floor((last - t0 - (len - 1) * ST * S.r) / ST) + 6)); v.fill(Math.min(...v.slice(0, z)), z);
+    const J = Math.round(1.5 / ST);
+    const V = SLIP.map(sl => {
+      const u = v.map((_, i) => { let b = -1e9; for (let j = Math.max(0, i - J); j <= Math.min(2 * N, i + J); j++) { const e = (j - i) * ST / sl; b = Math.max(b, v[j] - e * e / 2); } return b; });
+      const hi = Math.max(...u), lo = Math.max(Math.min(...u), hi - 5); return u.map(x => Math.max(x, lo)); // tek dize sonucu tek başına belirlemesin
+    });
+    return { q: l.q, m: l.m, c: c, v: V, hi: Math.max(...v) };
+  }
+  /* Ölçülen dizelerin ortak hızı ve öbek öbek yeri. G: [[ölçüm, ...], ...], her öbeğin yeri ayrı, hızı birdir.
+     r0: bilinen hız. sure: 0 emin değil, 1 önceki söyleyişten biliniyor, 2 kesin. Hız ancak açık bir kanıtla değişir.
+     tau: son dizeler ağır bassın (sn). Döner: { r, y: hangi SLIP, t: [öbeğin son dizesinin ortası, videoda] } */
+  function solve(G, r0, sure, tau) {
+    const top = (M, r, tau, y) => {
+      const z = M[M.length - 1], w = M.map(l => tau ? Math.exp(-Math.abs(l.c - z.c) / tau) : 1), k = Math.round(REACH / ST), V = [];
+      for (let d = -k; d <= k; d++) {
+        let v = 0;
+        for (let i = 0; i < M.length; i++) { const l = M[i], u = l.v[y], x = d + k + (z.c + (l.m - z.m) * r - l.c) / ST, a = Math.floor(x); v += w[i] * (a < 0 ? u[0] : a + 1 >= u.length ? u[u.length - 1] : u[a] + (u[a + 1] - u[a]) * (x - a)); }
+        V.push(v);
+      }
+      let b = 0; V.forEach((v, i) => { if (v > V[b]) b = i; });
+      let e = b, f = b; while (V[e - 1] > V[b] - 0.1) e--; while (V[f + 1] > V[b] - 0.1) f++; // eşit puanlı yerlerin ortası
+      return [V[b], z.c + ((e + f) / 2 - k) * ST];
+    };
+    const all = (r, y) => G.reduce((v, M) => v + top(M, r, 0, y)[0], 0) - (r / r0 - 1) * (r / r0 - 1) / 0.0072, n = G.reduce((v, M) => v + M.filter(m => m.l && m.hi > 2).length, 0);
+    // vaktinde söyleyen biri mi, dizeden dizeye oynayan biri mi: hangisi bütün dizeleri daha iyi açıklıyorsa
+    let best = null;
+    SLIP.forEach((_, y) => {
+      const v0 = all(r0, y); let b = [-1e9, r0]; const see = q => { const v = all(q, y); if (v > b[0]) b = [v, q]; };
+      if (sure < 2) { for (let i = -15; i <= 15; i++) if (i) see(r0 * (1 + i * 0.005)); const c = b[1]; for (const i of [-0.0025, -0.00125, 0.00125, 0.0025]) see(c + r0 * i); }
+      const move = b[0] - v0 > (sure ? 10 : 7), v = (move ? b[0] : v0) + (y ? 0 : n * CALM);
+      if (!best || v > best.v) best = { v: v, r: move ? b[1] : r0, y: y };
+    });
+    return { r: best.r, y: best.y, t: G.map((M, i) => top(M, best.r, i === G.length - 1 ? tau : 0, best.y)[1]) };
+  }
   const mid = q => (q.s + q.e) / 2, center = (S, q) => q.o + mid(q) * S.r;
   /* her bölümün ortasını c[i] video saniyesine koyar, hız oranını r yapar */
   function lay(S, c, r) { S.r = r; S.secs.forEach((q, i) => { q.o = c[i] - mid(q) * r; }); }
@@ -163,18 +215,23 @@ const Nota = (() => {
      step(tv) bir şey değişince { t: 'ilk' | 'oturdu' | 'ton' | 'kaydi' | 'bekle' | 'ara', since: s } döner. */
   function follower(S, lag, placed, tempo) {
     const x = [], last = S.secs[S.secs.length - 1].p, F = { sung: x, placed: placed, wait: false, t0: NaN, lag: lag };
-    let on = NaN, skip = -1e9, tryT = -1e9, doneQ = -1, lam = [400, 2500, 1e9][+tempo || 0], base = null, pts = [];
-    let P, Q, A, Z, here, sure, from, spd = { t: -1e9, n: 0 }; // from: bu parçada sayılan ilk ses
-    // yer yeniden bulununca ölçümler buradan başlar
-    const rebase = (s, w) => { base = { c: S.secs.map(q => center(S, q)), r: S.r }; pts = [{ s: s, d: 0, w: w }]; };
-    const lock = (o, tv) => { put(o - lag); sure = true; rebase((tv - o) / S.r, 0.5); };
+    let on = NaN, skip = -1e9, tryT = -1e9, r0 = S.r, seg = 0;
+    let P, Q, A, Z, here, sure, from; // from: bu parçada sayılan ilk ses
+    /* biten dizelerin ölçümleri. Yer yeniden bulununca yeni bir öbek (seg) başlar, eski öbeğin bölümleri yerinde kalır */
+    const L = phrases(S), M = []; for (const q of S.secs) q.j = 0;
+    const drop = f => { for (let i = M.length; i--;) if (f(M[i])) M.splice(i, 1); }, fresh = Q => { seg++; for (const q of Q) q.j = seg; drop(m => S.secs[m.q].j === seg); };
+    /* bölümün şimdiki yeri de bir ölçümdür. Önceden biliniyorsa (hi 7) tek dizenin gücü (5) onu bozamaz, iki dize açıkça başka yeri
+       gösterirse bırakılır. Yeni bulunduysa (hi 3) yalnız ilk dizede yerinde tutar */
+    const known = (q, hi) => { const v = [], s = S.notes[q.a].s; for (let i = -Math.round(REACH / ST); i <= Math.round(REACH / ST); i++) v.push(-Math.min(hi, i * ST * i * ST / 0.18)); M.push({ q: q.i, m: s, c: q.o + s * S.r + lag, v: [v, v], hi: 0 }); };
+    const lock = o => { put(o - lag); sure = true; fresh(Q); known(Q[0], 3); };
     const cut = (a, b) => x.slice(lower(x, a), b == null ? x.length : lower(x, b)), voiced = w => w.reduce((s, p, i) => s + (p[1] != null && i ? Math.min(0.1, p[0] - w[i - 1][0]) : 0), 0);
     const now = tv => Q.find(q => q.o + q.e * S.r + lag > tv - 6) || Q[Q.length - 1];
     const put = o => { for (const q of Q) q.o = o; };
     const tell = (t, since) => { F.placed = here || P > 0; F.wait = !here && P > 0; return { t: t, since: P ? Math.max(since, on - 1 || since) : since }; };
     const enter = (p, tv) => {
-      P = p; Q = S.secs.filter(q => q.p === p); A = Q[0].i; Z = Q[Q.length - 1].i; doneQ = A - 1; on = NaN; skip = from = tv; base = null; pts = [];
-      here = sure = !isNaN(Q[0].o) && (p > 0 || placed); if (here) rebase(mid(Q[0]), 2);
+      P = p; Q = S.secs.filter(q => q.p === p); A = Q[0].i; Z = Q[Q.length - 1].i; on = NaN; skip = from = tv;
+      here = sure = !isNaN(Q[0].o) && (p > 0 || placed); fresh(Q);
+      if (here) known(Q[0], 7);
     };
     enter(0, -1e9);
     /* tek bölüm çalışılırken: yalnız p parçası, yer aranmaz */
@@ -185,23 +242,32 @@ const Nota = (() => {
       if (back) {
         x.length = lower(x, tv);
         let p = 0; for (const q of S.secs) if (q.o + q.s * S.r - 3 < tv) p = q.p;
-        if (p !== P) { placed = true; enter(p, tv); F.wait = false; from = p ? Q[0].o + S.notes[Q[0].a].s * S.r + lag - 3 : -1e9; } else { if (sure) rebase(mid(Q[0]), 1); doneQ = A - 1; }
+        if (p !== P) { placed = true; enter(p, tv); F.wait = false; from = p ? Q[0].o + S.notes[Q[0].a].s * S.r + lag - 3 : -1e9; } else if (sure) { drop(m => !m.l || m.c > tv - 1); known(Q.find(q => q.j === seg) || Q[0], 7); } // başa dönülünce şimdiki yer artık bilinen yerdir
       }
       if (isNaN(F.t0) || tv < F.t0) F.t0 = tv;
       x.push([tv, m]); return back;
     };
-    /* söyleme bitince: ölçülen bölümlerin ortak gidişi bütün bölümlere uygulanır. Bir dizeye erken ya da geç girmek
-       notaların yerini değiştirmez, o own() ile puanda bağışlanır. Ölçülen bölüm sayısını döner. */
-    F.settle = () => {
-      let all = 0;
-      for (let g = 0; g <= last; g++) for (let n = 0; n < 2; n++) {
-        const p = S.secs.filter(q => q.p === g).map(q => ({ s: mid(q), d: F.local(q), w: 1 })).filter(z => !isNaN(z.d)), k = p.length; if (!n) all += k; if (k < 2) break;
-        p.push({ s: p.reduce((v, z) => v + z.s, 0) / k, d: 0, w: 1 }); // eldeki yer de bir ölçüm sayılır
-        const t = trend(p, lam), far = Math.max(...p.map(z => z.s)) + AHEAD;
-        lay(S, S.secs.map(q => center(S, q) + (q.p === g ? t.a + t.b * Math.min(mid(q), far) : 0)), S.r + t.b);
+    /* biten dizeleri ölçer: önce hemen, bir de geç girişi görecek kadar beklenince. Yeni ölçüm varsa true */
+    const measure = tv => {
+      let n = 0; const end = x.length ? x[x.length - 1][0] : -1e9;
+      for (const l of L) {
+        const q = S.secs[l.q], i = M.findIndex(m => m.l === l), o = M[i], c = o ? o.c : q.o + l.m * S.r + lag, e = c + (l.e - l.m) * S.r;
+        if (!(e + (o ? REACH : 0.8) < tv) || (o && o.full) || e < F.t0 || e > end + 0.3) continue;
+        const m = curve(S, x, l, c); m.l = l; m.full = e + REACH < tv; if (o) M[i] = m; else M.push(m); n++;
       }
-      return all;
+      return n > 0;
     };
+    /* ölçülen dizelere göre notaları yerleştirir */
+    const place = tau => {
+      const g = {}; for (const m of M.slice().sort((a, b) => a.m - b.m)) (g[S.secs[m.q].j] = g[S.secs[m.q].j] || []).push(m);
+      const G = Object.values(g); if (!G.length) return;
+      const f = solve(G, r0, F.fixed ? 2 : +tempo || 0, tau), c = S.secs.map(q => center(S, q));
+      G.forEach((X, i) => { const j = S.secs[X[0].q].j, z = X[X.length - 1]; for (const q of S.secs) if (q.j === j) c[q.i] = f.t[i] - lag + (mid(q) - z.m) * f.r; });
+      lay(S, c, f.r);
+    };
+    /* söyleme bitince: bütün dizeler eşit sayılıp notalar son kez yerleşir. Bir dizeye erken ya da geç girmek notaların yerini
+       değiştirmez, o own() ile puanda bağışlanır. Tutan bölüm sayısını döner. */
+    F.settle = () => { measure(1e9); place(0); return new Set(M.filter(m => m.l && m.hi > 2).map(m => m.q)).size; };
     /* söyleme bitti: şimdiki parçanın yeri doğrulanmadıysa bütün söylenenle bir kez daha aranır. ok(f): bu sonuç yeter mi.
        Yeri belli en az bir parça varsa true döner. */
     F.close = ok => {
@@ -213,21 +279,6 @@ const Nota = (() => {
     F.own = q => {
       const c = q.o + lag, w = cut(c + q.s * S.r - 1.2, c + q.e * S.r + 1.2), f = fit(S, w, c - 1, c + 1, q.i, q.i);
       return f && f.n >= 1.5 && f.q >= 0.45 && f.q - scoreAt(raster(S, 0.06, q.i, q.i), thin(w, 0.06), c, S.r) >= 0.1 ? f.o - c : 0;
-    };
-    /* bir bölümün kendi söylenişine göre kayması */
-    F.local = (q, w) => {
-      const c = q.o + lag, k = w || 0.8, f = q.g ? null : fit(S, cut(c + q.s * S.r - 1.2, c + q.e * S.r + 1.2), c - k, c + k, q.i, q.i);
-      return f && f.n >= 3 && f.q >= 0.45 ? f.o - c : NaN;
-    };
-    /* Video başka bir kayıttansa hızı da farklı olabilir, o zaman notalar gittikçe kayar. Son bir dakika farklı hızlarda denenir,
-       biri belirgin iyi oturursa o hız alınır. */
-    const speed = tv => {
-      const w = thin(cut(Math.max(on - 1 || -1e9, tv - 60)), 0.06), R = raster(S, 0.06, A, Z), r0 = S.r, tm = (w[0][0] + tv) / 2, q = Q.find(z => z.o + z.e * r0 + lag > tm) || Q[Q.length - 1], sm = (tm - q.o - lag) / r0;
-      const top = r => { let b = [-9, 0]; for (let d = -1.2; d <= 1.2; d += 0.08) { const o = tm - sm * r + d, v = scoreAt(R, w, o, r); if (v > b[0]) b = [v, o]; } return b; };
-      let b = null; const c = top(r0)[0];
-      for (let i = -14; i <= 14; i++) if (i) { const r = r0 * (1 + i * 0.005), z = top(r); if (!b || z[0] > b[0]) b = [z[0], z[1], r]; }
-      if (b[0] < 0.5 || b[0] - c < 0.1) return false;
-      S.r = b[2]; lock(b[1], tv); return true;
     };
     F.step = tv => {
       if (tv - tryT < 1 && here) return null;
@@ -247,34 +298,31 @@ const Nota = (() => {
         if (need > 2.2 && got < need * 0.35) { here = false; skip = tv - 0.3; put(NaN); return tell('bekle', -1e9); }
         for (const s of [45, 20]) {
           const w = cut(Math.max(on - 1, tv - s)), k = !P && voiced(w) >= 5 ? findTone(S, w, raw, A, Z) : null;
-          if (k && k.sure) { tone(S, S.k + k.k); lock(k.o, tv); return tell('ton', -1e9); }
+          if (k && k.sure) { tone(S, S.k + k.k); lock(k.o); return tell('ton', -1e9); }
           const f = fit(S, w, raw - 1.4, raw + 1.4, A, Z);
-          if (f && f.n >= 3 && f.q >= 0.45 && !(k && k.k && k.q > f.q + 0.1)) { lock(f.o, tv); return tell('oturdu', -1e9); }
+          if (f && f.n >= 3 && f.q >= 0.45 && !(k && k.k && k.q > f.q + 0.1)) { lock(f.o); return tell('oturdu', -1e9); }
         }
       }
-      if (sure && !tempo && !F.fixed && spd.n < 8 && tv - spd.t > 4 && voiced(cut(Math.max(on - 1 || -1e9, tv - 60))) >= 10) { spd = { t: tv, n: spd.n + 1 }; if (speed(tv)) return tell('kaydi', -1e9); }
       // ezgi olduğu yere tutmuyorsa şarkının başka bir yerinde aranır (videonun düzeni farklı olabilir)
       const q = now(tv), raw = q.o + lag, w = F.fixed ? [] : cut(Math.max(from, tv - 20));
       if (voiced(w) >= 6.5) {
         const c = scoreAt(raster(S, 0.06, A, Z), thin(w, 0.06), raw, S.r);
         const k = c < 0.3 && sure ? findTone(S, w, raw, A, Z) : null;
-        if (k && k.sure && k.q >= 0.6 && k.q - c >= 0.45) { tone(S, S.k + k.k); return tell('ton', tv - 20); }
+        if (k && k.sure && k.q >= 0.6 && k.q - c >= 0.45) { tone(S, S.k + k.k); drop(m => m.l); return tell('ton', tv - 20); }
         const lo = tv - 20 - S.secs[Z].e * S.r, hi = P ? tv - S.notes[Q[0].a].s * S.r : sure ? tv : 90, f = c >= 0.3 ? null : fit(S, w, sure ? lo : Math.min(-10, lo), hi, A, Z, raw);
         // yeri bir kez doğrulanmış şarkıda atlama ancak bütün cümle kadar olur (S.unit vuruşun katı)
         const u8 = S.unit * S.u * S.r, whole = f && (!sure || Math.abs((f.o - raw) / u8 - Math.round((f.o - raw) / u8)) * u8 < 0.45);
         if (whole && Math.abs(f.o - raw) > 0.7 && ((f.q >= 0.5 && c <= 0) || (f.q >= 0.62 && f.q - c >= 0.3 && f.n >= 8))) {
           // yalnız şimdi söylenen ve sonraki bölümler taşınır, bitmiş bölümler yerinde kalır
           const d = f.o - raw, s = sure, s0 = (w.find(p => p[1] != null)[0] - f.o) / S.r; sure = true;
-          for (const z of Q) if (!s || z.e > s0 + 1) z.o += d;
-          rebase((tv - f.o) / S.r, 0.5);
+          const X = Q.filter(z => !s || z.e > s0 + 1); for (const z of X) z.o += d;
+          fresh(X); known(X[0], 3);
           return tell('kaydi', s ? tv - 20 : -1e9);
         }
       }
-      // biten her bölüm ölçülür, kalan bölümler ortak kaymaya ve hız farkına göre yerleşir
-      for (const z of Q) if (z.i > doneQ && z.o + z.e * S.r + lag + 0.6 < tv) {
-        doneQ = z.i; const d = F.local(z); if (!base || isNaN(d)) continue;
-        pts.push({ s: mid(z), d: center(S, z) + d - base.c[z.i], w: 1 });
-        const t = trend(pts, lam); lay(S, S.secs.map(y => y.i > z.i && y.i <= Z ? base.c[y.i] + t.a + t.b * Math.min(mid(y), mid(z) + AHEAD) : center(S, y)), base.r + t.b);
+      if (sure && measure(tv)) {
+        const y = now(tv), t = center(S, y); place(50);
+        if (Math.abs(center(S, y) - t) > 0.5) return tell('kaydi', -1e9);
       }
       return null;
     };
