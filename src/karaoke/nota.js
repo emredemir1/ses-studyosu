@@ -3,6 +3,7 @@
    Link: #k=<b64url JSON>.<b64url notalar>[.<JSON>.<notalar>...] her şarkı bir çift
    JSON: {i kimlik, v sürüm, t ad, a sanatçı, y video ya da sırayla denenecek videolar, b vuruş/dk,
           o ilk vuruşun videodaki saniyesi: sayıysa ilk videonun, diziyse y sırasıyla her videonun (yoksa sesten bulunur), u 1 = o ölçülmedi, hesaplandı: notalar baştan görünür, yerini söyleyen doğrular,
+          f [saniye, ...] videonun başında müziksiz bir sahne varsa oynatmanın başlayacağı yer (y sırasıyla),
           r video hızı / nota hızı, k videonun tonu (yarım ton, notalara göre), m kulaklık denendiyse seçilen mikrofon, d şarkı ekranındaki açıklama,
           c şarkının içinde atlanabilecek cümle boyu (vuruş, yoksa 8), h [[baştan, sona], ...] notası bilinmeyen sözlü yerler (vuruş), x 1 = notalar bitince de şarkı sürüyor, w 1 = hediye, listede paketli durur,
           n bölüm adları, s [[blok, vuruş, ad, işaret], ...]} işaret: 1 = emin değil, 2 = yeri bilinmiyor, söyleyen girince bulunur
@@ -35,7 +36,7 @@ const Nota = (() => {
       blocks.push(bl);
     }
     const u = 60 / M.b, ys = [].concat(M.y || []), os = ys.map((_, i) => { const o = [].concat(M.o)[i]; return typeof o === 'number' ? o : null; }), o = os[0] == null ? null : os[0];
-    const S = { id: M.i || M.t, v: M.v || 1, t: M.t, a: M.a || '', d: M.d || '', ys: ys, y: ys[0] || '', mic: M.m || '', o: o, os: os, guess: !!M.u, loose: false, r: M.r || 1, r0: M.r || 1, k: 0, k0: M.k || 0, u: u, unit: M.c || 8, more: !!M.x, gift: !!M.w, free: (M.h || []).map(z => [z[0] * u, z[1] * u]), secs: [], notes: [] };
+    const S = { id: M.i || M.t, v: M.v || 1, t: M.t, a: M.a || '', d: M.d || '', ys: ys, y: ys[0] || '', mic: M.m || '', o: o, os: os, fs: ys.map((_, i) => +[].concat(M.f || [])[i] || 0), from: 0, guess: !!M.u, loose: false, r: M.r || 1, r0: M.r || 1, k: 0, k0: M.k || 0, u: u, unit: M.c || 8, more: !!M.x, gift: !!M.w, free: (M.h || []).map(z => [z[0] * u, z[1] * u]), secs: [], notes: [] };
     let part = 0;
     M.s.forEach(([bi, beat, ni, f], q) => {
       const g = !!(f & 1); if (f & 2) part++;

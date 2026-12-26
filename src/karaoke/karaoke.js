@@ -118,8 +118,8 @@ const sa = n => S.secs[n.q].o + n.s * S.r + run.L, sz = n => S.secs[n.q].o + n.e
 const clk = makeVideoClock();
 let yt = null, st = -1;
 // linkteki yer (o) listedeki videolar içindir, elle verilen videonun yeri sesten bulunur
-function setVideo(id) { const o = S.os[S.ys.indexOf(id)]; S.y = id; S.o = o == null ? null : o; }
-function useVideo(id) { setVideo(id); place(); warn(''); track(); openVideo(0); }
+function setVideo(id) { const i = S.ys.indexOf(id), o = S.os[i]; S.y = id; S.o = o == null ? null : o; S.from = S.fs[i] || 0; }
+function useVideo(id) { setVideo(id); place(); warn(''); track(); openVideo(S.from); }
 /* şarkının video listesinde sıradaki. loop: sondan başa döner. Elle verilen video açılmazsa listeye geçilmez */
 function nextVideo(loop) { const i = S.ys.indexOf(S.y) + 1, id = S.ys[loop ? i % S.ys.length : i || -1]; if (!id || id === S.y) return false; useVideo(id); return true; }
 /* oynayan video bir dahaki sefer için hatırlanır */
@@ -163,7 +163,7 @@ async function begin(part) {
     return err(e && e.name === 'NotAllowedError' ? 'Mikrofona izin verilmedi. Ayarlar’da bu tarayıcının Mikrofon iznini aç, sonra yeniden başla.' : 'Mikrofon açılamadı (' + (e && e.name || 'hata') + '). Sayfayı yenileyip yeniden dene.');
   }
   if (!run) return;
-  const from = part ? Math.max(0, at(S.notes[S.secs[part.a].a]) - 3.6) : 0;
+  const from = part ? Math.max(0, at(S.notes[S.secs[part.a].a]) - 3.6) : S.from;
   if (part) { run.from = from; run.to = end(S.notes[S.secs[part.b].b - 1]) + 1; }
   openVideo(from);
 }
