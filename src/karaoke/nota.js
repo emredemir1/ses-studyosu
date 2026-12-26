@@ -1,7 +1,8 @@
 /* Karaoke notaları: linkten şarkıyı okur, notaları söyleyenin sesine göre videoya oturtur, puanlar.
    DOM kullanmaz, node ile de denenir. Notalar depoda durmaz, yalnız linkte ve telefonda durur.
    Link: #k=<b64url JSON>.<b64url notalar>[.<JSON>.<notalar>...] her şarkı bir çift
-   JSON: {i kimlik, v sürüm, t ad, a sanatçı, y video ya da sırayla denenecek videolar, b vuruş/dk, o ilk vuruşun ilk videodaki saniyesi (yoksa sesten bulunur),
+   JSON: {i kimlik, v sürüm, t ad, a sanatçı, y video ya da sırayla denenecek videolar, b vuruş/dk,
+          o ilk vuruşun videodaki saniyesi: sayıysa ilk videonun, diziyse y sırasıyla her videonun (yoksa sesten bulunur), u 1 = o ölçülmedi, hesaplandı: notalar baştan görünür, yerini söyleyen doğrular,
           r video hızı / nota hızı, k videonun tonu (yarım ton, notalara göre), m kulaklık denendiyse seçilen mikrofon, d şarkı ekranındaki açıklama,
           c şarkının içinde atlanabilecek cümle boyu (vuruş, yoksa 8), h [[baştan, sona], ...] notası bilinmeyen sözlü yerler (vuruş), x 1 = notalar bitince de şarkı sürüyor, w 1 = hediye, listede paketli durur,
           n bölüm adları, s [[blok, vuruş, ad, işaret], ...]} işaret: 1 = emin değil, 2 = yeri bilinmiyor, söyleyen girince bulunur
@@ -33,8 +34,8 @@ const Nota = (() => {
       for (let j = 0; j < n; j++, i += 3) { p += B[i]; bl.push({ s: p / 8, d: B[i + 1] / 8, m: B[i + 2] & 127, g: B[i + 2] > 127 }); }
       blocks.push(bl);
     }
-    const u = 60 / M.b, ys = [].concat(M.y || []), o = typeof M.o === 'number' ? M.o : null;
-    const S = { id: M.i || M.t, v: M.v || 1, t: M.t, a: M.a || '', d: M.d || '', ys: ys, y: ys[0] || '', mic: M.m || '', o: o, o0: o, r: M.r || 1, r0: M.r || 1, k: 0, k0: M.k || 0, u: u, unit: M.c || 8, more: !!M.x, gift: !!M.w, free: (M.h || []).map(z => [z[0] * u, z[1] * u]), secs: [], notes: [] };
+    const u = 60 / M.b, ys = [].concat(M.y || []), os = ys.map((_, i) => { const o = [].concat(M.o)[i]; return typeof o === 'number' ? o : null; }), o = os[0] == null ? null : os[0];
+    const S = { id: M.i || M.t, v: M.v || 1, t: M.t, a: M.a || '', d: M.d || '', ys: ys, y: ys[0] || '', mic: M.m || '', o: o, os: os, guess: !!M.u, loose: false, r: M.r || 1, r0: M.r || 1, k: 0, k0: M.k || 0, u: u, unit: M.c || 8, more: !!M.x, gift: !!M.w, free: (M.h || []).map(z => [z[0] * u, z[1] * u]), secs: [], notes: [] };
     let part = 0;
     M.s.forEach(([bi, beat, ni, f], q) => {
       const g = !!(f & 1); if (f & 2) part++;
@@ -208,13 +209,14 @@ const Nota = (() => {
   /* ---- söyleyeni izleme ----
      Notaların videodaki yerini (sec.o) söylerken bulur ve düzeltir. lag: sesin mikrofondan ekrana gecikmesi.
      placed doğruysa yer önceden bilinir. Değilse ilk ses ilk notaya oturtulur, sonra ezgiyle doğrulanır.
+     S.loose: bilinen yer hesapla bulunmuş, daha söylenmemiş. Ezgi orada tutana kadar videonun her yerinde aranır (F.loose).
      tempo: 0 videonun hızı bilinmiyor, 1 önceki bir söyleyişten biliniyor (kolay kolay değişmez), 2 kesin (hiç değişmez).
      only(p): yer aranmaz, yalnız ince ayar yapılır (tek bölüm çalışırken).
      Şarkı parçalardan (sec.p) oluşabilir: parçanın içi hep aynıdır, aradaki müziğin uzunluğu bilinmez. Yeri bilinmeyen
      parçada (wait) yine ilk ses beklenir.
      step(tv) bir şey değişince { t: 'ilk' | 'oturdu' | 'ton' | 'kaydi' | 'bekle' | 'ara', since: s } döner. */
   function follower(S, lag, placed, tempo) {
-    const x = [], last = S.secs[S.secs.length - 1].p, F = { sung: x, placed: placed, wait: false, t0: NaN, lag: lag };
+    const x = [], last = S.secs[S.secs.length - 1].p, F = { sung: x, placed: placed, wait: false, t0: NaN, lag: lag, loose: !!(placed && S.loose) };
     let on = NaN, skip = -1e9, tryT = -1e9, r0 = S.r, seg = 0;
     let P, Q, A, Z, here, sure, from; // from: bu parçada sayılan ilk ses
     /* biten dizelerin ölçümleri. Yer yeniden bulununca yeni bir öbek (seg) başlar, eski öbeğin bölümleri yerinde kalır */
@@ -306,15 +308,15 @@ const Nota = (() => {
       // ezgi olduğu yere tutmuyorsa şarkının başka bir yerinde aranır (videonun düzeni farklı olabilir)
       const q = now(tv), raw = q.o + lag, w = F.fixed ? [] : cut(Math.max(from, tv - 20));
       if (voiced(w) >= 6.5) {
-        const c = scoreAt(raster(S, 0.06, A, Z), thin(w, 0.06), raw, S.r);
+        const c = scoreAt(raster(S, 0.06, A, Z), thin(w, 0.06), raw, S.r); if (c >= 0.3) F.loose = false;
         const k = c < 0.3 && sure ? findTone(S, w, raw, A, Z) : null;
         if (k && k.sure && k.q >= 0.6 && k.q - c >= 0.45) { tone(S, S.k + k.k); drop(m => m.l); return tell('ton', tv - 20); }
         const lo = tv - 20 - S.secs[Z].e * S.r, hi = P ? tv - S.notes[Q[0].a].s * S.r : sure ? tv : 90, f = c >= 0.3 ? null : fit(S, w, sure ? lo : Math.min(-10, lo), hi, A, Z, raw);
         // yeri bir kez doğrulanmış şarkıda atlama ancak bütün cümle kadar olur (S.unit vuruşun katı)
-        const u8 = S.unit * S.u * S.r, whole = f && (!sure || Math.abs((f.o - raw) / u8 - Math.round((f.o - raw) / u8)) * u8 < 0.45);
+        const u8 = S.unit * S.u * S.r, whole = f && (!sure || F.loose || Math.abs((f.o - raw) / u8 - Math.round((f.o - raw) / u8)) * u8 < 0.45);
         if (whole && Math.abs(f.o - raw) > 0.7 && ((f.q >= 0.5 && c <= 0) || (f.q >= 0.62 && f.q - c >= 0.3 && f.n >= 8))) {
           // yalnız şimdi söylenen ve sonraki bölümler taşınır, bitmiş bölümler yerinde kalır
-          const d = f.o - raw, s = sure, s0 = (w.find(p => p[1] != null)[0] - f.o) / S.r; sure = true;
+          const d = f.o - raw, s = sure && !F.loose, s0 = (w.find(p => p[1] != null)[0] - f.o) / S.r; sure = true; F.loose = false;
           const X = Q.filter(z => !s || z.e > s0 + 1); for (const z of X) z.o += d;
           fresh(X); known(X[0], 3);
           return tell('kaydi', s ? tv - 20 : -1e9);

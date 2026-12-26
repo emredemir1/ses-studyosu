@@ -87,10 +87,10 @@ function place() {
   const sv = store.get('kar.kayma', {})[key()];
   // ara müziğinin uzunluğu bilinmeyen parçalar (p > 0) ancak söylenince yerini bulur
   const put = o => { for (const q of S.secs) q.o = q.p ? NaN : o; };
-  // linkte yeri olan video ölçülmüştür, hızı kesindir (2). Eski bir söyleyişten başka hızla kalan yer o videoda geçmez
-  const exact = S.o != null; S.placed = true; S.tempo = exact ? 2 : 0; S.r = S.r0; Nota.tone(S, S.k0);
+  // linkte yeri olan videonun hızı kesindir (2). Eski bir söyleyişten başka hızla kalan yer o videoda geçmez
+  const exact = S.o != null; S.placed = true; S.loose = false; S.tempo = exact ? 2 : 0; S.r = S.r0; Nota.tone(S, S.k0);
   if (sv && sv.o.length === S.secs.length && !(exact && (S.v > sv.v || Math.abs((sv.r || S.r0) - S.r0) > 1e-4))) { S.r = sv.r || S.r0; S.tempo = S.tempo || +!!sv.t; Nota.tone(S, sv.k || 0); S.secs.forEach((q, i) => { q.o = sv.o[i] == null ? NaN : sv.o[i]; }); }
-  else if (exact) put(S.o);
+  else if (exact) { put(S.o); S.loose = S.guess; }
   else {
     // kulaklık denemesinde aynı videoyla söylenen dizeler varsa yer oradan bulunur
     const d = store.get('kar.deneme', null), f = d && d.y === S.y && tried !== key() ? Nota.fit(S, frames(d.sg), -30, 90, 0, S.secs.filter(q => !q.p).length - 1) : null;
@@ -117,8 +117,8 @@ const sa = n => S.secs[n.q].o + n.s * S.r + run.L, sz = n => S.secs[n.q].o + n.e
 /* ---- video ---- */
 const clk = makeVideoClock();
 let yt = null, st = -1;
-// linkteki yer (o) yalnız ilk video içindir
-function setVideo(id) { S.y = id; S.o = id === S.ys[0] ? S.o0 : null; }
+// linkteki yer (o) listedeki videolar içindir, elle verilen videonun yeri sesten bulunur
+function setVideo(id) { const o = S.os[S.ys.indexOf(id)]; S.y = id; S.o = o == null ? null : o; }
 function useVideo(id) { setVideo(id); place(); warn(''); track(); openVideo(0); }
 /* şarkının video listesinde sıradaki. loop: sondan başa döner. Elle verilen video açılmazsa listeye geçilmez */
 function nextVideo(loop) { const i = S.ys.indexOf(S.y) + 1, id = S.ys[loop ? i % S.ys.length : i || -1]; if (!id || id === S.y) return false; useVideo(id); return true; }
@@ -202,7 +202,7 @@ function follow(tv) {
     const r = run.res[n.i] = Nota.judge(n, F.sung, S.secs[n.q].o + run.L, S.r);
     if (n.g) continue;
     run.offRun = r.k === 'off' ? run.offRun + 1 : 0;
-    if (run.offRun === 14) warn('Sesini duyamıyorum. Telefonu biraz yaklaştır.'); else if (run.offRun === 0 && !run.bleed && !$('#uyari').hidden) warn('');
+    if (run.offRun === 14) warn('Sesini duyamıyorum. Mikrofona biraz yaklaş.'); else if (run.offRun === 0 && !run.bleed && !$('#uyari').hidden) warn('');
   }
 }
 function note(t) { run.msg = t; run.msgT = perf(); }
@@ -303,7 +303,7 @@ function finish() {
   S.placed = F.close(sure);
   if (S.placed) {
     if (!run.part && F.settle() >= 4) S.tempo = S.tempo || 1;
-    savePlace();
+    if (!F.loose) savePlace(); // hesapla bulunan yer söylenince doğrulanmadıysa saklanmaz
     run.res = {}; run.own = S.secs.map(F.own);
     for (const n of S.notes) if (!n.g && sa(n) >= F.t0 - 0.1 && sz(n) < last && inPart(n)) run.res[n.i] = Nota.judge(n, x, S.secs[n.q].o + run.L + run.own[n.q], S.r);
   }
@@ -320,7 +320,7 @@ function report() {
   $('#rOn').hidden = $('#rAc').hidden = $('#rBolBas').hidden = !some; $('#rBol').innerHTML = '';
   if (!some) {
     $('#rBas').textContent = heard < 3 ? 'Sesini duyamadım' : 'Notaları oturtamadım';
-    $('#rAlt').textContent = heard < 3 ? 'Mikrofon izni açık mı, telefon yakınında mı? Bir daha deneyelim.' : 'En az iki dize söyleyince notalar müziğe oturur. Olmadıysa sonucu kopyalayıp bana gönder.';
+    $('#rAlt').textContent = heard < 3 ? 'Mikrofon izni açık mı, mikrofona yakın mısın? Bir daha deneyelim.' : 'En az iki dize söyleyince notalar müziğe oturur. Olmadıysa sonucu kopyalayıp bana gönder.';
     $('#rOgut').textContent = '';
   } else {
     const a = Math.round(ok / n * 10), b = Math.min(10 - a, Math.round(near / n * 10)), z = 10 - a - b;
